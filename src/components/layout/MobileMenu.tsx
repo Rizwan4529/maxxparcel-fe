@@ -1,0 +1,76 @@
+import { Link, NavLink } from "react-router-dom"
+import { ChevronRight, Heart, LayoutGrid, Mail, User } from "lucide-react"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
+import { Logo } from "@/components/brand/Logo"
+import { CategoryIcon } from "@/components/shop/CategoryIcon"
+import { categories, getProductsByCategory } from "@/data"
+import { STORE } from "@/lib/store-config"
+import { ThemeToggle } from "@/components/theme/ThemeToggle"
+import { useUIStore } from "@/stores/ui"
+import { cn } from "@/lib/utils"
+
+/** Slide-in menu for small screens, opened from the hamburger button. */
+export function MobileMenu() {
+  const open = useUIStore((s) => s.mobileMenuOpen)
+  const setOpen = useUIStore((s) => s.setMobileMenuOpen)
+  const close = () => setOpen(false)
+
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    cn(
+      "flex items-center gap-3 rounded-xl px-3 py-3 text-[0.95rem] font-medium transition-colors hover:bg-accent",
+      isActive && "bg-accent text-accent-foreground",
+    )
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent side="left" className="w-[86vw] max-w-sm gap-0 p-0">
+        <SheetHeader className="border-b p-4">
+          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetDescription className="sr-only">Browse categories and your account</SheetDescription>
+          <Link to="/" onClick={close} aria-label="Maxxparcel home" className="w-fit">
+            <Logo />
+          </Link>
+        </SheetHeader>
+
+        <nav aria-label="Mobile" className="flex-1 overflow-y-auto p-3">
+          <NavLink to="/shop" end onClick={close} className={linkClass}>
+            <span className="grid size-9 place-items-center rounded-lg bg-brand-gradient text-white">
+              <LayoutGrid className="size-[18px]" aria-hidden />
+            </span>
+            All products
+          </NavLink>
+
+          <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Categories</p>
+          {categories.map((c) => (
+            <NavLink key={c.slug} to={`/category/${c.slug}`} onClick={close} className={linkClass}>
+              <span className="grid size-9 place-items-center rounded-lg bg-secondary text-primary">
+                <CategoryIcon name={c.icon} className="size-[18px]" />
+              </span>
+              <span className="flex-1">{c.name}</span>
+              <span className="text-xs text-muted-foreground">{getProductsByCategory(c.slug).length}</span>
+              <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+            </NavLink>
+          ))}
+
+          <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Your account</p>
+          <NavLink to="/account" end onClick={close} className={linkClass}>
+            <User className="size-5 text-muted-foreground" aria-hidden /> Orders and account
+          </NavLink>
+          <NavLink to="/account?tab=wishlist" onClick={close} className={linkClass}>
+            <Heart className="size-5 text-muted-foreground" aria-hidden /> Wishlist
+          </NavLink>
+        </nav>
+
+        <div className="border-t px-3 py-2">
+          <ThemeToggle withLabel />
+        </div>
+        <div className="border-t p-4 text-sm text-muted-foreground">
+          <p className="font-medium text-foreground">Need help? We're here 24/7.</p>
+          <a href={`mailto:${STORE.supportEmail}`} className="mt-1 inline-flex items-center gap-2 hover:text-primary">
+            <Mail className="size-4" aria-hidden /> {STORE.supportEmail}
+          </a>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}

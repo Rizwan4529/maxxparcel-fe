@@ -1,0 +1,11 @@
+# Maxxparcel
+
+> Maxxparcel is an online store for PC components (GPUs, CPUs), laptops and peripherals, plus digital services such as website development and design, all bought in one cart and checkout.
+
+## Shop
+- [All products](/shop): every product and service with filters for category, price, type, rating and stock
+- [GPUs](/category/gpus), [CPUs](/category/cpus), [Peripherals](/category/peripherals), [Laptops](/category/laptops)
+- [Web development](/category/web-development) and [Design services](/category/design-services)
+
+## Policies
+- Free shipping on hardware orders over $99, 30-day returns on physical products, 24/7 support.

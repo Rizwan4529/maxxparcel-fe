@@ -1,0 +1,26 @@
+/* Maxxparcel brand tokens: Parcel & Motion, Modern Purple */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap");
+:root{
+  /* Brand */
+  --mp-purple:#7c3aed;       /* primary: buttons, links, "parcel" in the logo */
+  --mp-purple-deep:#5b21b6;  /* hover / pressed, shaded box face */
+  --mp-purple-light:#a78bfa; /* "parcel" on dark backgrounds, highlights */
+  --mp-pink:#ec4899;         /* accent: CTAs, offers, sale badges */
+  /* Neutrals */
+  --mp-ink:#0b1020;          /* text, header, "Maxx" in the logo */
+  --mp-night:#1c1045;        /* dark purple sections, app icon background */
+  --mp-slate:#5b6478;        /* secondary text */
+  --mp-line:#e7e3f5;         /* borders */
+  --mp-lavender:#f5f3ff;     /* page background, panels */
+  --mp-white:#ffffff;        /* cards */
+  /* Status */
+  --mp-success:#12a150;
+  --mp-warning:#d98a00;
+  --mp-error:#d92d3a;
+  --mp-info:#2b7de9;
+  /* Type */
+  --mp-font-head:"Plus Jakarta Sans",system-ui,sans-serif; /* logo, headings, prices: 800 */
+  --mp-font-body:"Inter",system-ui,sans-serif;             /* body, buttons, admin */
+  --mp-radius:14px;
+  --mp-radius-btn:10px;
+}

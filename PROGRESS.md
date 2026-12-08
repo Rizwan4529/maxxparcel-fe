@@ -1,0 +1,33 @@
+# Build progress (prompts in ../prompts, run strictly in order)
+
+Each prompt is marked done only after `npm run build` passes and the pages were checked in a browser.
+
+- [x] 01 Setup and design system
+- [x] 02 Mock data and cart state
+- [x] 03 Header, footer and homepage
+- [x] 04 Shop, category and search
+- [x] 05 Product page
+- [x] 06 Cart and checkout
+- [x] 07 Admin, account and final polish
+
+## Notes
+- The existing Vite scaffold `maxxparcel-fe` is used instead of creating a new `maxxparcel-web` folder.
+- Brand assets source: D:\Client Projects\Greg\Maxxparcel\brand
+- Tailwind v4: brand tokens live in src/index.css (`@theme inline` + shadcn variables). Brand pink is `brand-accent` because shadcn uses `accent` for hover backgrounds.
+- shadcn preset "nova" (Radix base). `cn` comes from shadcn's `cn` package.
+- Theme: custom provider in src/components/theme (next-themes removed: it injected a <script> React 19 warns about). Dark mode class `.dark`, storage key `maxxparcel-theme`.
+- Routes use React Router route-level `lazy` (src/router.tsx); admin lives under /admin with its own layout, /admin/login outside it.
+- A dev server is usually already running on http://localhost:5173 (user's own); reuse it.
+- Data: src/data (types, categories, products, unsplash helpers; `imageAt(url, w)` resizes Unsplash images). Every Unsplash id used was checked to resolve and match its product.
+- Stores: src/stores/cart.ts (snapshot line items, stock-capped qty, `cartSubtotal`/`cartItemCount`/`cartHasPhysicalItems` + hooks) and src/stores/wishlist.ts, both persisted to localStorage.
+- Toasts: src/hooks/use-add-to-cart.ts ("View cart" action currently navigates to /cart; switch it to open the cart drawer in prompt 6) and use-toggle-wishlist.ts.
+- ShopPage and CartPage currently hold simple TEMPORARY test views; prompts 4 and 6 replace them.
+- The user's dev server on :5173 went stale after zustand was installed (needs a restart); a separate test server runs on :5174 (`npx vite --port 5174 --strictPort --bypass-lock`).
+- Prompt 3: header (SearchBox combobox, MobileMenu, MobileSearch, MobileBottomNav, CountBadge), footer, homepage sections in src/components/home, ProductCard family in src/components/shop (ProductCard, QuickViewDialog, WishlistButton, QuantityStepper, Price, Rating, StockStatus, ProductBadges, SmartImage, Reveal). UI store src/stores/ui.ts. Store constants in src/lib/store-config.ts (free shipping $99). Button has new `xl`/`icon-xl` sizes and `gradient` variant. Search submits to /shop?q=... (prompt 4 must read `q`); "See all" best sellers links /shop?sort=popular; wishlist links /account?tab=wishlist.
+- Prompt 4: ProductListing (src/components/shop/ProductListing.tsx) shared by ShopPage (+ ?q search) and CategoryPage. Filter logic + URL (de)serialisation in src/lib/shop-filters.ts, hook src/hooks/use-shop-filters.ts. URL keys: q, cat (comma list), min, max, type, rating, stock=1, sort. FilterPanel, SortSelect, ActiveFilterChips, EmptyResults, Breadcrumbs in src/components/shop. Slider has `thumbLabels`. Gradient classes use Tailwind v4 `bg-linear-to-*`.
+- Prompt 5: ProductPage -> ProductView (keyed by product). Components in src/components/product (ProductGallery w/ Embla swipe + hover zoom, BuyBox, TrustBadges, ProductTabs, BundleOffer, RelatedProducts, MobileBuyBar). MobileBottomNav hides on /product/:slug (buy bar takes its place). Reviews + rating breakdown + bundle pairings in src/data/product-reviews.ts. Delivery-date helpers in src/lib/delivery.ts; STORE now has standardShipping 5.99, expressShipping 14.99, dispatchCutoffHour 15. Rating has `showValue` prop.
+- Don't run `npx prettier` (not a project dep; its defaults add semicolons). Project style: no semicolons, double quotes.
+- Prompt 6: CartDrawer (src/components/cart, opened via useUIStore.cartOpen from header button and after every non-silent add), CartPage, CheckoutPage (react-hook-form + zod, schema in src/lib/checkout-schema.ts; address/delivery only when physical items), OrderSuccessPage (canvas-confetti). Totals/promo/shipping in src/lib/pricing.ts (promo MAXX10 = 10%). Orders persisted in src/stores/orders.ts (`maxxparcel-orders`) -> use for /account order history in prompt 7. Bottom nav also hidden on /checkout. Stripe TODO comments in CheckoutPage onSubmit, PaymentElement and ExpressCheckout.
+- Prompt 7: admin (src/pages/admin, src/components/admin, src/stores/admin.ts, src/data/admin.ts), AccountPage, ThemeToggle, vendor chunk groups in vite.config.ts, text-safe `*-ink` colour tokens, robots.txt/llms.txt. Lighthouse: accessibility, best practices and SEO all 100 on home, product, checkout and admin dashboard.
+
+ALL 7 PROMPTS DONE (2026-12-08).

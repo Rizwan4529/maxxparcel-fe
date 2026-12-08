@@ -1,0 +1,112 @@
+import { create } from "zustand"
+import { createJSONStorage, persist } from "zustand/middleware"
+import type { Product, ProductType } from "@/data/types"
+import { roundMoney } from "@/lib/format"
+
+/** Upper limit for services and anything without a stock number. */
+export const MAX_QTY_PER_ITEM = 10
+
+/**
+ * A cart line keeps a snapshot of the product so the cart still renders if
+ * the catalogue changes (e.g. a product edited or removed in the admin).
+ */
+export type CartItem = {
+  id: string
+  slug: string
+  title: string
+  image: string
+  price: number
+  compareAtPrice?: number
+  type: ProductType
+  /** Stock at the time it was added (physical only) */
+  stock?: number
+  deliveryTime?: string
+  quantity: number
+}
+
+type CartState = {
+  items: CartItem[]
+  /** Applied promo code (validated with findPromo before it is set) */
+  promoCode: string | null
+  setPromoCode: (code: string | null) => void
+  /** Adds a product (or increases its quantity). Returns the quantity actually added. */
+  addItem: (product: Product, quantity?: number) => number
+  removeItem: (id: string) => void
+  updateQuantity: (id: string, quantity: number) => void
+  clear: () => void
+}
+
+export const maxQuantityFor = (item: Pick<CartItem, "type" | "stock">) =>
+  item.type === "physical" ? Math.min(item.stock ?? 0, MAX_QTY_PER_ITEM) : MAX_QTY_PER_ITEM
+
+const toCartItem = (p: Product, quantity: number): CartItem => ({
+  id: p.id,
+  slug: p.slug,
+  title: p.title,
+  image: p.images[0],
+  price: p.price,
+  compareAtPrice: p.compareAtPrice,
+  type: p.type,
+  stock: p.stock,
+  deliveryTime: p.deliveryTime,
+  quantity,
+})
+
+export const useCartStore = create<CartState>()(
+  persist(
+    (set, get) => ({
+      items: [],
+      promoCode: null,
+      setPromoCode: (promoCode) => set({ promoCode }),
+
+      addItem: (product, quantity = 1) => {
+        const existing = get().items.find((i) => i.id === product.id)
+        const max = maxQuantityFor(product)
+        const current = existing?.quantity ?? 0
+        const added = Math.max(0, Math.min(quantity, max - current))
+        if (added === 0) return 0
+        set((s) => ({
+          items: existing
+            ? s.items.map((i) => (i.id === product.id ? { ...i, quantity: i.quantity + added } : i))
+            : [...s.items, toCartItem(product, added)],
+        }))
+        return added
+      },
+
+      removeItem: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
+
+      updateQuantity: (id, quantity) =>
+        set((s) => ({
+          items:
+            quantity <= 0
+              ? s.items.filter((i) => i.id !== id)
+              : s.items.map((i) =>
+                  i.id === id ? { ...i, quantity: Math.min(Math.floor(quantity), maxQuantityFor(i)) } : i,
+                ),
+        })),
+
+      clear: () => set({ items: [], promoCode: null }),
+    }),
+    {
+      name: "maxxparcel-cart",
+      version: 1,
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ items: s.items, promoCode: s.promoCode }),
+    },
+  ),
+)
+
+// ── Derived values (pure functions + hooks) ──
+
+export const cartSubtotal = (items: CartItem[]) => roundMoney(items.reduce((sum, i) => sum + i.price * i.quantity, 0))
+
+export const cartItemCount = (items: CartItem[]) => items.reduce((n, i) => n + i.quantity, 0)
+
+/** Services are delivered digitally and skip shipping. */
+export const cartHasPhysicalItems = (items: CartItem[]) => items.some((i) => i.type === "physical")
+
+export const useCartItems = () => useCartStore((s) => s.items)
+export const useCartSubtotal = () => useCartStore((s) => cartSubtotal(s.items))
+export const useCartItemCount = () => useCartStore((s) => cartItemCount(s.items))
+export const useHasPhysicalItems = () => useCartStore((s) => cartHasPhysicalItems(s.items))
+export const useCartQuantity = (id: string) => useCartStore((s) => s.items.find((i) => i.id === id)?.quantity ?? 0)
