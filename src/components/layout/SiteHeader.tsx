@@ -8,10 +8,11 @@ import { MobileMenu } from "@/components/layout/MobileMenu"
 import { MobileSearch } from "@/components/layout/MobileSearch"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
-import { categories } from "@/data"
+import { topCategories } from "@/data"
 import { useCartItemCount } from "@/stores/cart"
 import { useWishlistCount } from "@/stores/wishlist"
 import { useUIStore } from "@/stores/ui"
+import { useIsSignedIn } from "@/stores/auth"
 import { cn } from "@/lib/utils"
 
 const categoryLink = ({ isActive }: { isActive: boolean }) =>
@@ -21,6 +22,7 @@ const categoryLink = ({ isActive }: { isActive: boolean }) =>
   )
 
 export function SiteHeader() {
+  const signedIn = useIsSignedIn()
   const cartCount = useCartItemCount()
   const wishlistCount = useWishlistCount()
   const setMenuOpen = useUIStore((s) => s.setMobileMenuOpen)
@@ -69,8 +71,15 @@ export function SiteHeader() {
               <CountBadge count={wishlistCount} className="top-0.5 right-0.5" />
             </Link>
           </Button>
-          <Button variant="ghost" size="icon-xl" className="hidden md:inline-flex" aria-label="Account" asChild>
-            <Link to="/account">
+          <Button
+            variant="ghost"
+            size="icon-xl"
+            className="hidden md:inline-flex"
+            aria-label={signedIn ? "Your account" : "Sign in"}
+            title={signedIn ? "Your account" : "Sign in"}
+            asChild
+          >
+            <Link to={signedIn ? "/account" : "/login"}>
               <User />
             </Link>
           </Button>
@@ -93,7 +102,7 @@ export function SiteHeader() {
           <NavLink to="/shop" end className={categoryLink}>
             <LayoutGrid className="size-4" aria-hidden /> All products
           </NavLink>
-          {categories.map((c) => (
+          {topCategories().map((c) => (
             <NavLink key={c.slug} to={`/category/${c.slug}`} className={categoryLink}>
               <CategoryIcon name={c.icon} className="size-4" />
               {c.name}

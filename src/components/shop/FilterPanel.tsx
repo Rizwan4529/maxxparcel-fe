@@ -1,13 +1,13 @@
 import { useId, useState } from "react"
-import { Star } from "lucide-react"
+// import { Star } from "lucide-react" // rating filter is commented out below (no reviews yet)
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
-import { categories } from "@/data"
+import { categoryFamily, topCategories } from "@/data"
 import type { CategorySlug, Product, ProductType } from "@/data/types"
-import { RATING_OPTIONS, type ShopFilters } from "@/lib/shop-filters"
+import { /* RATING_OPTIONS, */ type ShopFilters } from "@/lib/shop-filters"
 import { formatPrice } from "@/lib/format"
 
 type FilterPanelProps = {
@@ -28,7 +28,8 @@ const TYPE_OPTIONS: { value: "all" | ProductType; label: string }[] = [
 
 export function FilterPanel({ filters, update, pool, priceMax, hideCategory, hideType }: FilterPanelProps) {
   const id = useId()
-  const sections = [!hideCategory && "category", "price", !hideType && "type", "rating", "availability"].filter(
+  // "rating" is left out while the store has no reviews
+  const sections = [!hideCategory && "category", "price", !hideType && "type", "availability"].filter(
     Boolean,
   ) as string[]
 
@@ -42,8 +43,9 @@ export function FilterPanel({ filters, update, pool, priceMax, hideCategory, hid
           <AccordionTrigger className="text-[0.95rem] font-semibold hover:no-underline">Category</AccordionTrigger>
           <AccordionContent>
             <ul className="space-y-1">
-              {categories.map((c) => {
-                const count = pool.filter((p) => p.category === c.slug).length
+              {topCategories().map((c) => {
+                const family = categoryFamily(c.slug)
+                const count = pool.filter((p) => family.includes(p.category)).length
                 const cid = `${id}-cat-${c.slug}`
                 return (
                   <li key={c.slug} className="flex items-center gap-3 rounded-lg px-1 py-1.5">
@@ -107,6 +109,7 @@ export function FilterPanel({ filters, update, pool, priceMax, hideCategory, hid
         </AccordionItem>
       )}
 
+      {/* No reviews yet: rating filter hidden until a reviews feature exists
       <AccordionItem value="rating">
         <AccordionTrigger className="text-[0.95rem] font-semibold hover:no-underline">Rating</AccordionTrigger>
         <AccordionContent>
@@ -137,6 +140,7 @@ export function FilterPanel({ filters, update, pool, priceMax, hideCategory, hid
           </RadioGroup>
         </AccordionContent>
       </AccordionItem>
+      */}
 
       <AccordionItem value="availability" className="border-b-0">
         <AccordionTrigger className="text-[0.95rem] font-semibold hover:no-underline">Availability</AccordionTrigger>

@@ -1,18 +1,22 @@
 import { Link } from "react-router-dom"
 import { ArrowUpRight } from "lucide-react"
-import { categories, getProductsByCategory } from "@/data"
+import { getProductsByCategory, topCategories } from "@/data"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { SmartImage } from "@/components/shop/SmartImage"
 import { Reveal } from "@/components/shop/Reveal"
 import { SectionHeader } from "@/components/home/SectionHeader"
 
 export function CategoryTiles() {
+  // The admin's featured categories (all main categories when none are featured), six at most
+  const featured = topCategories().filter((c) => c.featured)
+  const tiles = (featured.length ? featured : topCategories()).slice(0, 6)
+  if (tiles.length === 0) return null
   return (
     <section aria-labelledby="categories-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
       <SectionHeader id="categories-title" title="Shop by category" description="Hardware that ships fast and services built by our own team." />
       <Reveal>
         <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {categories.map((c) => {
+          {tiles.map((c) => {
             const count = getProductsByCategory(c.slug).length
             return (
               <li key={c.slug}>

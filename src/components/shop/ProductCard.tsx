@@ -5,7 +5,7 @@ import { Eye, ShoppingCart } from "lucide-react"
 import type { Product } from "@/data/types"
 import { discountPercent, isInStock } from "@/data"
 import { Button } from "@/components/ui/button"
-import { Rating } from "@/components/shop/Rating"
+// import { Rating } from "@/components/shop/Rating" // no reviews yet
 import { Price } from "@/components/shop/Price"
 import { ProductBadges } from "@/components/shop/ProductBadges"
 import { StockStatus } from "@/components/shop/StockStatus"
@@ -89,7 +89,7 @@ export function ProductCard({ product, showDiscountBadge = false, className }: P
             {product.title}
           </Link>
         </h3>
-        <Rating value={product.rating} count={product.reviewCount} />
+        {/* <Rating value={product.rating} count={product.reviewCount} /> */}
         <div className="mt-auto space-y-3 pt-2">
           <Price price={product.price} compareAtPrice={product.compareAtPrice} />
           <StockStatus product={product} />

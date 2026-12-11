@@ -1,10 +1,11 @@
-import { useState } from "react"
-import { BadgeCheck, Check, ThumbsUp } from "lucide-react"
+// Reviews are commented out until the store has a reviews feature (Rizwi, 2026-12-11)
+// import { useState } from "react"
+import { /* BadgeCheck, */ Check /* , ThumbsUp */ } from "lucide-react"
 import type { Product } from "@/data/types"
-import { getProductReviews, getRatingBreakdown } from "@/data/product-reviews"
+// import { getProductReviews, getRatingBreakdown } from "@/data/product-reviews"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Rating } from "@/components/shop/Rating"
-import { formatCount } from "@/lib/format"
+// import { Rating } from "@/components/shop/Rating"
+// import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export type ProductTab = "description" | "specs" | "included" | "how" | "reviews"
@@ -22,7 +23,7 @@ const HOW_IT_WORKS = [
   { title: "Launch and handover", text: "We deliver the final files or launch your site, then support you after launch." },
 ]
 
-const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
+// const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
 
 export function ProductTabs({ product, value, onValueChange }: ProductTabsProps) {
   const isService = product.type === "service"
@@ -31,12 +32,12 @@ export function ProductTabs({ product, value, onValueChange }: ProductTabsProps)
         { value: "description", label: "Description" },
         { value: "included", label: "What's included" },
         { value: "how", label: "How it works" },
-        { value: "reviews", label: `Reviews (${formatCount(product.reviewCount)})` },
+        // { value: "reviews", label: `Reviews (${formatCount(product.reviewCount)})` },
       ]
     : [
         { value: "description", label: "Description" },
         { value: "specs", label: "Specs" },
-        { value: "reviews", label: `Reviews (${formatCount(product.reviewCount)})` },
+        // { value: "reviews", label: `Reviews (${formatCount(product.reviewCount)})` },
       ]
 
   return (
@@ -59,7 +60,7 @@ export function ProductTabs({ product, value, onValueChange }: ProductTabsProps)
         {product.longDescription.split("\n\n").map((para) => (
           <p key={para.slice(0, 24)}>{para}</p>
         ))}
-        {isService && (
+        {isService && product.deliveryTime && (
           <p className="text-foreground">
             <strong>Delivery time:</strong> {product.deliveryTime}, starting from your kickoff call.
           </p>
@@ -117,13 +118,14 @@ export function ProductTabs({ product, value, onValueChange }: ProductTabsProps)
         </>
       )}
 
-      <TabsContent value="reviews">
+      {/* <TabsContent value="reviews">
         <Reviews product={product} />
-      </TabsContent>
+      </TabsContent> */}
     </Tabs>
   )
 }
 
+/*
 function Reviews({ product }: { product: Product }) {
   const breakdown = getRatingBreakdown(product)
   const reviews = getProductReviews(product)
@@ -189,3 +191,4 @@ function Reviews({ product }: { product: Product }) {
     </div>
   )
 }
+*/

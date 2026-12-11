@@ -1,18 +1,17 @@
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
-import { Flame, Star, Zap } from "lucide-react"
+import { Flame, /* Star, */ Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Rating } from "@/components/shop/Rating"
+// import { Rating } from "@/components/shop/Rating" // no reviews yet
 import { Price } from "@/components/shop/Price"
 import { SmartImage } from "@/components/shop/SmartImage"
 import { StockStatus } from "@/components/shop/StockStatus"
-import { getProductById } from "@/data"
-import { storeRating } from "@/data/reviews"
+import { heroProduct, topCategories } from "@/data"
+// import { storeRating } from "@/data/reviews" // no reviews yet
 import { endOfWeek, pad2, useCountdown } from "@/hooks/use-countdown"
 import { useBuyNow } from "@/hooks/use-buy-now"
-import { formatCount } from "@/lib/format"
+import { parseApiDate /* , formatCount */ } from "@/lib/format"
 
-const PRODUCT_OF_THE_WEEK_ID = "p-rtx-5080"
 const weeklyDealEnds = endOfWeek()
 
 /** Speed lines borrowed from the logo: they trail the product card like the box's motion lines. */
@@ -28,9 +27,11 @@ const lines = [
 const ease = [0.22, 1, 0.36, 1] as const
 
 export function Hero() {
-  const product = getProductById(PRODUCT_OF_THE_WEEK_ID)!
+  const product = heroProduct()
+  const servicesCategory = topCategories().find((c) => c.type === "service")
   const buyNow = useBuyNow()
-  const t = useCountdown(weeklyDealEnds)
+  // A real sale ends when the admin set it to; otherwise the weekly pick changes on Sunday
+  const t = useCountdown(product?.saleEndsAt ? parseApiDate(product.saleEndsAt) : weeklyDealEnds)
 
   return (
     <section aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 md:pt-8 lg:px-8">
@@ -79,9 +80,10 @@ export function Hero() {
                 className="border-white/20 bg-white/5 text-white hover:bg-white/10 hover:text-white dark:border-white/20 dark:bg-white/5"
                 asChild
               >
-                <Link to="/category/web-development">Explore services</Link>
+                <Link to={servicesCategory ? `/category/${servicesCategory.slug}` : "/shop"}>Explore services</Link>
               </Button>
             </motion.div>
+            {/* No reviews yet: store rating hidden until a reviews feature exists
             <motion.p
               className="mt-8 flex items-center gap-2 text-sm text-white/70"
               initial={{ opacity: 0 }}
@@ -94,9 +96,11 @@ export function Hero() {
                 {formatCount(storeRating.count)} shoppers
               </span>
             </motion.p>
+            */}
           </div>
 
           {/* Product of the week, trailed by speed lines */}
+          {product && (
           <div className="relative mx-auto w-full max-w-md lg:mr-0">
             <div aria-hidden className="pointer-events-none absolute inset-y-6 right-full mr-5 hidden w-44 lg:block xl:w-56">
               {lines.map((l, i) => (
@@ -145,7 +149,7 @@ export function Hero() {
                   {product.title}
                 </h2>
               </Link>
-              <Rating value={product.rating} count={product.reviewCount} className="mt-2" />
+              {/* <Rating value={product.rating} count={product.reviewCount} className="mt-2" /> */}
               <div className="mt-4 flex items-end justify-between gap-3">
                 <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" />
                 <StockStatus product={product} />
@@ -155,6 +159,7 @@ export function Hero() {
               </Button>
             </motion.article>
           </div>
+          )}
         </div>
       </div>
     </section>

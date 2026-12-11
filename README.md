@@ -1,6 +1,6 @@
 # Maxxparcel storefront (frontend)
 
-The web store for Maxxparcel: PC components, laptops and peripherals, plus digital services (web development and design) in one cart and checkout. This is the **frontend only**. Products, orders and the admin run on mock data in the browser; there is no backend or real payment yet.
+The web store for Maxxparcel: PC components, laptops and peripherals, plus digital services (web development and design) in one cart and checkout. This is the **frontend**; the API is the Django backend in the `maxxparcel-be` repository. The storefront reads products, categories, prices and orders from that API and takes real payments with Maxxparcel's Stripe account. The admin at `/admin` still runs on mock data until phase 5.
 
 Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), React Router, Framer Motion, Zustand, react-hook-form + zod and Recharts.
 
@@ -8,7 +8,8 @@ Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), React
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
+cp .env.example .env.local   # then set VITE_API_URL and VITE_STRIPE_PUBLISHABLE_KEY
+npm run dev       # http://localhost:5173 (the backend must be running too)
 npm run build     # type-check and production build into dist/
 npm run lint
 ```
@@ -20,22 +21,25 @@ npm run lint
 | `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, best sellers, services, reviews, newsletter |
 | `/shop`, `/shop?q=...` | All products and search results, with filters and sorting kept in the URL |
 | `/category/:slug` | One category, same filters |
-| `/product/:slug` | Product page: gallery, buy box, tabs, reviews, "frequently bought together", related products |
+| `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products |
 | `/cart` | Full cart page (the cart drawer opens from the header and after adding to cart) |
-| `/checkout` | One-page checkout |
-| `/order-success` | Order confirmation |
-| `/account` | Order history and wishlist (`?tab=wishlist`) |
+| `/checkout` | One-page checkout (sign-in required): saved or new address, delivery, Stripe card fields, Apple Pay / Google Pay |
+| `/order-success?order=<id>` | Order confirmation (waits for Stripe's confirmation when needed) |
+| `/account` | Orders, wishlist (`?tab=wishlist`, works signed out), addresses (`?tab=addresses`), profile (`?tab=profile`) |
+| `/account/orders/:id` | One order: status, tracking, pay or cancel while unpaid, buy again |
+| `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/*` | Mock admin: dashboard, products, categories, orders, customers, settings |
 
 ## Trying it out
 
-- **Promo code:** `MAXX10` gives 10% off.
-- **Test card:** `4242 4242 4242 4242`, any future expiry date and any CVC. Card numbers are checked with the Luhn algorithm.
-- **Express checkout:** the Apple Pay, Google Pay and Link buttons simulate a wallet payment.
-- **Admin:** the login form is pre-filled (`admin@maxxparcel.com` / `demo1234`); any valid email and a password of 6+ characters works. Press `N` on the Products page to add a product.
+- **Promo code:** `MAXX10` gives 10% off (created by the backend's `seed_demo_catalog` command; manage codes in the backend admin API).
+- **Test card:** with a `pk_test_` key, pay with `4242 4242 4242 4242`, any future expiry date and any CVC. `4000 0025 0000 3155` tests the bank check (3D Secure).
+- **Express checkout:** Apple Pay / Google Pay buttons only appear in a browser with a wallet set up, and only for a site on HTTPS (or localhost).
+- **Admin:** still the mock admin; the login form is pre-filled (`admin@maxxparcel.com` / `demo1234`).
 - **Dark mode:** the sun/moon button in the header.
+- Star ratings and reviews are commented out for now (no reviews feature yet).
 
-Cart, wishlist, orders, theme and admin settings are saved in `localStorage`. Product and category edits made in the admin apply to the store for the current visit only.
+The cart, wishlist and theme are saved in `localStorage`; orders, addresses and the account live on the server.
 
 ## Project layout
 
@@ -60,10 +64,8 @@ src/
 
 Brand colours and fonts live in `src/index.css` (Tailwind `@theme`). The brand pink is `brand-accent`, because shadcn uses `accent` for hover backgrounds. Use the `*-ink` colours (`text-brand-accent-ink`, `text-success-ink`, ...) for small text: they keep 4.5:1 contrast in both themes.
 
-## Connecting Stripe later
+## Payments (Stripe)
 
-Look for `TODO(stripe)` comments:
+Card fields and wallet buttons are Stripe Elements in deferred-intent mode. When the customer pays, the order is placed on the server (which works out every price, the promo discount, shipping and tax and holds the stock), the server opens a PaymentIntent for the order's total, and the browser confirms it. The order is marked paid by the backend's Stripe webhook, never by the browser. Code: `src/lib/checkout.ts`, `src/pages/CheckoutPage.tsx`, `src/components/cart/ExpressCheckout.tsx`, `src/pages/OrderDetailPage.tsx` (pay a waiting order).
 
-- `src/pages/CheckoutPage.tsx`: create the Checkout Session or PaymentIntent on your server and confirm the payment.
-- `src/components/checkout/PaymentElement.tsx`: replace the mock card fields with Stripe's Payment Element.
-- `src/components/cart/ExpressCheckout.tsx`: replace the mock wallet buttons with Stripe's Express Checkout Element.
+Only the publishable key goes in this app (`VITE_STRIPE_PUBLISHABLE_KEY`); the secret key and webhook secret belong in the backend's `.env`.

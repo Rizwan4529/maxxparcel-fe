@@ -59,12 +59,18 @@ export default function CartPage() {
                   <Lock data-icon="inline-start" /> Checkout
                 </Link>
               </Button>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                Express checkout
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <ExpressCheckout />
+              <ExpressCheckout>
+                {(buttons) => (
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
+                      Express checkout
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                    {buttons}
+                  </div>
+                )}
+              </ExpressCheckout>
             </div>
             <ul className="space-y-2.5 px-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2.5">

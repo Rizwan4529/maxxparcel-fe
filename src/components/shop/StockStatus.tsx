@@ -9,7 +9,7 @@ export function StockStatus({ product, className }: { product: Product; classNam
   if (product.type === "service") {
     return (
       <p className={cn(base, "text-muted-foreground")}>
-        <Clock className="size-3.5" aria-hidden /> Delivered in {product.deliveryTime}
+        <Clock className="size-3.5" aria-hidden /> {product.deliveryTime ? `Delivered in ${product.deliveryTime}` : "Delivered online"}
       </p>
     )
   }

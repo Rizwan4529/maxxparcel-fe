@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { useParams } from "react-router-dom"
-import { getCategoryBySlug, getProductBySlug } from "@/data"
+import { useLoaderData } from "react-router-dom"
+import { getCategoryBySlug } from "@/data"
 import type { Product } from "@/data/types"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { Reveal } from "@/components/shop/Reveal"
@@ -14,8 +14,8 @@ import { MobileBuyBar } from "@/components/product/MobileBuyBar"
 import NotFoundPage from "@/pages/NotFoundPage"
 
 export default function ProductPage() {
-  const { slug = "" } = useParams()
-  const product = getProductBySlug(slug)
+  // Loaded by the route (see router.tsx): null when the product doesn't exist
+  const product = useLoaderData() as Product | null
   if (!product) return <NotFoundPage />
   // Remount per product so gallery, quantity and tab state start fresh
   return <ProductView key={product.id} product={product} />
@@ -33,10 +33,11 @@ function ProductView({ product }: { product: Product }) {
     }
   }, [product.title])
 
-  const showReviews = () => {
-    setTab("reviews")
-    tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
+  // No reviews yet: the rating link in the buy box is commented out
+  // const showReviews = () => {
+  //   setTab("reviews")
+  //   tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+  // }
 
   return (
     <div className="mx-auto max-w-7xl px-4 pt-5 pb-12 sm:px-6 md:pt-8 lg:px-8">
@@ -54,7 +55,7 @@ function ProductView({ product }: { product: Product }) {
           <ProductGallery product={product} />
         </div>
         <div className="space-y-8">
-          <BuyBox product={product} onShowReviews={showReviews} />
+          <BuyBox product={product} />
           <TrustBadges product={product} />
         </div>
       </div>

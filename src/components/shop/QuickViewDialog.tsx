@@ -6,7 +6,7 @@ import { getCategoryBySlug, isInStock } from "@/data"
 import { imageAt } from "@/data/unsplash"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Rating } from "@/components/shop/Rating"
+// import { Rating } from "@/components/shop/Rating" // no reviews yet
 import { Price } from "@/components/shop/Price"
 import { StockStatus } from "@/components/shop/StockStatus"
 import { QuantityStepper } from "@/components/shop/QuantityStepper"
@@ -83,7 +83,7 @@ function QuickViewBody({ product, onNavigate }: { product: Product; onNavigate: 
             {category && <> in {category.name}</>}
           </p>
           <DialogTitle className="font-heading text-xl leading-tight font-extrabold">{product.title}</DialogTitle>
-          <Rating value={product.rating} count={product.reviewCount} size="md" />
+          {/* <Rating value={product.rating} count={product.reviewCount} size="md" /> */}
         </div>
         <Price price={product.price} compareAtPrice={product.compareAtPrice} size="lg" />
         <DialogDescription className="text-sm leading-relaxed text-muted-foreground">

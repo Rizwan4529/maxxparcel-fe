@@ -25,7 +25,8 @@ function chipsFor(f: ShopFilters): Chip[] {
     chips.push({ key: "price", label, remove: { min: null, max: null } })
   }
   if (f.type) chips.push({ key: "type", label: f.type === "service" ? "Services" : "Products", remove: { type: null } })
-  if (f.rating !== null) chips.push({ key: "rating", label: `${f.rating}+ stars`, remove: { rating: null } })
+  // No reviews yet, so there is no rating filter
+  // if (f.rating !== null) chips.push({ key: "rating", label: `${f.rating}+ stars`, remove: { rating: null } })
   if (f.inStock) chips.push({ key: "stock", label: "In stock", remove: { inStock: false } })
   return chips
 }

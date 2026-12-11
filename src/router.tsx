@@ -2,6 +2,9 @@ import type { ComponentType } from "react"
 import { createBrowserRouter } from "react-router-dom"
 import { RootLayout } from "@/components/layout/RootLayout"
 import { PageFallback } from "@/components/layout/PageFallback"
+import { fetchProduct, loadCatalog } from "@/data"
+import { loadStoreConfig } from "@/lib/store-config"
+import StoreErrorPage from "@/pages/StoreErrorPage"
 
 /** Lazy-load a page module (default export) as its own chunk. */
 const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
@@ -12,15 +15,29 @@ export const router = createBrowserRouter([
   {
     Component: RootLayout,
     HydrateFallback: PageFallback,
+    // The catalogue and the store's charges load once, before the first storefront page renders
+    loader: async () => {
+      await Promise.all([loadCatalog(), loadStoreConfig()])
+      return null
+    },
+    shouldRevalidate: () => false,
+    ErrorBoundary: StoreErrorPage,
     children: [
       { path: "/", lazy: page(() => import("@/pages/HomePage")) },
       { path: "/shop", lazy: page(() => import("@/pages/ShopPage")) },
       { path: "/category/:slug", lazy: page(() => import("@/pages/CategoryPage")) },
-      { path: "/product/:slug", lazy: page(() => import("@/pages/ProductPage")) },
+      // Fresh stock and price on every visit; emails link here by id, the store by slug
+      { path: "/product/:slug", loader: ({ params }) => fetchProduct(params.slug ?? ""), lazy: page(() => import("@/pages/ProductPage")) },
       { path: "/cart", lazy: page(() => import("@/pages/CartPage")) },
       { path: "/checkout", lazy: page(() => import("@/pages/CheckoutPage")) },
       { path: "/order-success", lazy: page(() => import("@/pages/OrderSuccessPage")) },
       { path: "/account", lazy: page(() => import("@/pages/AccountPage")) },
+      { path: "/account/orders/:id", lazy: page(() => import("@/pages/OrderDetailPage")) },
+      { path: "/login", lazy: page(() => import("@/pages/auth/LoginPage")) },
+      { path: "/signup", lazy: page(() => import("@/pages/auth/SignupPage")) },
+      { path: "/forgot-password", lazy: page(() => import("@/pages/auth/ForgotPasswordPage")) },
+      // Every emailed link (verify email, reset password, staff invite) lands here
+      { path: "/verify-link/:token", lazy: page(() => import("@/pages/auth/VerifyLinkPage")) },
       { path: "*", lazy: page(() => import("@/pages/NotFoundPage")) },
     ],
   },

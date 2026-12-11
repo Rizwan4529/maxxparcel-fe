@@ -72,12 +72,18 @@ export function CartDrawer() {
               >
                 <Lock data-icon="inline-start" /> Checkout
               </Button>
-              <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                or pay faster with
-                <span className="h-px flex-1 bg-border" />
-              </div>
-              <ExpressCheckout />
+              <ExpressCheckout>
+                {(buttons) => (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
+                      or pay faster with
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                    {buttons}
+                  </div>
+                )}
+              </ExpressCheckout>
               <Link to="/cart" onClick={close} className="block text-center text-sm font-medium text-primary hover:underline">
                 View full cart
               </Link>

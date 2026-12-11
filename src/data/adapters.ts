@@ -1,0 +1,120 @@
+import type { Category, Product, ProductBadge, ProductType, Spec } from "@/data/types"
+import placeholder from "@/assets/product-placeholder.svg"
+
+/** Shown when the admin hasn't uploaded a photo yet. */
+export const PLACEHOLDER_IMAGE = placeholder
+
+// ── Shapes the API answers with (only the fields the storefront reads) ──
+
+export type ApiCategoryRef = { id: number; name: string; slug: string; parent: number | null }
+
+export type ApiCategory = {
+  id: number
+  name: string
+  slug: string
+  description: string
+  icon: string
+  image: string | null
+  product_type: "Physical" | "Service" | "Digital"
+  sort_order: number
+  is_featured: boolean
+  parent: number | null
+  children: ApiCategory[]
+  products_count: number
+}
+
+export type ApiProduct = {
+  id: number
+  slug: string
+  title: string
+  brand: string
+  short_description: string
+  description: string | null
+  product_type: "Physical" | "Service" | "Digital"
+  specs: Spec[]
+  badges: string[]
+  included: string[]
+  delivery_time: string
+  starting_price: string
+  price: string
+  on_sale: boolean
+  discount_end_date: string | null
+  stock: number
+  availability: string
+  status: string
+  in_stock: boolean
+  max_quantity: number | null
+  requires_shipping: boolean
+  category: ApiCategoryRef | null
+  tag: { name?: string } | null
+  main_image: string | null
+  gallery: string[]
+  listed_at: string | null
+  sold_count?: number
+  show_in_hero: boolean
+  hero_order: number
+}
+
+/** Services and digital goods behave the same in the storefront: nothing ships, no stock limit. */
+const toType = (type: ApiProduct["product_type"]): ProductType => (type === "Physical" ? "physical" : "service")
+
+const KNOWN_BADGES = new Set<ProductBadge>(["Best Seller", "Hot Deal", "New", "Limited Stock", "Staff Pick"])
+// "Top Rated" is left out while the store has no reviews
+
+/** The admin writes descriptions as rich text; the storefront shows them as plain paragraphs. */
+export function htmlToParagraphs(html: string | null | undefined) {
+  if (!html) return ""
+  if (!/<[a-z][\s\S]*>/i.test(html)) return html.trim()
+  const doc = new DOMParser().parseFromString(html, "text/html")
+  const blocks = Array.from(doc.body.querySelectorAll("p, li, h1, h2, h3, h4, blockquote"))
+  const parts = (blocks.length ? blocks : [doc.body]).map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim())
+  return parts.filter(Boolean).join("\n\n")
+}
+
+export function toCategory(c: ApiCategory): Category {
+  return {
+    id: String(c.id),
+    slug: c.slug,
+    name: c.name,
+    description: c.description ?? "",
+    icon: c.icon || "Package",
+    image: c.image || PLACEHOLDER_IMAGE,
+    type: toType(c.product_type),
+    parentId: c.parent ? String(c.parent) : undefined,
+    featured: c.is_featured,
+  }
+}
+
+export function toProduct(p: ApiProduct): Product {
+  const type = toType(p.product_type)
+  const price = Number(p.price)
+  const original = Number(p.starting_price)
+  const images = [p.main_image, ...(p.gallery ?? [])].filter((url, i, all): url is string => !!url && all.indexOf(url) === i)
+  // Physical products that don't track stock can still be bought (up to the cart's per-item limit)
+  const stock = type === "physical" ? (p.in_stock ? (p.max_quantity ?? 99) : 0) : undefined
+  return {
+    id: String(p.id),
+    slug: p.slug || String(p.id),
+    title: p.title,
+    brand: p.brand ?? "",
+    shortDescription: p.short_description ?? "",
+    longDescription: htmlToParagraphs(p.description),
+    price,
+    compareAtPrice: p.on_sale && original > price ? original : undefined,
+    images: images.length ? images : [PLACEHOLDER_IMAGE],
+    category: p.category?.slug ?? "",
+    type,
+    rating: 0,
+    reviewCount: 0,
+    stock,
+    deliveryTime: type === "service" ? p.delivery_time || undefined : undefined,
+    badges: (p.badges ?? []).filter((b): b is ProductBadge => KNOWN_BADGES.has(b as ProductBadge)),
+    specs: p.specs ?? [],
+    included: type === "service" ? (p.included ?? []) : undefined,
+    soldCount: p.sold_count ?? 0,
+    createdAt: p.listed_at ?? "",
+    saleEndsAt: p.on_sale && p.discount_end_date ? p.discount_end_date : undefined,
+    heroOrder: p.show_in_hero ? p.hero_order : undefined,
+    tags: [p.brand, p.category?.name, p.tag?.name].filter((t): t is string => !!t).map((t) => t.toLowerCase()),
+  }
+}

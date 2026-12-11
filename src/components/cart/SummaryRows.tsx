@@ -35,6 +35,12 @@ export function SummaryRows({ totals, promoCode, shippingLabel, className }: Sum
           )}
         </dd>
       </div>
+      {totals.tax > 0 && (
+        <div className="flex justify-between">
+          <dt className="text-muted-foreground">Tax</dt>
+          <dd className="font-medium tabular-nums">{formatPrice(totals.tax)}</dd>
+        </div>
+      )}
       <div className="flex items-baseline justify-between border-t pt-3">
         <dt className="text-base font-semibold">Total</dt>
         <dd className="font-price text-2xl">{formatPrice(totals.total)}</dd>

@@ -3,10 +3,11 @@ import { ChevronRight, Heart, LayoutGrid, Mail, User } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Logo } from "@/components/brand/Logo"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
-import { categories, getProductsByCategory } from "@/data"
+import { getProductsByCategory, topCategories } from "@/data"
 import { STORE } from "@/lib/store-config"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { useUIStore } from "@/stores/ui"
+import { useIsSignedIn } from "@/stores/auth"
 import { cn } from "@/lib/utils"
 
 /** Slide-in menu for small screens, opened from the hamburger button. */
@@ -14,6 +15,7 @@ export function MobileMenu() {
   const open = useUIStore((s) => s.mobileMenuOpen)
   const setOpen = useUIStore((s) => s.setMobileMenuOpen)
   const close = () => setOpen(false)
+  const signedIn = useIsSignedIn()
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -41,7 +43,7 @@ export function MobileMenu() {
           </NavLink>
 
           <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Categories</p>
-          {categories.map((c) => (
+          {topCategories().map((c) => (
             <NavLink key={c.slug} to={`/category/${c.slug}`} onClick={close} className={linkClass}>
               <span className="grid size-9 place-items-center rounded-lg bg-secondary text-primary">
                 <CategoryIcon name={c.icon} className="size-[18px]" />
@@ -53,8 +55,8 @@ export function MobileMenu() {
           ))}
 
           <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Your account</p>
-          <NavLink to="/account" end onClick={close} className={linkClass}>
-            <User className="size-5 text-muted-foreground" aria-hidden /> Orders and account
+          <NavLink to={signedIn ? "/account" : "/login"} end onClick={close} className={linkClass}>
+            <User className="size-5 text-muted-foreground" aria-hidden /> {signedIn ? "Orders and account" : "Sign in or create an account"}
           </NavLink>
           <NavLink to="/account?tab=wishlist" onClick={close} className={linkClass}>
             <Heart className="size-5 text-muted-foreground" aria-hidden /> Wishlist

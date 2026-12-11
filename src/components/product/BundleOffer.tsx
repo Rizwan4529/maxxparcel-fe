@@ -3,8 +3,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { Plus, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
 import type { Product } from "@/data/types"
-import { getProductById, isInStock } from "@/data"
-import { getBundleIds } from "@/data/product-reviews"
+import { bundleCompanions, isInStock } from "@/data"
 import { imageAt } from "@/data/unsplash"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -15,9 +14,7 @@ import { cn } from "@/lib/utils"
 
 /** "Frequently bought together": the current product plus two companions, added in one tap. */
 export function BundleOffer({ product }: { product: Product }) {
-  const companions = getBundleIds(product)
-    .map(getProductById)
-    .filter((p): p is Product => !!p && isInStock(p))
+  const companions = bundleCompanions(product)
   const items = [product, ...companions]
   const [selected, setSelected] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((p) => [p.id, true])))
   const addToCart = useAddToCart()

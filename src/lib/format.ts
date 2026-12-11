@@ -10,3 +10,8 @@ export function formatPrice(amount: number) {
 export const roundMoney = (n: number) => Math.round(n * 100) / 100
 
 export const formatCount = (n: number) => new Intl.NumberFormat("en-US").format(n)
+
+/** The API sends times as "YYYY-MM-DD HH:MM:SS" in UTC (no zone suffix). */
+export function parseApiDate(value: string) {
+  return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value.replace(" ", "T")}Z`)
+}

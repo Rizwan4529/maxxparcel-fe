@@ -1,35 +1,40 @@
 import { useId, useState, type FormEvent } from "react"
-import { Tag, X } from "lucide-react"
+import { Loader2, Tag, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { useCartStore } from "@/stores/cart"
-import { findPromo } from "@/lib/pricing"
+import { cartSubtotal, useCartStore } from "@/stores/cart"
+import { checkPromo } from "@/lib/orders"
+import { errorMessage } from "@/lib/api"
 
-/** Promo code input. Try MAXX10 for 10% off. */
+/** Promo code input, checked by the server (the demo catalogue's seed adds MAXX10 for 10% off). */
 export function PromoCodeField() {
   const id = useId()
   const promoCode = useCartStore((s) => s.promoCode)
-  const setPromoCode = useCartStore((s) => s.setPromoCode)
+  const promo = useCartStore((s) => s.promo)
+  const setPromo = useCartStore((s) => s.setPromo)
   const [value, setValue] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
-  const apply = (e: FormEvent) => {
+  const apply = async (e: FormEvent) => {
     e.preventDefault()
     if (!value.trim()) {
       setError("Enter a promo code.")
       return
     }
-    const promo = findPromo(value)
-    if (!promo) {
-      setError(`“${value.trim()}” isn't a valid code. Check the spelling and try again.`)
-      return
+    setBusy(true)
+    try {
+      const found = await checkPromo(value.trim(), cartSubtotal(useCartStore.getState().items))
+      setPromo({ code: found.code, percent: found.percent, label: found.label })
+      setValue("")
+      setError(null)
+    } catch (err) {
+      setError(errorMessage(err) || `“${value.trim()}” isn't a valid code. Check the spelling and try again.`)
+    } finally {
+      setBusy(false)
     }
-    setPromoCode(promo.code)
-    setValue("")
-    setError(null)
   }
 
   if (promoCode) {
-    const promo = findPromo(promoCode)
     return (
       <div className="flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/8 px-3 py-2.5 text-sm">
         <span className="flex items-center gap-2 font-medium text-success-ink">
@@ -38,7 +43,7 @@ export function PromoCodeField() {
         </span>
         <button
           type="button"
-          onClick={() => setPromoCode(null)}
+          onClick={() => setPromo(null)}
           aria-label={`Remove promo code ${promoCode}`}
           className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
         >
@@ -68,7 +73,8 @@ export function PromoCodeField() {
           aria-describedby={error ? `${id}-error` : undefined}
           className="h-10 min-w-0 flex-1 rounded-btn border border-input bg-background px-3 text-sm uppercase outline-none placeholder:normal-case focus:border-primary focus:ring-4 focus:ring-primary/15 aria-invalid:border-destructive"
         />
-        <Button type="submit" variant="outline" className="h-10 rounded-btn px-4 font-semibold">
+        <Button type="submit" variant="outline" className="h-10 rounded-btn px-4 font-semibold" disabled={busy}>
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
           Apply
         </Button>
       </div>

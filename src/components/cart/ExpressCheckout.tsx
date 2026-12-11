@@ -1,101 +1,189 @@
-import { useState } from "react"
-import { Loader2 } from "lucide-react"
-import { usePlaceOrder } from "@/hooks/use-place-order"
-import type { ShippingMethodId } from "@/lib/pricing"
-import { cn } from "@/lib/utils"
-
-type Wallet = "apple" | "google" | "link"
-
-const LABELS: Record<Wallet, string> = { apple: "Apple Pay", google: "Google Pay", link: "Link" }
-
-/** Demo details a wallet would hand over (email and address come from the wallet in a real integration). */
-const WALLET_CONTACT = {
-  email: "wallet.buyer@example.com",
-  address: {
-    firstName: "Alex",
-    lastName: "Morgan",
-    line1: "350 Mission Street",
-    city: "San Francisco",
-    region: "CA",
-    postalCode: "94105",
-    country: "US",
-  },
-}
+import { useRef, useState, type ReactNode } from "react"
+import { useLocation, useNavigate } from "react-router-dom"
+import { Elements, ExpressCheckoutElement, useElements, useStripe } from "@stripe/react-stripe-js"
+import type {
+  StripeExpressCheckoutElementConfirmEvent,
+  StripeExpressCheckoutElementReadyEvent,
+} from "@stripe/stripe-js"
+import { toast } from "sonner"
+import { useTheme } from "@/components/theme/theme-context"
+import { useCartStore } from "@/stores/cart"
+import { useIsSignedIn } from "@/stores/auth"
+import { computeTotals, shippingMethods, type ShippingMethodId } from "@/lib/pricing"
+import { confirmOrderPayment, finishCheckout, orderSuccessPath, prepareOrder } from "@/lib/checkout"
+import { createAddress, listAddresses, type ApiAddress } from "@/lib/orders"
+import { COUNTRIES } from "@/lib/checkout-schema"
+import { errorMessage } from "@/lib/api"
+import { ELEMENTS_FONTS, getStripe, stripeAppearance, toCents } from "@/lib/stripe"
+import type { Address } from "@/stores/orders"
 
 type ExpressCheckoutProps = {
+  /** Delivery offered first in the wallet sheet */
   shippingMethod?: ShippingMethodId
-  className?: string
-  /** Called before paying, e.g. to close the cart drawer */
-  onStart?: () => void
+  /**
+   * Wraps the wallet buttons, e.g. with an "or pay faster with" divider. The whole block stays hidden when the
+   * customer's browser has no wallet (or payments aren't set up), so no empty heading is left behind.
+   */
+  children?: (buttons: ReactNode) => ReactNode
 }
 
 /**
- * Mock Apple Pay / Google Pay / Link buttons.
- * TODO(stripe): replace with Stripe's Express Checkout Element
- * (elements.create("expressCheckout")) and confirm the PaymentIntent on "confirm".
+ * Apple Pay and Google Pay through Stripe's Express Checkout Element. The wallet hands over the shipping address
+ * and delivery choice; the order is then placed on the server (which works out the charges) and paid in one go.
  */
-export function ExpressCheckout({ shippingMethod = "standard", className, onStart }: ExpressCheckoutProps) {
-  const placeOrder = usePlaceOrder()
-  const [busy, setBusy] = useState<Wallet | null>(null)
+export function ExpressCheckout({ shippingMethod = "standard", children }: ExpressCheckoutProps) {
+  const items = useCartStore((s) => s.items)
+  const promoCode = useCartStore((s) => s.promoCode)
+  const dark = useTheme().theme === "dark"
+  const stripe = getStripe()
+  if (!stripe || items.length === 0) return null
 
-  const pay = (wallet: Wallet) => {
-    if (busy) return
-    onStart?.()
-    setBusy(wallet)
-    // Simulate the wallet sheet and payment confirmation
-    window.setTimeout(() => {
-      placeOrder({ ...WALLET_CONTACT, shippingMethod, paymentLabel: LABELS[wallet] })
-    }, 1300)
+  const total = computeTotals(items, promoCode, shippingMethod).total
+  return (
+    <Elements
+      stripe={stripe}
+      options={{
+        mode: "payment",
+        amount: Math.max(toCents(total), 50),
+        currency: "usd",
+        allowedPaymentMethodTypes: ["card"],
+        appearance: stripeAppearance(dark),
+        fonts: ELEMENTS_FONTS,
+      }}
+    >
+      <WalletButtons shippingMethod={shippingMethod} frame={children} />
+    </Elements>
+  )
+}
+
+/** The wallet's address in our form's shape. */
+function walletAddress(event: StripeExpressCheckoutElementConfirmEvent): Address | null {
+  const s = event.shippingAddress
+  if (!s?.address) return null
+  const [firstName = "", ...rest] = (s.name ?? "").trim().split(/\s+/)
+  return {
+    firstName,
+    lastName: rest.join(" "),
+    line1: s.address.line1,
+    line2: s.address.line2 || undefined,
+    city: s.address.city,
+    region: s.address.state,
+    postalCode: s.address.postal_code,
+    country: s.address.country,
+    phone: event.billingDetails?.phone || undefined,
+  }
+}
+
+const sameAddress = (a: ApiAddress, b: Address) =>
+  a.address.trim().toLowerCase() === b.line1.trim().toLowerCase() &&
+  (a.postal_code ?? "").replace(/\s/g, "").toLowerCase() === b.postalCode.replace(/\s/g, "").toLowerCase() &&
+  a.full_name.trim().toLowerCase() === `${b.firstName} ${b.lastName}`.trim().toLowerCase()
+
+/** Use the saved address when the wallet's matches one, so repeat wallet orders don't fill the address book. */
+async function savedAddressId(address: Address) {
+  const saved = await listAddresses()
+  const match = saved.find((a) => sameAddress(a, address))
+  if (match) return match.id
+  const created = await createAddress(address, { label: "Wallet" })
+  return created.data.id
+}
+
+function WalletButtons({
+  shippingMethod,
+  frame,
+}: {
+  shippingMethod: ShippingMethodId
+  frame?: (buttons: ReactNode) => ReactNode
+}) {
+  const stripe = useStripe()
+  const elements = useElements()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const signedIn = useIsSignedIn()
+  const [available, setAvailable] = useState(false)
+  const method = useRef<ShippingMethodId>(shippingMethod)
+
+  const cartTotals = (m: ShippingMethodId) => {
+    const { items, promoCode } = useCartStore.getState()
+    return computeTotals(items, promoCode, m)
   }
 
-  const base =
-    "relative flex h-11 flex-1 items-center justify-center gap-1.5 rounded-btn text-[0.95rem] font-semibold transition-[filter,transform] hover:brightness-110 active:translate-y-px disabled:opacity-70"
+  const onReady = ({ availablePaymentMethods }: StripeExpressCheckoutElementReadyEvent) =>
+    setAvailable(!!availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean))
 
-  return (
-    <div className={cn("grid grid-cols-3 gap-2", className)} role="group" aria-label="Express checkout">
-      <button type="button" onClick={() => pay("apple")} disabled={!!busy} className={cn(base, "bg-black text-white")} aria-label="Pay with Apple Pay">
-        {busy === "apple" ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-        ) : (
-          <>
-            <svg viewBox="0 0 17 20" className="size-[17px] fill-current" aria-hidden>
-              <path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.3c-1.9 3.2-.5 8 1.3 10.6.9 1.3 1.9 2.7 3.3 2.6 1.3-.1 1.8-.9 3.4-.9 1.6 0 2 .9 3.4.8 1.4 0 2.3-1.3 3.2-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.2zM11.5 2.9c.7-.9 1.2-2.1 1.1-3.3-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.2 1.2.1 2.3-.6 3-1.5z" />
-            </svg>
-            Pay
-          </>
-        )}
-      </button>
-      <button
-        type="button"
-        onClick={() => pay("google")}
-        disabled={!!busy}
-        className={cn(base, "bg-white text-[#3c4043] ring-1 ring-[#dadce0] dark:ring-white/20")}
-        aria-label="Pay with Google Pay"
-      >
-        {busy === "google" ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-        ) : (
-          <>
-            <svg viewBox="0 0 24 24" className="size-[18px]" aria-hidden>
-              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z" />
-              <path fill="#34A853" d="M12 24c3.2 0 6-1.1 7.9-2.9l-3.9-3c-1.1.7-2.4 1.2-4 1.2-3.1 0-5.7-2.1-6.6-4.9H1.4v3.1A12 12 0 0 0 12 24z" />
-              <path fill="#FBBC04" d="M5.4 14.4a7.2 7.2 0 0 1 0-4.7V6.6h-4a12 12 0 0 0 0 10.8l4-3z" />
-              <path fill="#EA4335" d="M12 4.8c1.7 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.4 6.6l4 3.1C6.3 6.9 8.9 4.8 12 4.8z" />
-            </svg>
-            Pay
-          </>
-        )}
-      </button>
-      <button type="button" onClick={() => pay("link")} disabled={!!busy} className={cn(base, "bg-[#00d66f] text-[#011e0f]")} aria-label="Pay with Link">
-        {busy === "link" ? (
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-        ) : (
-          <span className="flex items-center gap-1 font-bold tracking-tight">
-            <span className="grid size-[18px] place-items-center rounded-full bg-[#011e0f] text-[11px] text-[#00d66f]">›</span>
-            link
-          </span>
-        )}
-      </button>
-    </div>
+  const buttons = (
+    <ExpressCheckoutElement
+      options={{
+        buttonHeight: 44,
+        buttonType: { applePay: "buy", googlePay: "buy" },
+        buttonTheme: { applePay: "black", googlePay: "black" },
+        paymentMethods: { link: "never", amazonPay: "never", paypal: "never", klarna: "never" },
+        layout: { maxColumns: 2, maxRows: 1, overflow: "never" },
+      }}
+      onReady={onReady}
+      onClick={(event) => {
+        if (!signedIn) {
+          // Orders belong to an account: sign in first, then come back here
+          navigate(`/login?next=${encodeURIComponent(location.pathname)}`)
+          return
+        }
+        method.current = shippingMethod
+        const totals = cartTotals(shippingMethod)
+        const methods = shippingMethods(totals.physicalSubtotal)
+        // The checkout's chosen delivery is listed first so the wallet preselects it
+        methods.sort((a, b) => Number(b.id === shippingMethod) - Number(a.id === shippingMethod))
+        event.resolve({
+          emailRequired: true,
+          phoneNumberRequired: totals.hasPhysical,
+          shippingAddressRequired: totals.hasPhysical,
+          ...(totals.hasPhysical
+            ? {
+                allowedShippingCountries: COUNTRIES.map((c) => c.code),
+                shippingRates: methods.map((m) => ({ id: m.id, displayName: m.label, amount: toCents(m.price) })),
+              }
+            : {}),
+        })
+      }}
+      onShippingAddressChange={(event) => event.resolve()}
+      onShippingRateChange={(event) => {
+        method.current = event.shippingRate.id as ShippingMethodId
+        elements?.update({ amount: Math.max(toCents(cartTotals(method.current).total), 50) })
+        event.resolve()
+      }}
+      onConfirm={async (event) => {
+        if (!stripe || !elements) return
+        const { error: submitError } = await elements.submit()
+        if (submitError) {
+          event.paymentFailed({ reason: "fail", message: submitError.message })
+          return
+        }
+        const { items, promoCode } = useCartStore.getState()
+        const totals = cartTotals(method.current)
+        let order
+        try {
+          const address = totals.hasPhysical ? walletAddress(event) : null
+          if (totals.hasPhysical && !address) throw new Error("Your wallet didn't share a shipping address.")
+          order = await prepareOrder({
+            items,
+            shippingAddressId: address ? await savedAddressId(address) : null,
+            shippingMethod: method.current,
+            promoCode,
+          })
+        } catch (error) {
+          event.paymentFailed({ reason: "fail", message: errorMessage(error) })
+          toast.error(errorMessage(error))
+          return
+        }
+        const failed = await confirmOrderPayment(stripe, elements, order, totals.total)
+        if (failed) {
+          toast.error(failed)
+          return
+        }
+        navigate(orderSuccessPath(order.orderId), { replace: location.pathname === "/checkout" })
+        finishCheckout()
+      }}
+    />
   )
+
+  return <div hidden={!available}>{frame ? frame(buttons) : buttons}</div>
 }

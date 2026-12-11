@@ -1,5 +1,5 @@
 import type { CategorySlug, Product, ProductType } from "@/data/types"
-import { categories, isInStock, searchProducts } from "@/data"
+import { categories, categoryFamily, isInStock, searchProducts } from "@/data"
 
 export type SortKey = "popular" | "newest" | "price-asc" | "price-desc"
 
@@ -24,7 +24,6 @@ export type ShopFilters = {
 }
 
 const SORT_KEYS = new Set(SORT_OPTIONS.map((o) => o.value))
-const CATEGORY_SLUGS = new Set(categories.map((c) => c.slug))
 
 const num = (v: string | null) => {
   if (v === null || v === "") return null
@@ -36,16 +35,18 @@ const num = (v: string | null) => {
 export function parseFilters(params: URLSearchParams): ShopFilters {
   const type = params.get("type")
   const sort = params.get("sort") as SortKey | null
-  const rating = num(params.get("rating"))
+  // const rating = num(params.get("rating"))
   return {
     q: params.get("q")?.trim() ?? "",
     categories: (params.get("cat") ?? "")
       .split(",")
-      .filter((c): c is CategorySlug => CATEGORY_SLUGS.has(c as CategorySlug)),
+      .filter((c): c is CategorySlug => categories.some((x) => x.slug === c)),
     min: num(params.get("min")),
     max: num(params.get("max")),
     type: type === "physical" || type === "service" ? type : null,
-    rating: rating !== null && rating > 0 && rating <= 5 ? rating : null,
+    // No reviews yet, so the rating filter is off (see FilterPanel)
+    // rating: rating !== null && rating > 0 && rating <= 5 ? rating : null,
+    rating: null,
     inStock: params.get("stock") === "1",
     sort: sort && SORT_KEYS.has(sort) ? sort : "popular",
   }
@@ -67,12 +68,17 @@ export function filtersToParams(f: ShopFilters): URLSearchParams {
 
 /** Products available on a page before filters: all, or one category. */
 export function baseProducts(all: Product[], category?: CategorySlug) {
-  return category ? all.filter((p) => p.category === category) : all
+  if (!category) return all
+  const family = categoryFamily(category)
+  return all.filter((p) => family.includes(p.category))
 }
 
 export function applyFilters(list: Product[], f: ShopFilters): Product[] {
   let out = f.q ? searchProducts(f.q, list) : list
-  if (f.categories.length) out = out.filter((p) => f.categories.includes(p.category))
+  if (f.categories.length) {
+    const family = f.categories.flatMap(categoryFamily)
+    out = out.filter((p) => family.includes(p.category))
+  }
   if (f.type) out = out.filter((p) => p.type === f.type)
   if (f.min !== null) out = out.filter((p) => p.price >= f.min!)
   if (f.max !== null) out = out.filter((p) => p.price <= f.max!)

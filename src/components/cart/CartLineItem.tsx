@@ -59,7 +59,7 @@ export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
         <p className="mt-0.5 text-xs text-muted-foreground">
           {item.type === "service" ? (
             <span className="inline-flex items-center gap-1">
-              <Clock className="size-3" aria-hidden /> Service, delivered in {item.deliveryTime}
+              <Clock className="size-3" aria-hidden /> {item.deliveryTime ? `Service, delivered in ${item.deliveryTime}` : "Service, delivered online"}
             </span>
           ) : (
             <>{formatPrice(item.price)} each</>

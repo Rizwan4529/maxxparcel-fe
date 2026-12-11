@@ -31,3 +31,12 @@ Each prompt is marked done only after `npm run build` passes and the pages were 
 - Prompt 7: admin (src/pages/admin, src/components/admin, src/stores/admin.ts, src/data/admin.ts), AccountPage, ThemeToggle, vendor chunk groups in vite.config.ts, text-safe `*-ink` colour tokens, robots.txt/llms.txt. Lighthouse: accessibility, best practices and SEO all 100 on home, product, checkout and admin dashboard.
 
 ALL 7 PROMPTS DONE (2026-12-08).
+
+## Phase 3 of the Bidalot port (2026-12-11): storefront on the real API
+- API client src/lib/api.ts (VITE_API_URL, Bearer token, one shared refresh on 401), auth store src/stores/auth.ts, auth pages src/pages/auth.
+- Catalogue: src/data/index.ts loads categories and products from the API in the root route loader (loadCatalog + loadStoreConfig); adapters in src/data/adapters.ts. /product/:slug accepts an id (emails link /product/<id>).
+- Checkout: src/lib/checkout.ts (prepareOrder reuses the pending order for the same cart, cancels it when the cart changes; confirmOrderPayment), Stripe helpers src/lib/stripe.ts (loaded from @stripe/stripe-js/pure, brand appearance). Elements options use allowedPaymentMethodTypes ["card"] (stripe-js v10 name), matching the backend PaymentIntent.
+- Account: src/pages/AccountPage.tsx (tabs orders/wishlist/addresses/profile), src/pages/OrderDetailPage.tsx, src/components/account (AddressBook, ProfilePanel). Order mapping in src/lib/orders.ts.
+- Star ratings / reviews UI commented out (Rizwi, 2026-12-11), not deleted.
+- The old mock: src/stores/orders.ts is now only used by the mock admin; PaymentElement mock and use-place-order removed.
+

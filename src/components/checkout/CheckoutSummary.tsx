@@ -30,7 +30,7 @@ function SummaryBody({ items, totals, promoCode }: CheckoutSummaryProps) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-sm leading-snug font-medium">{i.title}</p>
-              {i.type === "service" && <p className="text-xs text-muted-foreground">Delivered in {i.deliveryTime}</p>}
+              {i.type === "service" && i.deliveryTime && <p className="text-xs text-muted-foreground">Delivered in {i.deliveryTime}</p>}
             </div>
             <span className="text-sm font-semibold tabular-nums">{formatPrice(i.price * i.quantity)}</span>
           </li>

@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import type { Product } from "@/data/types"
 import { discountPercent, getCategoryBySlug, isInStock } from "@/data"
 import { Button } from "@/components/ui/button"
-import { Rating } from "@/components/shop/Rating"
+// import { Rating } from "@/components/shop/Rating" // no reviews yet
 import { Price } from "@/components/shop/Price"
 import { QuantityStepper } from "@/components/shop/QuantityStepper"
 import { useAddToCart } from "@/hooks/use-add-to-cart"
@@ -22,10 +22,11 @@ import { cn } from "@/lib/utils"
 type BuyBoxProps = {
   product: Product
   /** Jump to the reviews tab */
-  onShowReviews: () => void
+  /** Scrolls to the reviews tab (unused while reviews are commented out) */
+  onShowReviews?: () => void
 }
 
-export function BuyBox({ product, onShowReviews }: BuyBoxProps) {
+export function BuyBox({ product /* , onShowReviews */ }: BuyBoxProps) {
   const inCart = useCartQuantity(product.id)
   const maxAddable = Math.max(0, maxQuantityFor(product) - inCart)
   const [qty, setQty] = useState(1)
@@ -54,6 +55,7 @@ export function BuyBox({ product, onShowReviews }: BuyBoxProps) {
           )}
         </p>
         <h1 className="text-[1.75rem] leading-[1.1] text-balance sm:text-4xl">{product.title}</h1>
+        {/* No reviews yet
         <button
           type="button"
           onClick={onShowReviews}
@@ -64,6 +66,7 @@ export function BuyBox({ product, onShowReviews }: BuyBoxProps) {
             {product.reviewCount.toLocaleString("en-US")} reviews
           </span>
         </button>
+        */}
       </div>
 
       <div className="space-y-1.5">
@@ -165,7 +168,7 @@ function Availability({ product }: { product: Product }) {
     return (
       <p className="flex items-center gap-2 text-sm font-medium">
         <Clock className="size-[18px] text-primary" aria-hidden />
-        Delivered in {product.deliveryTime}
+        {product.deliveryTime ? `Delivered in ${product.deliveryTime}` : "Delivered online"}
       </p>
     )
   }

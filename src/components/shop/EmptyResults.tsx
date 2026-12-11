@@ -3,7 +3,7 @@ import { PackageSearch } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { ProductCard } from "@/components/shop/ProductCard"
-import { bestSellers, categories } from "@/data"
+import { bestSellers, topCategories } from "@/data"
 
 type EmptyResultsProps = {
   query?: string
@@ -40,7 +40,7 @@ export function EmptyResults({ query, hasFilters, onClearFilters }: EmptyResults
           )}
         </div>
         <ul className="mt-8 flex flex-wrap justify-center gap-2" aria-label="Popular categories">
-          {categories.map((c) => (
+          {topCategories().map((c) => (
             <li key={c.slug}>
               <Link
                 to={`/category/${c.slug}`}

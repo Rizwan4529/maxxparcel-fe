@@ -1,121 +1,155 @@
-import { useState, type ReactNode } from "react"
-import { Link, useSearchParams } from "react-router-dom"
-import { AnimatePresence, motion } from "framer-motion"
-import { ChevronDown, Heart, Package, RotateCcw } from "lucide-react"
-import { toast } from "sonner"
+import { useEffect, useState, type ReactNode } from "react"
+import { Link, Navigate, useSearchParams } from "react-router-dom"
+import { ChevronRight, Heart, Loader2, MapPin, Package, UserRound } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { ProductCard } from "@/components/shop/ProductCard"
 import { OrderStatusBadge } from "@/components/shop/OrderStatusBadge"
-import { SummaryRows } from "@/components/cart/SummaryRows"
+import { AddressBook } from "@/components/account/AddressBook"
+import { ProfilePanel } from "@/components/account/ProfilePanel"
 import { getProductById } from "@/data"
 import type { Product } from "@/data/types"
 import { imageAt } from "@/data/unsplash"
-import { useOrdersStore, type Order } from "@/stores/orders"
+import type { Order } from "@/stores/orders"
 import { useWishlistStore } from "@/stores/wishlist"
-import { useCartStore } from "@/stores/cart"
-import { useUIStore } from "@/stores/ui"
-import { countryName } from "@/lib/checkout-schema"
+import { useIsSignedIn, useUser } from "@/stores/auth"
+import { listOrders } from "@/lib/orders"
+import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
-import { cn } from "@/lib/utils"
 
-type AccountTab = "orders" | "wishlist"
+const TABS = ["orders", "wishlist", "addresses", "profile"] as const
+type AccountTab = (typeof TABS)[number]
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
 
+const triggerClass =
+  "h-full gap-2 rounded-full px-4 font-semibold data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-none sm:px-5"
+
 export default function AccountPage() {
   const [params, setParams] = useSearchParams()
-  const tab: AccountTab = params.get("tab") === "wishlist" ? "wishlist" : "orders"
-  const orders = useOrdersStore((s) => s.orders)
+  const asked = params.get("tab") as AccountTab | null
+  const tab: AccountTab = asked && TABS.includes(asked) ? asked : "orders"
+  const signedIn = useIsSignedIn()
+  const user = useUser()
   const wishlistIds = useWishlistStore((s) => s.ids)
-  const email = orders[0]?.email
+
+  // The wishlist lives on this device, so it opens without an account; everything else needs one
+  if (!signedIn && tab !== "wishlist") {
+    const next = tab === "orders" ? "/account" : `/account?tab=${tab}`
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10 lg:px-8">
       <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Account" }]} />
       <header className="mt-4 mb-8 flex items-center gap-4">
         <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand-gradient font-price text-xl text-white shadow-glow" aria-hidden>
-          {email ? email[0].toUpperCase() : "G"}
+          {(user?.first_name || user?.email || "M")[0].toUpperCase()}
         </span>
         <div>
-          <h1 className="text-3xl sm:text-4xl">Your account</h1>
-          <p className="text-sm text-muted-foreground">{email ? `Orders placed with ${email} on this device.` : "Orders you place on this device show up here."}</p>
+          <h1 className="text-3xl sm:text-4xl">{user ? `Hi, ${user.first_name || "there"}` : "Your wishlist"}</h1>
+          <p className="text-sm text-muted-foreground">
+            {user ? `Signed in as ${user.email}` : "Saved on this device. Sign in to see your orders."}
+          </p>
         </div>
       </header>
 
-      <Tabs
-        value={tab}
-        onValueChange={(v) => setParams(v === "wishlist" ? { tab: "wishlist" } : {}, { replace: true })}
-        className="gap-6"
-      >
-        <TabsList className="h-12! w-max gap-1 rounded-full bg-card p-1 shadow-soft ring-1 ring-border">
-          <TabsTrigger
-            value="orders"
-            className="h-full gap-2 rounded-full px-5 font-semibold data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-none"
-          >
-            <Package className="size-4" aria-hidden /> Orders ({orders.length})
-          </TabsTrigger>
-          <TabsTrigger
-            value="wishlist"
-            className="h-full gap-2 rounded-full px-5 font-semibold data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-none"
-          >
-            <Heart className="size-4" aria-hidden /> Wishlist ({wishlistIds.length})
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="orders">
-          {orders.length === 0 ? (
-            <EmptyState
-              icon={<Package className="size-7" aria-hidden />}
-              title="No orders yet"
-              text="When you place an order, you can track it and buy it again from here."
-              cta={{ label: "Start shopping", to: "/shop" }}
-            />
-          ) : (
-            <ul className="space-y-4">
-              {orders.map((o, i) => (
-                <OrderCard key={o.id} order={o} defaultOpen={i === 0} />
-              ))}
-            </ul>
-          )}
-        </TabsContent>
-
-        <TabsContent value="wishlist">
+      {!signedIn ? (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-secondary/50 p-4 text-sm">
+            <span>Have an account? Sign in to see your orders, addresses and profile.</span>
+            <Button size="lg" asChild>
+              <Link to="/login?next=/account">Sign in</Link>
+            </Button>
+          </div>
           <Wishlist ids={wishlistIds} />
-        </TabsContent>
-      </Tabs>
+        </div>
+      ) : (
+        <Tabs value={tab} onValueChange={(v) => setParams(v === "orders" ? {} : { tab: v }, { replace: true })} className="gap-6">
+          <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            <TabsList className="h-12! w-max gap-1 rounded-full bg-card p-1 shadow-soft ring-1 ring-border">
+              <TabsTrigger value="orders" className={triggerClass}>
+                <Package className="size-4" aria-hidden /> Orders
+              </TabsTrigger>
+              <TabsTrigger value="wishlist" className={triggerClass}>
+                <Heart className="size-4" aria-hidden /> Wishlist ({wishlistIds.length})
+              </TabsTrigger>
+              <TabsTrigger value="addresses" className={triggerClass}>
+                <MapPin className="size-4" aria-hidden /> Addresses
+              </TabsTrigger>
+              <TabsTrigger value="profile" className={triggerClass}>
+                <UserRound className="size-4" aria-hidden /> Profile
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="orders">
+            <Orders />
+          </TabsContent>
+          <TabsContent value="wishlist">
+            <Wishlist ids={wishlistIds} />
+          </TabsContent>
+          <TabsContent value="addresses">
+            <AddressBook />
+          </TabsContent>
+          <TabsContent value="profile">
+            <ProfilePanel />
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   )
 }
 
-function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(!!defaultOpen)
-  const panelId = `order-${order.id}`
+function Orders() {
+  const user = useUser()
+  const [orders, setOrders] = useState<Order[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const buyAgain = () => {
-    const add = useCartStore.getState().addItem
-    let added = 0
-    for (const item of order.items) {
-      const product = getProductById(item.id)
-      if (product) added += add(product, item.quantity) > 0 ? 1 : 0
+  useEffect(() => {
+    let live = true
+    listOrders(user?.email ?? "")
+      .then((list) => live && setOrders(list))
+      .catch((e) => live && setError(errorMessage(e)))
+    return () => {
+      live = false
     }
-    if (added > 0) {
-      useUIStore.getState().setCartOpen(true)
-      toast.success("Added to cart", { description: `${added} ${added === 1 ? "item" : "items"} from order ${order.number}` })
-    } else {
-      toast.warning("Nothing added", { description: "These items are already in your cart or out of stock." })
-    }
+  }, [user?.email])
+
+  if (error) return <p className="rounded-2xl border bg-card p-6 text-sm text-destructive">{error}</p>
+  if (!orders) {
+    return (
+      <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground" role="status">
+        <Loader2 className="size-4 animate-spin" aria-hidden /> Loading your orders...
+      </div>
+    )
   }
-
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        icon={<Package className="size-7" aria-hidden />}
+        title="No orders yet"
+        text="When you place an order, you can track it and buy it again from here."
+        cta={{ label: "Start shopping", to: "/shop" }}
+      />
+    )
+  }
   return (
-    <li className="overflow-hidden rounded-3xl border bg-card shadow-soft">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="flex w-full flex-wrap items-center gap-x-6 gap-y-3 p-5 text-left sm:p-6"
+    <ul className="space-y-4">
+      {orders.map((o) => (
+        <OrderRow key={o.id} order={o} />
+      ))}
+    </ul>
+  )
+}
+
+function OrderRow({ order }: { order: Order }) {
+  return (
+    <li>
+      <Link
+        to={`/account/orders/${order.id}`}
+        className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-3xl border bg-card p-5 shadow-soft transition-colors hover:border-primary/40 sm:p-6"
       >
         <div className="flex -space-x-3">
           {order.items.slice(0, 3).map((i) => (
@@ -126,56 +160,14 @@ function OrderCard({ order, defaultOpen }: { order: Order; defaultOpen?: boolean
           <p className="font-price">{order.number}</p>
           <p className="text-sm text-muted-foreground">
             {dateFmt.format(new Date(order.createdAt))}, {order.items.length} {order.items.length === 1 ? "item" : "items"}
+            {order.isAuction ? ", won at auction" : ""}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
         <span className="font-price text-lg">{formatPrice(order.totals.total)}</span>
-        <ChevronDown className={cn("size-5 text-muted-foreground transition-transform", open && "rotate-180")} aria-hidden />
-        <span className="sr-only">{open ? "Hide order details" : "Show order details"}</span>
-      </button>
-      <AnimatePresence initial={false}>
-        {open && (
-          <motion.div
-            id={panelId}
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden"
-          >
-            <div className="grid gap-6 border-t p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_280px]">
-              <ul className="divide-y">
-                {order.items.map((i) => (
-                  <li key={i.id} className="flex items-center gap-3 py-3 first:pt-0">
-                    <img src={imageAt(i.image, 140)} alt="" className="size-14 rounded-xl border bg-muted object-cover" />
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/product/${i.slug}`} className="line-clamp-1 text-sm font-medium hover:text-primary">
-                        {i.title}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">Qty {i.quantity}</p>
-                    </div>
-                    <span className="text-sm font-semibold tabular-nums">{formatPrice(i.price * i.quantity)}</span>
-                  </li>
-                ))}
-              </ul>
-              <div className="space-y-4">
-                <SummaryRows totals={order.totals} promoCode={order.promoCode} />
-                <div className="text-sm text-muted-foreground">
-                  <p>Paid with {order.paymentLabel}</p>
-                  {order.address && (
-                    <p>
-                      Ships to {order.address.city}, {countryName(order.address.country)}
-                    </p>
-                  )}
-                </div>
-                <Button variant="outline" className="h-10 w-full rounded-btn bg-card font-semibold" onClick={buyAgain}>
-                  <RotateCcw data-icon="inline-start" /> Buy it again
-                </Button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
+        <span className="sr-only">View order {order.number}</span>
+      </Link>
     </li>
   )
 }

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom"
 import { Clock, Lock, Mail, Phone } from "lucide-react"
 import { Logo } from "@/components/brand/Logo"
 import { InstagramIcon, LinkedInIcon, PaymentIcons, XIcon, YouTubeIcon } from "@/components/icons/PaymentIcons"
-import { categories } from "@/data"
+import { topCategories } from "@/data"
 import { STORE } from "@/lib/store-config"
 
 const socials = [
@@ -15,8 +15,8 @@ const socials = [
 const linkClass = "text-sm text-white/65 transition-colors hover:text-white"
 
 export function SiteFooter() {
-  const physical = categories.filter((c) => c.type === "physical")
-  const services = categories.filter((c) => c.type === "service")
+  const physical = topCategories().filter((c) => c.type === "physical")
+  const services = topCategories().filter((c) => c.type === "service")
 
   return (
     <footer className="bg-ink text-white">

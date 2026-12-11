@@ -1,9 +1,54 @@
-import { categories } from "@/data/categories"
-import { products } from "@/data/products"
-import type { CategorySlug, Product } from "@/data/types"
+import type { CategorySlug, Product, Category } from "@/data/types"
+import { api, apiAll } from "@/lib/api"
+import { toCategory, toProduct, type ApiCategory, type ApiProduct } from "@/data/adapters"
 
-export { categories, products }
 export type * from "@/data/types"
+
+/**
+ * The live catalogue, loaded from the API before the storefront renders (see the root route's loader).
+ * These arrays keep their identity and are refilled in place, so every module that imported them sees the data.
+ * (src/data/products.ts and categories.ts are now only the mock admin's sample data until the admin is wired up.)
+ */
+export const categories: Category[] = []
+export const products: Product[] = []
+
+let loading: Promise<void> | null = null
+let loaded = false
+
+/** Load categories and every product for sale once per visit (later calls reuse it). */
+export function loadCatalog(force = false) {
+  if (loaded && !force) return Promise.resolve()
+  loading ??= (async () => {
+    const [apiCategories, apiProducts] = await Promise.all([
+      apiAll<ApiCategory>("marketplace/v1/category/public/"),
+      apiAll<ApiProduct>("marketplace/v1/product/public/", { status: "Sale" }),
+    ])
+    // The list holds parents and sub-categories alike, in the admin's order
+    const unique = apiCategories.filter((c, i) => apiCategories.findIndex((x) => x.id === c.id) === i)
+    categories.splice(0, categories.length, ...unique.map(toCategory))
+    products.splice(0, products.length, ...apiProducts.map(toProduct))
+    loaded = true
+  })().finally(() => {
+    loading = null
+  })
+  return loading
+}
+
+/**
+ * Fetch one product fresh (stock, price) by slug or id, and keep the catalogue in step.
+ * Emails link to /product/<id>, the storefront to /product/<slug>. Returns null when it doesn't exist.
+ */
+export async function fetchProduct(slugOrId: string) {
+  const query = /^\d+$/.test(slugOrId) ? { id: slugOrId } : { slug: slugOrId }
+  try {
+    const product = toProduct(await api<ApiProduct>("marketplace/v1/product/public/", { query, auth: false }))
+    const index = products.findIndex((p) => p.id === product.id)
+    if (index >= 0) products[index] = product
+    return product
+  } catch {
+    return getProductBySlug(slugOrId) ?? getProductById(slugOrId) ?? null
+  }
+}
 
 export const getCategoryBySlug = (slug: string) => categories.find((c) => c.slug === slug)
 
@@ -11,7 +56,20 @@ export const getProductBySlug = (slug: string) => products.find((p) => p.slug ==
 
 export const getProductById = (id: string) => products.find((p) => p.id === id)
 
-export const getProductsByCategory = (slug: CategorySlug) => products.filter((p) => p.category === slug)
+/** Top-level categories, in the admin's order (menus, footer, filters). */
+export const topCategories = () => categories.filter((c) => !c.parentId)
+
+/** The category's slug plus its sub-categories' slugs: a parent category shows its children's products too. */
+export function categoryFamily(slug: CategorySlug) {
+  const category = getCategoryBySlug(slug)
+  if (!category) return [slug]
+  return [slug, ...categories.filter((c) => c.parentId === category.id).map((c) => c.slug)]
+}
+
+export const getProductsByCategory = (slug: CategorySlug) => {
+  const family = categoryFamily(slug)
+  return products.filter((p) => family.includes(p.category))
+}
 
 /** Percentage saved vs compareAtPrice, rounded, or 0 when not on sale. */
 export function discountPercent(product: Pick<Product, "price" | "compareAtPrice">) {
@@ -44,5 +102,22 @@ export function searchProducts(query: string, list: Product[] = products) {
 
 export const bestSellers = () => [...products].sort((a, b) => b.soldCount - a.soldCount)
 
+/** The home page's "Product of the week": the admin's hero pick, else the biggest deal, else the best seller. */
+export function heroProduct() {
+  const picks = products.filter((p) => p.heroOrder !== undefined && isInStock(p))
+  if (picks.length) return [...picks].sort((a, b) => a.heroOrder! - b.heroOrder!)[0]
+  return flashDeals().find(isInStock) ?? bestSellers().find(isInStock) ?? products[0]
+}
+
 export const flashDeals = () =>
   products.filter((p) => discountPercent(p) >= 10).sort((a, b) => discountPercent(b) - discountPercent(a))
+
+/**
+ * "Frequently bought together": the two best-selling in-stock products of the same kind (physical or service)
+ * from other categories.
+ */
+export function bundleCompanions(product: Product) {
+  return bestSellers()
+    .filter((p) => p.id !== product.id && p.type === product.type && p.category !== product.category && isInStock(p))
+    .slice(0, 2)
+}

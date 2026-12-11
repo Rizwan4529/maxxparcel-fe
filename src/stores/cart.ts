@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import type { Product, ProductType } from "@/data/types"
 import { roundMoney } from "@/lib/format"
+import { rememberPromo, type Promo } from "@/lib/pricing"
 
 /** Upper limit for services and anything without a stock number. */
 export const MAX_QTY_PER_ITEM = 10
@@ -26,9 +27,10 @@ export type CartItem = {
 
 type CartState = {
   items: CartItem[]
-  /** Applied promo code (validated with findPromo before it is set) */
+  /** Applied promo code (checked by the server before it is set) */
   promoCode: string | null
-  setPromoCode: (code: string | null) => void
+  promo: Promo | null
+  setPromo: (promo: Promo | null) => void
   /** Adds a product (or increases its quantity). Returns the quantity actually added. */
   addItem: (product: Product, quantity?: number) => number
   removeItem: (id: string) => void
@@ -57,7 +59,11 @@ export const useCartStore = create<CartState>()(
     (set, get) => ({
       items: [],
       promoCode: null,
-      setPromoCode: (promoCode) => set({ promoCode }),
+      promo: null,
+      setPromo: (promo) => {
+        if (promo) rememberPromo(promo)
+        set({ promo, promoCode: promo?.code ?? null })
+      },
 
       addItem: (product, quantity = 1) => {
         const existing = get().items.find((i) => i.id === product.id)
@@ -85,13 +91,18 @@ export const useCartStore = create<CartState>()(
                 ),
         })),
 
-      clear: () => set({ items: [], promoCode: null }),
+      clear: () => set({ items: [], promoCode: null, promo: null }),
     }),
     {
       name: "maxxparcel-cart",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ items: s.items, promoCode: s.promoCode }),
+      partialize: (s) => ({ items: s.items, promoCode: s.promoCode, promo: s.promo }),
+      // Version 1 carts held demo products and an unchecked code: start empty
+      migrate: () => ({ items: [], promoCode: null, promo: null }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.promo) rememberPromo(state.promo)
+      },
     },
   ),
 )

@@ -3,7 +3,15 @@ import { createJSONStorage, persist } from "zustand/middleware"
 import type { CartItem } from "@/stores/cart"
 import type { Totals, ShippingMethodId } from "@/lib/pricing"
 
-export type OrderStatus = "processing" | "shipped" | "delivered" | "in-progress" | "completed"
+export type OrderStatus =
+  | "pending"
+  | "processing"
+  | "shipped"
+  | "delivered"
+  | "in-progress"
+  | "completed"
+  | "cancelled"
+  | "returned"
 
 export type Address = {
   firstName: string
@@ -17,6 +25,7 @@ export type Address = {
   phone?: string
 }
 
+/** An order as the storefront shows it (mapped from the API in lib/orders.ts). */
 export type Order = {
   id: string
   /** Human-friendly number, e.g. MXP-482913 */
@@ -30,8 +39,15 @@ export type Order = {
   address: Address | null
   paymentLabel: string
   status: OrderStatus
+  /** Waiting for payment: can be paid or cancelled */
+  awaitingPayment?: boolean
+  trackingNumber?: string | null
+  trackingUrl?: string | null
+  /** Bought in an auction (phase 4) */
+  isAuction?: boolean
 }
 
+/** Local orders: only the mock admin uses these now; customers' orders come from the API. */
 type OrdersState = {
   orders: Order[]
   addOrder: (order: Order) => void

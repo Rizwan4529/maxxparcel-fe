@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { Check, Clock } from "lucide-react"
-import { getProductsByCategory } from "@/data"
+import { bestSellers, topCategories } from "@/data"
 import { imageAt, unsplash } from "@/data/unsplash"
 import { Button } from "@/components/ui/button"
 import { Reveal } from "@/components/shop/Reveal"
@@ -9,7 +9,10 @@ import { formatPrice } from "@/lib/format"
 const promises = ["Fixed price, agreed up front", "Updates every few days", "Launch support included"]
 
 export function ServicesBanner() {
-  const services = getProductsByCategory("web-development").slice(0, 3)
+  // The three best-selling services, and the first service category for "Get started"
+  const services = bestSellers().filter((p) => p.type === "service").slice(0, 3)
+  const servicesCategory = topCategories().find((c) => c.type === "service")
+  if (services.length === 0) return null
 
   return (
     <section aria-labelledby="services-title" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
@@ -47,7 +50,7 @@ export function ServicesBanner() {
                 ))}
               </ul>
               <Button size="xl" variant="gradient" className="mt-8" asChild>
-                <Link to="/category/web-development">Get started</Link>
+                <Link to={servicesCategory ? `/category/${servicesCategory.slug}` : "/shop?type=service"}>Get started</Link>
               </Button>
             </div>
 
@@ -62,7 +65,11 @@ export function ServicesBanner() {
                     <div className="min-w-0 flex-1">
                       <p className="font-semibold group-hover:text-brand-light">{s.title}</p>
                       <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-white/60">
-                        <Clock className="size-3.5" aria-hidden /> Delivered in {s.deliveryTime}
+                        {s.deliveryTime && (
+                          <>
+                            <Clock className="size-3.5" aria-hidden /> Delivered in {s.deliveryTime}
+                          </>
+                        )}
                       </p>
                     </div>
                     <p className="text-right">
