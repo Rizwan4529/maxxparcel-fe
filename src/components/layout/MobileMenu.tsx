@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom"
-import { Bell, ChevronRight, Heart, LayoutGrid, Mail, User } from "lucide-react"
+import { Bell, ChevronRight, Heart, LayoutGrid, LifeBuoy, Mail, MessageSquareText, Newspaper, RotateCcw, Truck, User } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Logo } from "@/components/brand/Logo"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
@@ -10,6 +10,14 @@ import { useUIStore } from "@/stores/ui"
 import { useIsSignedIn } from "@/stores/auth"
 import { useUnreadCount } from "@/stores/notifications"
 import { cn } from "@/lib/utils"
+
+const helpLinks = [
+  { to: "/faq", label: "Help and FAQ", Icon: LifeBuoy },
+  { to: "/contact", label: "Contact us", Icon: MessageSquareText },
+  { to: "/shipping", label: "Shipping and delivery", Icon: Truck },
+  { to: "/returns", label: "Returns and refunds", Icon: RotateCcw },
+  { to: "/blog", label: "Blog", Icon: Newspaper },
+]
 
 /** Slide-in menu for small screens, opened from the hamburger button. */
 export function MobileMenu() {
@@ -75,13 +83,20 @@ export function MobileMenu() {
           <NavLink to="/account?tab=wishlist" onClick={close} className={linkClass}>
             <Heart className="size-5 text-muted-foreground" aria-hidden /> Wishlist
           </NavLink>
+
+          <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Help and info</p>
+          {helpLinks.map(({ to, label, Icon }) => (
+            <NavLink key={to} to={to} onClick={close} className={linkClass}>
+              <Icon className="size-5 text-muted-foreground" aria-hidden /> {label}
+            </NavLink>
+          ))}
         </nav>
 
         <div className="border-t px-3 py-2">
           <ThemeToggle withLabel />
         </div>
         <div className="border-t p-4 text-sm text-muted-foreground">
-          <p className="font-medium text-foreground">Need help? We're here 24/7.</p>
+          <p className="font-medium text-foreground">Need help? Send us a message.</p>
           <a href={`mailto:${STORE.supportEmail}`} className="mt-1 inline-flex items-center gap-2 hover:text-primary">
             <Mail className="size-4" aria-hidden /> {STORE.supportEmail}
           </a>

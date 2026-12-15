@@ -19,6 +19,7 @@ import { useUnreadCount } from "@/stores/notifications"
 import { listOrders } from "@/lib/orders"
 import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 const TABS = ["overview", "orders", "wishlist", "addresses", "notifications", "profile"] as const
 type AccountTab = (typeof TABS)[number]
@@ -29,6 +30,7 @@ const triggerClass =
   "h-full gap-2 rounded-full px-4 font-semibold data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-none sm:px-5"
 
 export default function AccountPage() {
+  usePageMeta({ title: "Your account", noindex: true })
   const [params, setParams] = useSearchParams()
   const asked = params.get("tab") as AccountTab | null
   const tab: AccountTab = asked && TABS.includes(asked) ? asked : "overview"

@@ -14,6 +14,7 @@ import { errorMessage } from "@/lib/api"
 import { shippingMethods } from "@/lib/pricing"
 import { serviceKickoff } from "@/lib/delivery"
 import { formatPrice } from "@/lib/format"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 const BRAND_COLORS = ["#7c3aed", "#ec4899", "#a78bfa", "#f5f3ff", "#5b21b6"]
 
@@ -35,6 +36,7 @@ const POLL_TRIES = 15
  * bank's check (then redirect_status says how it went).
  */
 export default function OrderSuccessPage() {
+  usePageMeta({ title: "Order placed", noindex: true })
   const [params] = useSearchParams()
   const signedIn = useIsSignedIn()
   const user = useUser()

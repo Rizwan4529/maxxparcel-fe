@@ -5,9 +5,12 @@ import { FlashDeals } from "@/components/home/FlashDeals"
 import { BestSellers } from "@/components/home/BestSellers"
 import { ServicesBanner } from "@/components/home/ServicesBanner"
 // import { ReviewsCarousel } from "@/components/home/ReviewsCarousel" // no reviews yet
+import { FromTheBlog } from "@/components/home/FromTheBlog"
 import { Newsletter } from "@/components/home/Newsletter"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function HomePage() {
+  usePageMeta({ path: "/" })
   return (
     <>
       <Hero />
@@ -16,6 +19,7 @@ export default function HomePage() {
       <FlashDeals />
       <BestSellers />
       <ServicesBanner />
+      <FromTheBlog />
       {/* <ReviewsCarousel /> */}
       <Newsletter />
     </>

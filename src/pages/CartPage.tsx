@@ -14,8 +14,10 @@ import { cartItemCount, useBuyableItems, useCartStore, useUnavailableCount } fro
 import { computeTotals } from "@/lib/pricing"
 import { formatPrice } from "@/lib/format"
 import { STORE } from "@/lib/store-config"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function CartPage() {
+  usePageMeta({ title: "Your cart", noindex: true })
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
   const buyable = useBuyableItems()

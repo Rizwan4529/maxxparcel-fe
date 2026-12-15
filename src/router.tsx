@@ -1,10 +1,15 @@
 import type { ComponentType } from "react"
-import { createBrowserRouter } from "react-router-dom"
+import { createBrowserRouter, redirect } from "react-router-dom"
 import { RootLayout } from "@/components/layout/RootLayout"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { fetchProduct, loadCatalog } from "@/data"
 import { loadStoreConfig } from "@/lib/store-config"
 import StoreErrorPage from "@/pages/StoreErrorPage"
+
+/** Lazy-load a named page component (a module with several pages). */
+const named = <M,>(load: () => Promise<M>, name: keyof M) => async () => ({
+  Component: (await load())[name] as ComponentType,
+})
 
 /** Lazy-load a page module (default export) as its own chunk. */
 const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
@@ -38,6 +43,23 @@ export const router = createBrowserRouter([
       { path: "/forgot-password", lazy: page(() => import("@/pages/auth/ForgotPasswordPage")) },
       // Every emailed link (verify email, reset password, staff invite) lands here
       { path: "/verify-link/:token", lazy: page(() => import("@/pages/auth/VerifyLinkPage")) },
+      // Blog, help and policy pages
+      { path: "/blog", lazy: page(() => import("@/pages/content/BlogPage")) },
+      { path: "/blog/:slug", lazy: page(() => import("@/pages/content/BlogPostPage")) },
+      { path: "/news", loader: () => redirect("/blog") },
+      { path: "/news/:slug", loader: ({ params }) => redirect(`/blog/${params.slug ?? ""}`) },
+      { path: "/faq", lazy: page(() => import("@/pages/content/FaqPage")) },
+      { path: "/contact", lazy: page(() => import("@/pages/content/ContactPage")) },
+      { path: "/returns", lazy: named(() => import("@/pages/content/PolicyPage"), "ReturnsPage") },
+      { path: "/refund-policy", loader: () => redirect("/returns") },
+      { path: "/shipping", lazy: named(() => import("@/pages/content/PolicyPage"), "ShippingPage") },
+      { path: "/terms", lazy: named(() => import("@/pages/content/PolicyPage"), "TermsPage") },
+      { path: "/privacy", lazy: named(() => import("@/pages/content/PolicyPage"), "PrivacyPage") },
+      // Links in newsletter and campaign emails
+      { path: "/newsletter/confirm/:token", lazy: page(() => import("@/pages/newsletter/ConfirmPage")) },
+      { path: "/newsletter/preferences/:token", lazy: page(() => import("@/pages/newsletter/PreferencesPage")) },
+      { path: "/newsletter/unsubscribe/:token", lazy: page(() => import("@/pages/newsletter/UnsubscribePage")) },
+      { path: "/email/unsubscribe/:token", lazy: page(() => import("@/pages/newsletter/EmailUnsubscribePage")) },
       { path: "*", lazy: page(() => import("@/pages/NotFoundPage")) },
     ],
   },

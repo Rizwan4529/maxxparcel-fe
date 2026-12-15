@@ -1,4 +1,4 @@
-import { Suspense } from "react"
+import { Suspense, useEffect } from "react"
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
 import { SiteHeader } from "@/components/layout/SiteHeader"
@@ -6,12 +6,18 @@ import { SiteFooter } from "@/components/layout/SiteFooter"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav"
 import { CartDrawer } from "@/components/cart/CartDrawer"
+import { AnnouncementBar } from "@/components/layout/AnnouncementBar"
+import { loadBusiness } from "@/lib/content"
 import { useNotificationPolling } from "@/stores/notifications"
 
 /** Storefront layout: sticky header, animated page outlet, footer. */
 export function RootLayout() {
   const location = useLocation()
   useNotificationPolling()
+
+  useEffect(() => {
+    void loadBusiness()
+  }, [])
 
   return (
     <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
@@ -21,6 +27,7 @@ export function RootLayout() {
       >
         Skip to content
       </a>
+      <AnnouncementBar />
       <SiteHeader />
       <motion.main
         id="main"

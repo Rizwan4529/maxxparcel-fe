@@ -273,6 +273,75 @@
   }
 }
 
+/* Rich text from the admin (blog posts, policy pages): readable measure, brand links */
+@layer components {
+  .rich-text {
+    @apply text-[1.0625rem] leading-[1.75] text-foreground/85;
+  }
+  .rich-text > * + * {
+    margin-top: 1.1em;
+  }
+  .rich-text :where(h2, h3, h4) {
+    @apply text-foreground;
+    margin-top: 1.8em;
+    line-height: 1.25;
+  }
+  .rich-text h2 {
+    @apply text-2xl;
+  }
+  .rich-text h3 {
+    @apply text-xl;
+  }
+  .rich-text h4 {
+    @apply text-lg;
+  }
+  .rich-text :where(h2, h3, h4) + * {
+    margin-top: 0.6em;
+  }
+  .rich-text a {
+    @apply font-medium text-primary underline decoration-primary/35 underline-offset-[3px] transition-colors hover:decoration-primary;
+  }
+  .rich-text strong {
+    @apply font-semibold text-foreground;
+  }
+  .rich-text :where(ul, ol) {
+    padding-left: 1.35em;
+  }
+  .rich-text ul {
+    list-style: disc;
+  }
+  .rich-text ol {
+    list-style: decimal;
+  }
+  .rich-text li + li {
+    margin-top: 0.4em;
+  }
+  .rich-text li::marker {
+    @apply text-primary;
+  }
+  .rich-text blockquote {
+    @apply rounded-r-2xl border-l-4 border-primary bg-secondary/60 px-5 py-3 text-foreground/80 italic;
+  }
+  .rich-text img {
+    @apply rounded-2xl;
+    max-width: 100%;
+    height: auto;
+  }
+  .rich-text hr {
+    @apply border-border;
+    margin: 2em 0;
+  }
+  .rich-text code {
+    @apply rounded-md bg-muted px-1.5 py-0.5 text-[0.9em];
+  }
+  .rich-text table {
+    @apply w-full border-collapse text-sm;
+  }
+  .rich-text :where(th, td) {
+    @apply border-b px-3 py-2 text-left;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

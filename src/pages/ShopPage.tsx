@@ -2,10 +2,16 @@ import { Link, useSearchParams } from "react-router-dom"
 import { X } from "lucide-react"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { ProductListing } from "@/components/shop/ProductListing"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function ShopPage() {
   const [params] = useSearchParams()
   const q = params.get("q")?.trim() ?? ""
+  usePageMeta(
+    q
+      ? { title: `Results for “${q}”`, noindex: true, path: "/shop" }
+      : { title: "Shop all products", description: "PC parts, laptops and peripherals that ship fast, plus web and design services from our studio.", path: "/shop" },
+  )
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-10 lg:px-8">

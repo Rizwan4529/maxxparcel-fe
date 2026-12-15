@@ -23,10 +23,12 @@ import { shippingMethods } from "@/lib/pricing"
 import { serviceKickoff } from "@/lib/delivery"
 import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
 
 export default function OrderDetailPage() {
+  usePageMeta({ title: "Order details", noindex: true })
   const { id = "" } = useParams()
   const signedIn = useIsSignedIn()
   const user = useUser()

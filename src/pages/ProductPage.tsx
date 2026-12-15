@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useLoaderData } from "react-router-dom"
-import { getCategoryBySlug } from "@/data"
+import { getCategoryBySlug, isInStock } from "@/data"
 import type { Product } from "@/data/types"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { Reveal } from "@/components/shop/Reveal"
@@ -12,6 +12,9 @@ import { BundleOffer } from "@/components/product/BundleOffer"
 import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { MobileBuyBar } from "@/components/product/MobileBuyBar"
 import NotFoundPage from "@/pages/NotFoundPage"
+import { usePageMeta } from "@/hooks/use-page-meta"
+import { SITE_URL } from "@/lib/seo"
+import { STORE } from "@/lib/store-config"
 
 export default function ProductPage() {
   // Loaded by the route (see router.tsx): null when the product doesn't exist
@@ -26,12 +29,30 @@ function ProductView({ product }: { product: Product }) {
   const tabsRef = useRef<HTMLDivElement>(null)
   const category = getCategoryBySlug(product.category)
 
-  useEffect(() => {
-    document.title = `${product.title} | Maxxparcel`
-    return () => {
-      document.title = "Maxxparcel | PC parts, tech and digital services"
-    }
-  }, [product.title])
+  const path = `/product/${product.slug}`
+  const image = product.images[0]?.startsWith("http") ? product.images[0] : undefined
+  // Link previews and Google's product details (no rating fields: there are no reviews)
+  usePageMeta(
+    { title: product.title, description: product.shortDescription || product.longDescription, image, type: "product", path },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.title,
+      description: product.shortDescription || undefined,
+      image: product.images.filter((src) => src.startsWith("http")).slice(0, 4),
+      sku: product.id,
+      brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+      category: category?.name,
+      offers: {
+        "@type": "Offer",
+        url: `${SITE_URL}${path}`,
+        priceCurrency: STORE.currency,
+        price: product.price.toFixed(2),
+        availability: isInStock(product) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        itemCondition: "https://schema.org/NewCondition",
+      },
+    },
+  )
 
   // No reviews yet: the rating link in the buy box is commented out
   // const showReviews = () => {

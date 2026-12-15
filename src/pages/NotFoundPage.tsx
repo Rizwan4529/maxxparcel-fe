@@ -2,8 +2,10 @@ import { Link } from "react-router-dom"
 import { PackageX } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { SearchBox } from "@/components/layout/SearchBox"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function NotFoundPage() {
+  usePageMeta({ title: "Page not found", noindex: true })
   return (
     <section className="mx-auto max-w-2xl px-4 py-16 text-center sm:py-24">
       <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-gradient text-white shadow-glow">

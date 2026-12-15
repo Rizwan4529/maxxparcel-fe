@@ -6,10 +6,21 @@ import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { ProductListing } from "@/components/shop/ProductListing"
 import { STORE } from "@/lib/store-config"
 import NotFoundPage from "@/pages/NotFoundPage"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function CategoryPage() {
   const { slug = "" } = useParams()
   const category = getCategoryBySlug(slug)
+  usePageMeta(
+    category
+      ? {
+          title: category.name,
+          description: category.description,
+          image: category.image?.startsWith("http") ? category.image : undefined,
+          path: `/category/${category.slug}`,
+        }
+      : null,
+  )
   if (!category) return <NotFoundPage />
 
   const count = getProductsByCategory(category.slug).length

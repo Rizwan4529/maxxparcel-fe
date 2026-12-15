@@ -8,9 +8,9 @@ Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), React
 
 ```bash
 npm install
-cp .env.example .env.local   # then set VITE_API_URL and VITE_STRIPE_PUBLISHABLE_KEY
+cp .env.example .env.local   # then set VITE_API_URL, VITE_SITE_URL and VITE_STRIPE_PUBLISHABLE_KEY
 npm run dev       # http://localhost:5173 (the backend must be running too)
-npm run build     # type-check and production build into dist/
+npm run build     # type-check and production build into dist/ (also writes robots.txt and sitemap.xml from the API)
 npm run lint
 ```
 
@@ -18,7 +18,7 @@ npm run lint
 
 | Route | What it is |
 |---|---|
-| `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, best sellers, services, reviews, newsletter |
+| `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, best sellers, services, "From the blog" (when there are posts), newsletter |
 | `/shop`, `/shop?q=...` | All products and search results, with filters and sorting kept in the URL |
 | `/category/:slug` | One category, same filters |
 | `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products |
@@ -27,6 +27,10 @@ npm run lint
 | `/order-success?order=<id>` | Order confirmation (waits for Stripe's confirmation when needed) |
 | `/account` | Overview, orders (`?tab=orders`), wishlist (`?tab=wishlist`, works signed out), addresses, notifications (`?tab=notifications`), profile |
 | `/account/orders/:id` | One order: status, tracking, pay or cancel while unpaid, cancellation / return requests, buy again |
+| `/blog`, `/blog/:id-title` | Blog: topic chips, search and pages kept in the URL, newest post featured; posts with cover, share links and "Keep reading" (`/news` redirects here) |
+| `/faq`, `/contact` | Help centre (questions grouped by topic, with search) and the contact form (topics and store contact details from the API) |
+| `/shipping`, `/returns`, `/terms`, `/privacy` | Policy pages: the store's own text from Business settings, or Maxxparcel starter copy (src/data/policies.ts) until it is written |
+| `/newsletter/confirm/:token`, `/newsletter/preferences/:token`, `/newsletter/unsubscribe/:token`, `/email/unsubscribe/:token` | Pages for the links in newsletter and campaign emails |
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/*` | Mock admin: dashboard, products, categories, orders, customers, settings |
 
@@ -39,6 +43,10 @@ npm run lint
 - **Dark mode:** the sun/moon button in the header.
 - Star ratings and reviews are commented out for now (no reviews feature yet).
 
+**SEO:** every public page sets its title, description, preview image and canonical link (`usePageMeta`, src/hooks/use-page-meta.ts). Product pages add Product JSON-LD (no rating fields), posts add BlogPosting, the FAQ adds FAQPage. Account, cart, checkout and the emailed-link pages are `noindex`. The default link preview is `public/og-image.png`.
+
+**Announcement bar:** shown above the header when Business settings turn it on (text, optional link, tone brand / night / accent / lavender). Visitors can close it until the text changes.
+
 The theme is saved in `localStorage`. The cart and wishlist are saved in `localStorage` for visitors and on the server for signed-in customers (merged when they sign in); orders, addresses and notifications live on the server.
 
 ## Project layout
@@ -48,7 +56,8 @@ src/
   assets/brand/      logos and brand tokens (source: ../brand)
   components/
     ui/              shadcn/ui components (Button has extra `xl` size and `gradient` variant)
-    layout/          header, footer, search, mobile menu and bottom nav
+    layout/          header, footer (with newsletter sign-up), announcement bar, search, mobile menu and bottom nav
+    content/         blog cards, page hero, pager and RichText (admin HTML cleaned with DOMPurify)
     home/            homepage sections
     shop/            ProductCard, filters, rating, price and other shared shop pieces
     product/         product page sections

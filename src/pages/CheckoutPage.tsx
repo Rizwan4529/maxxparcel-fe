@@ -31,8 +31,10 @@ import { errorMessage } from "@/lib/api"
 import { ELEMENTS_FONTS, STRIPE_KEY, getStripe, stripeAppearance, toCents } from "@/lib/stripe"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { usePageMeta } from "@/hooks/use-page-meta"
 
 export default function CheckoutPage() {
+  usePageMeta({ title: "Checkout", noindex: true })
   const items = useBuyableItems()
   const signedIn = useIsSignedIn()
 

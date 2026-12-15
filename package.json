@@ -17,6 +17,7 @@
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "dompurify": "^3.5.1",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.89.0",

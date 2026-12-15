@@ -95,3 +95,19 @@ export function LinkedInIcon({ className }: SocialProps) {
     </svg>
   )
 }
+
+export function FacebookIcon({ className }: SocialProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M13.5 21v-7.6h2.56l.38-2.97H13.5V8.54c0-.86.24-1.45 1.47-1.45h1.57V4.44a21 21 0 0 0-2.29-.12c-2.27 0-3.82 1.38-3.82 3.93v2.18H7.87v2.97h2.56V21h3.07z" />
+    </svg>
+  )
+}
+
+export function TikTokIcon({ className }: SocialProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M16.6 3c.3 2.2 1.6 3.7 3.9 3.9v3a7 7 0 0 1-3.9-1.2v6.1A5.8 5.8 0 1 1 10.8 9v3.1a2.8 2.8 0 1 0 2.8 2.8V3h3z" />
+    </svg>
+  )
+}

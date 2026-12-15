@@ -176,6 +176,7 @@ export type OrderRequest = {
 
 export type ReturnPolicy = {
   return_window_days?: number
+  return_ship_back_days?: number
   return_handling_fee?: string | number
   max_images?: number
   max_image_mb?: number
