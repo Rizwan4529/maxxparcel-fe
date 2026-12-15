@@ -3,7 +3,7 @@ import { Clock, X } from "lucide-react"
 import { toast } from "sonner"
 import { imageAt } from "@/data/unsplash"
 import { QuantityStepper } from "@/components/shop/QuantityStepper"
-import { maxQuantityFor, useCartStore, type CartItem } from "@/stores/cart"
+import { maxQuantityFor, useCartFlag, useCartStore, type CartItem } from "@/stores/cart"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +17,8 @@ type CartLineItemProps = {
 export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
   const updateQuantity = useCartStore((s) => s.updateQuantity)
   const removeItem = useCartStore((s) => s.removeItem)
+  const flag = useCartFlag(item.id)
+  const unavailable = Boolean(flag?.unavailable)
   const href = `/product/${item.slug}`
 
   const remove = () => {
@@ -32,7 +34,7 @@ export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
   }
 
   return (
-    <li className="flex gap-3 py-4 sm:gap-4">
+    <li className={cn("flex gap-3 py-4 sm:gap-4", unavailable && "opacity-90")}>
       <Link
         to={href}
         onClick={onNavigate}
@@ -40,7 +42,12 @@ export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
         tabIndex={-1}
         aria-hidden
       >
-        <img src={imageAt(item.image, 240)} alt="" className="size-full object-cover" loading="lazy" />
+        <img
+          src={imageAt(item.image, 240)}
+          alt=""
+          className={cn("size-full object-cover", unavailable && "grayscale")}
+          loading="lazy"
+        />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-2">
@@ -65,6 +72,19 @@ export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
             <>{formatPrice(item.price)} each</>
           )}
         </p>
+        {flag?.priceChangedFrom !== undefined && !unavailable && (
+          <p className="mt-1 text-xs font-medium text-warning-ink">
+            Price {item.price < flag.priceChangedFrom ? "dropped" : "changed"} from {formatPrice(flag.priceChangedFrom)}
+          </p>
+        )}
+        {unavailable ? (
+          <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">No longer available</span>
+            <button type="button" onClick={remove} className="text-xs font-semibold text-primary hover:underline">
+              Remove
+            </button>
+          </div>
+        ) : (
         <div className="mt-auto flex items-end justify-between gap-2 pt-2">
           <QuantityStepper
             size="sm"
@@ -80,6 +100,7 @@ export function CartLineItem({ item, compact, onNavigate }: CartLineItemProps) {
             <span className="font-price">{formatPrice(item.price * item.quantity)}</span>
           </div>
         </div>
+        )}
       </div>
     </li>
   )

@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
+import { useShallow } from "zustand/react/shallow"
 import type { Product, ProductType } from "@/data/types"
 import { roundMoney } from "@/lib/format"
 import { rememberPromo, type Promo } from "@/lib/pricing"
@@ -25,8 +26,19 @@ export type CartItem = {
   quantity: number
 }
 
+/** What the server cart says about a line (signed-in customers only). */
+export type CartLineFlag = {
+  /** Sold out, removed or no longer sold Buy It Now */
+  unavailable?: boolean
+  /** The price changed since it was added (the line now shows the new price) */
+  priceChangedFrom?: number
+}
+
 type CartState = {
   items: CartItem[]
+  /** Server cart flags by product id; not persisted */
+  flags: Record<string, CartLineFlag>
+  setFlags: (flags: Record<string, CartLineFlag>) => void
   /** Applied promo code (checked by the server before it is set) */
   promoCode: string | null
   promo: Promo | null
@@ -58,6 +70,8 @@ export const useCartStore = create<CartState>()(
   persist(
     (set, get) => ({
       items: [],
+      flags: {},
+      setFlags: (flags) => set({ flags }),
       promoCode: null,
       promo: null,
       setPromo: (promo) => {
@@ -79,7 +93,11 @@ export const useCartStore = create<CartState>()(
         return added
       },
 
-      removeItem: (id) => set((s) => ({ items: s.items.filter((i) => i.id !== id) })),
+      removeItem: (id) => {
+        const flags = { ...get().flags }
+        delete flags[id]
+        set((s) => ({ items: s.items.filter((i) => i.id !== id), flags }))
+      },
 
       updateQuantity: (id, quantity) =>
         set((s) => ({
@@ -91,7 +109,7 @@ export const useCartStore = create<CartState>()(
                 ),
         })),
 
-      clear: () => set({ items: [], promoCode: null, promo: null }),
+      clear: () => set({ items: [], flags: {}, promoCode: null, promo: null }),
     }),
     {
       name: "maxxparcel-cart",
@@ -111,6 +129,11 @@ export const useCartStore = create<CartState>()(
 
 export const cartSubtotal = (items: CartItem[]) => roundMoney(items.reduce((sum, i) => sum + i.price * i.quantity, 0))
 
+/** Lines that can still be bought (the server flags the others for signed-in customers). */
+export const buyableItems = (items: CartItem[], flags: Record<string, CartLineFlag>) => items.filter((i) => !flags[i.id]?.unavailable)
+export const useCartFlag = (id: string) => useCartStore((s) => s.flags[id])
+export const useUnavailableCount = () => useCartStore((s) => s.items.filter((i) => s.flags[i.id]?.unavailable).length)
+
 export const cartItemCount = (items: CartItem[]) => items.reduce((n, i) => n + i.quantity, 0)
 
 /** Services are delivered digitally and skip shipping. */
@@ -121,3 +144,6 @@ export const useCartSubtotal = () => useCartStore((s) => cartSubtotal(s.items))
 export const useCartItemCount = () => useCartStore((s) => cartItemCount(s.items))
 export const useHasPhysicalItems = () => useCartStore((s) => cartHasPhysicalItems(s.items))
 export const useCartQuantity = (id: string) => useCartStore((s) => s.items.find((i) => i.id === id)?.quantity ?? 0)
+
+/** The cart lines checkout and the totals use: everything except what the server says can't be bought. */
+export const useBuyableItems = () => useCartStore(useShallow((s) => buyableItems(s.items, s.flags)))

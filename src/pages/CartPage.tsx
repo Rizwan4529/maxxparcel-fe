@@ -8,8 +8,9 @@ import { PromoCodeField } from "@/components/cart/PromoCodeField"
 import { SummaryRows } from "@/components/cart/SummaryRows"
 import { ExpressCheckout } from "@/components/cart/ExpressCheckout"
 import { EmptyCart } from "@/components/cart/EmptyCart"
+import { UnavailableNotice } from "@/components/cart/UnavailableNotice"
 import { PaymentIcons } from "@/components/icons/PaymentIcons"
-import { cartItemCount, useCartStore } from "@/stores/cart"
+import { cartItemCount, useBuyableItems, useCartStore, useUnavailableCount } from "@/stores/cart"
 import { computeTotals } from "@/lib/pricing"
 import { formatPrice } from "@/lib/format"
 import { STORE } from "@/lib/store-config"
@@ -17,8 +18,10 @@ import { STORE } from "@/lib/store-config"
 export default function CartPage() {
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
-  const totals = computeTotals(items, promoCode)
-  const count = cartItemCount(items)
+  const buyable = useBuyableItems()
+  const unavailable = useUnavailableCount()
+  const totals = computeTotals(buyable, promoCode)
+  const count = cartItemCount(buyable)
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-10 lg:px-8">
@@ -37,7 +40,8 @@ export default function CartPage() {
             <h2 id="cart-items-title" className="sr-only">
               Items in your cart
             </h2>
-            <div className="pt-5">
+            <div className="space-y-3 pt-5">
+              <UnavailableNotice count={unavailable} />
               <FreeShippingProgress totals={totals} />
             </div>
             <ul className="divide-y">
@@ -54,11 +58,17 @@ export default function CartPage() {
               </h2>
               <PromoCodeField />
               <SummaryRows totals={totals} promoCode={promoCode} shippingLabel={`From ${formatPrice(totals.shipping)}`} />
-              <Button size="xl" variant="gradient" className="h-13 w-full text-base" asChild>
-                <Link to="/checkout">
+              {buyable.length > 0 ? (
+                <Button size="xl" variant="gradient" className="h-13 w-full text-base" asChild>
+                  <Link to="/checkout">
+                    <Lock data-icon="inline-start" /> Checkout
+                  </Link>
+                </Button>
+              ) : (
+                <Button size="xl" variant="gradient" className="h-13 w-full text-base" disabled>
                   <Lock data-icon="inline-start" /> Checkout
-                </Link>
-              </Button>
+                </Button>
+              )}
               <ExpressCheckout>
                 {(buttons) => (
                   <div className="space-y-5">

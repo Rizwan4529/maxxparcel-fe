@@ -25,8 +25,8 @@ npm run lint
 | `/cart` | Full cart page (the cart drawer opens from the header and after adding to cart) |
 | `/checkout` | One-page checkout (sign-in required): saved or new address, delivery, Stripe card fields, Apple Pay / Google Pay |
 | `/order-success?order=<id>` | Order confirmation (waits for Stripe's confirmation when needed) |
-| `/account` | Orders, wishlist (`?tab=wishlist`, works signed out), addresses (`?tab=addresses`), profile (`?tab=profile`) |
-| `/account/orders/:id` | One order: status, tracking, pay or cancel while unpaid, buy again |
+| `/account` | Overview, orders (`?tab=orders`), wishlist (`?tab=wishlist`, works signed out), addresses, notifications (`?tab=notifications`), profile |
+| `/account/orders/:id` | One order: status, tracking, pay or cancel while unpaid, cancellation / return requests, buy again |
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/*` | Mock admin: dashboard, products, categories, orders, customers, settings |
 
@@ -39,7 +39,7 @@ npm run lint
 - **Dark mode:** the sun/moon button in the header.
 - Star ratings and reviews are commented out for now (no reviews feature yet).
 
-The cart, wishlist and theme are saved in `localStorage`; orders, addresses and the account live on the server.
+The theme is saved in `localStorage`. The cart and wishlist are saved in `localStorage` for visitors and on the server for signed-in customers (merged when they sign in); orders, addresses and notifications live on the server.
 
 ## Project layout
 

@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 import type { CartItem } from "@/stores/cart"
 import type { Totals, ShippingMethodId } from "@/lib/pricing"
+import type { OrderRequest, RequestOptions } from "@/lib/account"
 
 export type OrderStatus =
   | "pending"
@@ -45,6 +46,10 @@ export type Order = {
   trackingUrl?: string | null
   /** Bought in an auction (phase 4) */
   isAuction?: boolean
+  paidAt?: string | null
+  /** The latest cancellation / return request, and what can be asked for when there is none */
+  request?: OrderRequest | null
+  requestOptions?: RequestOptions | null
 }
 
 /** Local orders: only the mock admin uses these now; customers' orders come from the API. */

@@ -6,10 +6,12 @@ import { SiteFooter } from "@/components/layout/SiteFooter"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav"
 import { CartDrawer } from "@/components/cart/CartDrawer"
+import { useNotificationPolling } from "@/stores/notifications"
 
 /** Storefront layout: sticky header, animated page outlet, footer. */
 export function RootLayout() {
   const location = useLocation()
+  useNotificationPolling()
 
   return (
     <div className="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">

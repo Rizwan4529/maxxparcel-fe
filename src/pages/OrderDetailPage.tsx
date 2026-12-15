@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { OrderStatusBadge } from "@/components/shop/OrderStatusBadge"
 import { SummaryRows } from "@/components/cart/SummaryRows"
+import { OrderRequestPanel } from "@/components/account/OrderRequestPanel"
 import { useTheme } from "@/components/theme/theme-context"
 import { getProductById } from "@/data"
 import { imageAt } from "@/data/unsplash"
@@ -111,6 +112,11 @@ function OrderView({ order, reload }: { order: Order; reload: () => void }) {
       </header>
 
       {order.awaitingPayment && <CompletePayment order={order} onCancelled={reload} />}
+      {!order.awaitingPayment && (order.request || order.requestOptions) && (
+        <div className="mb-6">
+          <OrderRequestPanel order={order} reload={reload} />
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <section aria-labelledby="items-title" className="rounded-3xl border bg-card p-5 shadow-soft sm:p-7">
@@ -160,6 +166,8 @@ function OrderView({ order, reload }: { order: Order; reload: () => void }) {
                 </>
               ) : order.status === "cancelled" ? (
                 <p>Not shipped: this order was cancelled.</p>
+              ) : order.status === "delivered" || order.status === "returned" ? (
+                <p>Delivered.</p>
               ) : (
                 <p>We'll email you the tracking link as soon as it ships.</p>
               )}

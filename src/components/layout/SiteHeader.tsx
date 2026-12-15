@@ -6,6 +6,7 @@ import { SearchBox } from "@/components/layout/SearchBox"
 import { CountBadge } from "@/components/layout/CountBadge"
 import { MobileMenu } from "@/components/layout/MobileMenu"
 import { MobileSearch } from "@/components/layout/MobileSearch"
+import { NotificationBell } from "@/components/layout/NotificationBell"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { topCategories } from "@/data"
@@ -71,6 +72,7 @@ export function SiteHeader() {
               <CountBadge count={wishlistCount} className="top-0.5 right-0.5" />
             </Link>
           </Button>
+          {signedIn && <NotificationBell className="hidden md:inline-flex" />}
           <Button
             variant="ghost"
             size="icon-xl"

@@ -5,6 +5,7 @@ import type { Address, Order, OrderStatus } from "@/stores/orders"
 import type { ShippingMethodId, Totals } from "@/lib/pricing"
 import { STORE } from "@/lib/store-config"
 import { roundMoney } from "@/lib/format"
+import type { OrderRequest, RequestOptions } from "@/lib/account"
 
 // ── Addresses ──
 
@@ -104,6 +105,8 @@ export type ApiOrder = {
   tracking_url: string | null
   paid_at: string | null
   created_at: string
+  request?: OrderRequest | null
+  request_options?: RequestOptions | null
 }
 
 function toCartItem(item: ApiOrder["items"][number]): CartItem {
@@ -168,6 +171,9 @@ export function toOrder(o: ApiOrder, email = ""): Order {
     trackingNumber: o.tracking_number,
     trackingUrl: o.tracking_url,
     isAuction: o.type === "Auction",
+    paidAt: o.paid_at,
+    request: o.request ?? null,
+    requestOptions: o.request_options ?? null,
   }
 }
 

@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { TextField } from "@/components/checkout/Fields"
+import { ResendButton } from "@/components/auth/ResendButton"
 import { AuthShell, PasswordField } from "@/components/auth/AuthShell"
-import { EmailNotVerifiedError, login, resendVerification, safeNext } from "@/lib/auth"
+import { EmailNotVerifiedError, login, safeNext } from "@/lib/auth"
 import { errorMessage } from "@/lib/api"
 import { useIsSignedIn } from "@/stores/auth"
 
@@ -97,23 +98,3 @@ export default function LoginPage() {
 }
 
 /** "Send the link again", with the server's wait time when it refuses. */
-export function ResendButton({ email }: { email: string }) {
-  const [busy, setBusy] = useState(false)
-  const send = async () => {
-    setBusy(true)
-    try {
-      const { message } = await resendVerification(email)
-      toast.success(message || "We sent you a new link.")
-    } catch (error) {
-      toast.error(errorMessage(error))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Button size="xl" className="h-12 w-full" onClick={send} disabled={busy}>
-      {busy && <Loader2 className="size-5 animate-spin" aria-hidden />}
-      Send the link again
-    </Button>
-  )
-}

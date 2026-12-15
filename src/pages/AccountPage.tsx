@@ -1,24 +1,26 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
-import { ChevronRight, Heart, Loader2, MapPin, Package, UserRound } from "lucide-react"
+import { Bell, ChevronRight, Heart, LayoutDashboard, Loader2, MapPin, Package, UserRound } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
-import { ProductCard } from "@/components/shop/ProductCard"
 import { OrderStatusBadge } from "@/components/shop/OrderStatusBadge"
 import { AddressBook } from "@/components/account/AddressBook"
 import { ProfilePanel } from "@/components/account/ProfilePanel"
-import { getProductById } from "@/data"
-import type { Product } from "@/data/types"
+import { AccountOverview } from "@/components/account/AccountOverview"
+import { NotificationsPanel } from "@/components/account/NotificationsPanel"
+import { WishlistPanel } from "@/components/account/WishlistPanel"
+import { VerificationBanner } from "@/components/account/VerificationBanner"
 import { imageAt } from "@/data/unsplash"
 import type { Order } from "@/stores/orders"
 import { useWishlistStore } from "@/stores/wishlist"
 import { useIsSignedIn, useUser } from "@/stores/auth"
+import { useUnreadCount } from "@/stores/notifications"
 import { listOrders } from "@/lib/orders"
 import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 
-const TABS = ["orders", "wishlist", "addresses", "profile"] as const
+const TABS = ["overview", "orders", "wishlist", "addresses", "notifications", "profile"] as const
 type AccountTab = (typeof TABS)[number]
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -29,14 +31,15 @@ const triggerClass =
 export default function AccountPage() {
   const [params, setParams] = useSearchParams()
   const asked = params.get("tab") as AccountTab | null
-  const tab: AccountTab = asked && TABS.includes(asked) ? asked : "orders"
+  const tab: AccountTab = asked && TABS.includes(asked) ? asked : "overview"
   const signedIn = useIsSignedIn()
   const user = useUser()
-  const wishlistIds = useWishlistStore((s) => s.ids)
+  const wishlistCount = useWishlistStore((s) => s.ids.length)
+  const unread = useUnreadCount()
 
   // The wishlist lives on this device, so it opens without an account; everything else needs one
   if (!signedIn && tab !== "wishlist") {
-    const next = tab === "orders" ? "/account" : `/account?tab=${tab}`
+    const next = tab === "overview" ? "/account" : `/account?tab=${tab}`
     return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
   }
 
@@ -63,20 +66,33 @@ export default function AccountPage() {
               <Link to="/login?next=/account">Sign in</Link>
             </Button>
           </div>
-          <Wishlist ids={wishlistIds} />
+          <WishlistPanel />
         </div>
       ) : (
-        <Tabs value={tab} onValueChange={(v) => setParams(v === "orders" ? {} : { tab: v }, { replace: true })} className="gap-6">
+        <Tabs value={tab} onValueChange={(v) => setParams(v === "overview" ? {} : { tab: v }, { replace: true })} className="gap-6">
+          <VerificationBanner />
           <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <TabsList className="h-12! w-max gap-1 rounded-full bg-card p-1 shadow-soft ring-1 ring-border">
+              <TabsTrigger value="overview" className={triggerClass}>
+                <LayoutDashboard className="size-4" aria-hidden /> Overview
+              </TabsTrigger>
               <TabsTrigger value="orders" className={triggerClass}>
                 <Package className="size-4" aria-hidden /> Orders
               </TabsTrigger>
               <TabsTrigger value="wishlist" className={triggerClass}>
-                <Heart className="size-4" aria-hidden /> Wishlist ({wishlistIds.length})
+                <Heart className="size-4" aria-hidden /> Wishlist ({wishlistCount})
               </TabsTrigger>
               <TabsTrigger value="addresses" className={triggerClass}>
                 <MapPin className="size-4" aria-hidden /> Addresses
+              </TabsTrigger>
+              <TabsTrigger value="notifications" className={triggerClass}>
+                <Bell className="size-4" aria-hidden /> Notifications
+                {unread > 0 && (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-accent px-1.5 text-[11px] font-bold text-white">
+                    {unread > 99 ? "99+" : unread}
+                    <span className="sr-only"> unread</span>
+                  </span>
+                )}
               </TabsTrigger>
               <TabsTrigger value="profile" className={triggerClass}>
                 <UserRound className="size-4" aria-hidden /> Profile
@@ -84,14 +100,20 @@ export default function AccountPage() {
             </TabsList>
           </div>
 
+          <TabsContent value="overview">
+            <AccountOverview />
+          </TabsContent>
           <TabsContent value="orders">
             <Orders />
           </TabsContent>
           <TabsContent value="wishlist">
-            <Wishlist ids={wishlistIds} />
+            <WishlistPanel />
           </TabsContent>
           <TabsContent value="addresses">
             <AddressBook />
+          </TabsContent>
+          <TabsContent value="notifications">
+            <NotificationsPanel />
           </TabsContent>
           <TabsContent value="profile">
             <ProfilePanel />
@@ -169,38 +191,6 @@ function OrderRow({ order }: { order: Order }) {
         <span className="sr-only">View order {order.number}</span>
       </Link>
     </li>
-  )
-}
-
-function Wishlist({ ids }: { ids: string[] }) {
-  const items = ids.map(getProductById).filter((p): p is Product => !!p)
-  const clear = useWishlistStore((s) => s.clear)
-
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={<Heart className="size-7" aria-hidden />}
-        title="Your wishlist is empty"
-        text="Tap the heart on any product to save it for later."
-        cta={{ label: "Browse products", to: "/shop" }}
-      />
-    )
-  }
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <Button variant="ghost" className="h-9 text-muted-foreground" onClick={clear}>
-          Clear wishlist
-        </Button>
-      </div>
-      <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-        {items.map((p) => (
-          <li key={p.id}>
-            <ProductCard product={p} />
-          </li>
-        ))}
-      </ul>
-    </div>
   )
 }
 

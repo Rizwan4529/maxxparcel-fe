@@ -12,7 +12,7 @@ import { ExpressCheckout } from "@/components/cart/ExpressCheckout"
 import { CheckoutSection, SelectField, TextField } from "@/components/checkout/Fields"
 import { CheckoutSummary } from "@/components/checkout/CheckoutSummary"
 import { useTheme } from "@/components/theme/theme-context"
-import { useCartStore } from "@/stores/cart"
+import { useBuyableItems, useCartStore } from "@/stores/cart"
 import { useIsSignedIn, useUser } from "@/stores/auth"
 import {
   COUNTRIES,
@@ -33,7 +33,7 @@ import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export default function CheckoutPage() {
-  const items = useCartStore((s) => s.items)
+  const items = useBuyableItems()
   const signedIn = useIsSignedIn()
 
   if (items.length === 0) {
@@ -52,7 +52,7 @@ export default function CheckoutPage() {
 
 /** Stripe's fields share one Elements group with the form, so the card is confirmed with the order's payment. */
 function StripeCheckout() {
-  const items = useCartStore((s) => s.items)
+  const items = useBuyableItems()
   const promoCode = useCartStore((s) => s.promoCode)
   const dark = useTheme().theme === "dark"
   // Stripe.js is only loaded once a publishable key is set; without one the page shows a notice instead of card fields
@@ -84,7 +84,7 @@ function CheckoutForm() {
   const elements = useElements()
   const navigate = useNavigate()
   const user = useUser()
-  const items = useCartStore((s) => s.items)
+  const items = useBuyableItems()
   const promoCode = useCartStore((s) => s.promoCode)
   const needsShipping = items.some((i) => i.type === "physical")
   const schema = useMemo(() => makeCheckoutSchema(needsShipping), [needsShipping])

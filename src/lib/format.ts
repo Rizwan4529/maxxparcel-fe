@@ -15,3 +15,17 @@ export const formatCount = (n: number) => new Intl.NumberFormat("en-US").format(
 export function parseApiDate(value: string) {
   return new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value.replace(" ", "T")}Z`)
 }
+
+const relative = new Intl.RelativeTimeFormat("en-US", { numeric: "auto" })
+const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" })
+
+/** "just now", "5 minutes ago", "yesterday", then a short date. */
+export function timeAgo(date: Date, now = new Date()) {
+  const seconds = Math.round((date.getTime() - now.getTime()) / 1000)
+  const abs = Math.abs(seconds)
+  if (abs < 45) return "just now"
+  if (abs < 3600) return relative.format(Math.round(seconds / 60), "minute")
+  if (abs < 86400) return relative.format(Math.round(seconds / 3600), "hour")
+  if (abs < 7 * 86400) return relative.format(Math.round(seconds / 86400), "day")
+  return shortDate.format(date)
+}

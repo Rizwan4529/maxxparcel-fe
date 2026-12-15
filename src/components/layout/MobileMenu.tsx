@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom"
-import { ChevronRight, Heart, LayoutGrid, Mail, User } from "lucide-react"
+import { Bell, ChevronRight, Heart, LayoutGrid, Mail, User } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Logo } from "@/components/brand/Logo"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
@@ -8,6 +8,7 @@ import { STORE } from "@/lib/store-config"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { useUIStore } from "@/stores/ui"
 import { useIsSignedIn } from "@/stores/auth"
+import { useUnreadCount } from "@/stores/notifications"
 import { cn } from "@/lib/utils"
 
 /** Slide-in menu for small screens, opened from the hamburger button. */
@@ -16,6 +17,7 @@ export function MobileMenu() {
   const setOpen = useUIStore((s) => s.setMobileMenuOpen)
   const close = () => setOpen(false)
   const signedIn = useIsSignedIn()
+  const unread = useUnreadCount()
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -58,6 +60,18 @@ export function MobileMenu() {
           <NavLink to={signedIn ? "/account" : "/login"} end onClick={close} className={linkClass}>
             <User className="size-5 text-muted-foreground" aria-hidden /> {signedIn ? "Orders and account" : "Sign in or create an account"}
           </NavLink>
+          {signedIn && (
+            <NavLink to="/account?tab=notifications" onClick={close} className={linkClass}>
+              <Bell className="size-5 text-muted-foreground" aria-hidden />
+              <span className="flex-1">Notifications</span>
+              {unread > 0 && (
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand-accent px-1.5 text-[11px] font-bold text-white">
+                  {unread > 99 ? "99+" : unread}
+                  <span className="sr-only"> unread</span>
+                </span>
+              )}
+            </NavLink>
+          )}
           <NavLink to="/account?tab=wishlist" onClick={close} className={linkClass}>
             <Heart className="size-5 text-muted-foreground" aria-hidden /> Wishlist
           </NavLink>

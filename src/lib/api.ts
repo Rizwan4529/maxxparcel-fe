@@ -24,7 +24,7 @@ export class ApiError extends Error {
 type Query = Record<string, string | number | boolean | null | undefined>
 
 type RequestOptions = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE"
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
   query?: Query
   body?: unknown
   /** Send the signed-in user's token (default true when someone is signed in) */

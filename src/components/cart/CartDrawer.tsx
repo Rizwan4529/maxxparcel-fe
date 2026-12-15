@@ -8,7 +8,8 @@ import { PromoCodeField } from "@/components/cart/PromoCodeField"
 import { SummaryRows } from "@/components/cart/SummaryRows"
 import { ExpressCheckout } from "@/components/cart/ExpressCheckout"
 import { EmptyCart } from "@/components/cart/EmptyCart"
-import { cartItemCount, useCartStore } from "@/stores/cart"
+import { UnavailableNotice } from "@/components/cart/UnavailableNotice"
+import { cartItemCount, useBuyableItems, useCartStore, useUnavailableCount } from "@/stores/cart"
 import { useUIStore } from "@/stores/ui"
 import { computeTotals } from "@/lib/pricing"
 import { formatPrice } from "@/lib/format"
@@ -20,8 +21,10 @@ export function CartDrawer() {
   const items = useCartStore((s) => s.items)
   const promoCode = useCartStore((s) => s.promoCode)
   const navigate = useNavigate()
-  const totals = computeTotals(items, promoCode)
-  const count = cartItemCount(items)
+  const buyable = useBuyableItems()
+  const unavailable = useUnavailableCount()
+  const totals = computeTotals(buyable, promoCode)
+  const count = cartItemCount(buyable)
   const close = () => setOpen(false)
 
   return (
@@ -49,7 +52,8 @@ export function CartDrawer() {
         ) : (
           <>
             <div className="flex-1 overflow-y-auto px-5">
-              <div className="pt-4">
+              <div className="space-y-3 pt-4">
+                <UnavailableNotice count={unavailable} />
                 <FreeShippingProgress totals={totals} />
               </div>
               <ul className="divide-y">
@@ -65,6 +69,7 @@ export function CartDrawer() {
               <Button
                 size="xl"
                 className="h-12 w-full text-base"
+                disabled={buyable.length === 0}
                 onClick={() => {
                   close()
                   navigate("/checkout")

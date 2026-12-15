@@ -196,6 +196,40 @@
     @apply bg-background text-foreground antialiased;
     font-feature-settings: "cv11", "ss01";
   }
+
+  /* Slim, quiet scrollbars everywhere (page, dialogs, drawers, menus): a thin brand-tinted thumb on a clear track,
+     no arrow buttons. Chrome / Edge / Firefox use the standard properties; Safari the -webkit- fallback below. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(124 58 237 / 0.28) transparent;
+  }
+  .dark * {
+    scrollbar-color: rgb(167 139 250 / 0.3) transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-button {
+      display: none;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      background: rgb(124 58 237 / 0.28) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: rgb(124 58 237 / 0.5);
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background-color: rgb(167 139 250 / 0.3);
+    }
+  }
   h1,
   h2,
   h3,

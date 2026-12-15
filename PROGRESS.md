@@ -40,3 +40,11 @@ ALL 7 PROMPTS DONE (2026-12-08).
 - Star ratings / reviews UI commented out (Rizwi, 2026-12-11), not deleted.
 - The old mock: src/stores/orders.ts is now only used by the mock admin; PaymentElement mock and use-place-order removed.
 
+
+## Port prompt 01 (2026-12-16): customer area
+- Server cart and wishlist: src/lib/account-sync.ts (started in main.tsx). Signing in merges the browser's cart (PUT order/v1/cart/ merge) and wishlist (POST customer/v1/wishlist/sync/) into the account; opening the site signed in takes the account's; later edits are pushed (cart debounced as one replace). Signed-out visitors keep the local stores.
+- Cart store has non-persisted `flags` (unavailable / priceChangedFrom) from the server cart; useBuyableItems() feeds totals and checkout; UnavailableNotice + per-line "No longer available" with one-click remove in the drawer and cart page.
+- Notifications: src/stores/notifications.ts (polls notifications/v1/summary/ every 60 s while visible), NotificationBell in the header (desktop), Notifications entry with count in the mobile menu, account tab ?tab=notifications (filter all/unread, mark read, mark all, clear, show more). notificationHref() maps older Bidalot-style urls (/orders, /bids, /dashboard, /cart/payment).
+- Account tabs: Overview (default, analytics/v1/summary/customer/), Orders, Wishlist (server rows incl. items no longer in the shop), Addresses, Notifications, Profile (+ Text alerts card when the backend has SMS on). VerificationBanner (profile is_verified) with ResendButton (moved to src/components/auth).
+- Orders: OrderRequestPanel / OrderRequestDialog on OrderDetailPage: cancel / return from request_options (photos multipart, policy from order/v1/request/policy/), status steps, store's reply, return address and the return tracking form, refund amount and date. Services only get "cancel before work starts".
+- Global slim scrollbars (src/index.css base layer).
