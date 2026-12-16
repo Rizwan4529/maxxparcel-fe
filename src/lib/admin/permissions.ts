@@ -35,6 +35,8 @@ export const P = {
   updateCustomer: "update_customer",
   readNewsletter: "read_newsletter",
   readCampaign: "read_campaign",
+  createCampaign: "create_campaign",
+  sendCampaign: "send_campaign",
   suppression: "manage_suppression",
   readNews: "read_news_update",
   createNews: "create_news_update",

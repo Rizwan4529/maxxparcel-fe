@@ -340,6 +340,53 @@
   .rich-text :where(th, td) {
     @apply border-b px-3 py-2 text-left;
   }
+
+  /* The campaign editor: blocks look roughly as they will in the email (the preview shows the real thing) */
+  .email-editor blockquote {
+    @apply rounded-2xl border-2 border-dashed border-primary bg-lavender px-5 py-2 text-center text-foreground/85 not-italic dark:bg-brand-deep/25;
+  }
+  .email-editor hr {
+    @apply mx-auto w-24 border-t-2 border-primary/50;
+  }
+  .email-editor img {
+    @apply mx-auto max-h-72;
+  }
+  .email-editor .email-button {
+    @apply my-1 inline-block rounded-full bg-primary px-6 py-2.5 text-sm font-bold text-primary-foreground no-underline;
+  }
+  .email-editor .email-button-wrap {
+    @apply text-center;
+  }
+  .email-editor .email-products {
+    @apply my-4 grid grid-cols-2 gap-3;
+  }
+  .email-editor .email-products-spotlight {
+    @apply grid-cols-1;
+  }
+  .email-editor .email-product {
+    @apply flex flex-col items-center gap-1 rounded-2xl border border-t-4 border-t-primary bg-card p-3 text-center;
+  }
+  .email-editor .email-product img {
+    @apply m-0 h-28 w-auto max-w-full rounded-lg object-contain;
+  }
+  .email-editor .email-products-spotlight .email-product img {
+    @apply h-56;
+  }
+  .email-editor .email-product-price {
+    @apply rounded-full bg-ink px-3 py-0.5 text-xs font-bold text-white dark:bg-brand-deep;
+  }
+  .email-editor .email-product-title {
+    @apply text-sm leading-snug font-semibold text-foreground;
+  }
+  .email-editor .email-products-spotlight .email-product-title {
+    @apply text-lg;
+  }
+  .email-editor .email-product-details {
+    @apply text-[11px] tracking-wider text-muted-foreground uppercase;
+  }
+  .email-editor .ProseMirror-selectednode {
+    @apply rounded-2xl outline-2 outline-offset-2 outline-primary;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

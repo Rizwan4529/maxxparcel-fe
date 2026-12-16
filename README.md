@@ -54,6 +54,11 @@ npm run lint
 | `/admin/pages` | Announcement bar with live preview, and the shipping, returns, terms and privacy pages |
 | `/admin/subscribers` | Newsletter subscribers: status, topics, source, consent history, resend confirmation, delete, consent CSV |
 | `/admin/notifications` | Every notification and email with live previews (desktop and phone), and the log of notifications sent |
+| `/admin/campaigns` | Email campaigns with status, audience and opens / clicks; build the weekly "New this week" digest |
+| `/admin/campaigns/new`, `/admin/campaigns/:id/edit` | Campaign editor: details, content with product cards and live preview, test send, audience builder, send or schedule |
+| `/admin/campaigns/:id` | Campaign report: delivered, opens, clicks, bounces, unsubscribes and every recipient |
+| `/admin/suppressions` | Addresses campaigns skip, and Brevo's blocked list |
+| `/admin/email-activity` | Opens, clicks and bounces of every email, delivery health, address lookup and the text message log |
 
 ## Trying it out
 

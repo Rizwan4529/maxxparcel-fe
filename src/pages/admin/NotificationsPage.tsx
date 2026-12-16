@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { Bell, BellRing, Mail, Monitor, Search, Smartphone } from "lucide-react"
+import { Bell, BellRing, Mail, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NoticeText } from "@/components/account/NotificationItem"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { DataTable } from "@/components/admin/DataTable"
+import { EmailFrame, EmailWidthToggle, emailBackdrop, type EmailWidth } from "@/components/admin/EmailFrame"
 import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { SENT_KEY, TEMPLATES_KEY, listSent, listTemplates, previewTemplate, type SentRow, type TemplateRow } from "@/lib/admin/marketing"
@@ -161,11 +162,9 @@ function TemplatesView({ templates, loading, error, onRetry }: { templates?: Tem
 }
 
 function TemplatePreviewPanel({ template }: { template: TemplateRow }) {
-  const [width, setWidth] = useState<"desktop" | "phone">("desktop")
-  const [height, setHeight] = useState(900)
+  const [width, setWidth] = useState<EmailWidth>("desktop")
   const preview = useQuery({ queryKey: [...TEMPLATES_KEY, "preview", template.code], queryFn: ({ signal }) => previewTemplate(template.code, signal), staleTime: 60_000 })
   const p = preview.data
-  const doc = p?.html ? p.html.replace(/<head([^>]*)>/i, '<head$1><base target="_blank">') : ""
 
   return (
     <div className="space-y-4">
@@ -232,47 +231,15 @@ function TemplatePreviewPanel({ template }: { template: TemplateRow }) {
               <p className="text-xs text-muted-foreground">Subject</p>
               <p className="truncate text-sm font-semibold">{p?.subject || "…"}</p>
             </div>
-            <div className="inline-flex rounded-xl border p-0.5" role="group" aria-label="Preview width">
-              {(
-                [
-                  ["desktop", Monitor, "Desktop"],
-                  ["phone", Smartphone, "Phone"],
-                ] as const
-              ).map(([key, Icon, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={width === key}
-                  onClick={() => setWidth(key)}
-                  className={cn("inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium", width === key ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-                >
-                  <Icon className="size-3.5" aria-hidden /> {label}
-                </button>
-              ))}
-            </div>
+            <EmailWidthToggle value={width} onChange={setWidth} />
           </div>
-          <div className="bg-[repeating-linear-gradient(45deg,var(--color-muted)_0_1px,transparent_1px_12px)] px-3 py-6">
+          <div className={cn(emailBackdrop, "px-3 py-6")}>
             {preview.isPending ? (
               <div className="mx-auto h-[600px] max-w-[640px] animate-pulse rounded-xl bg-muted" />
             ) : preview.isError ? (
               <p className="py-16 text-center text-sm text-muted-foreground">The preview couldn't be built.</p>
             ) : (
-              <iframe
-                key={width}
-                title={`${template.name} email preview`}
-                srcDoc={doc}
-                sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-                scrolling="no"
-                onLoad={(e) => {
-                  const d = e.currentTarget.contentDocument
-                  if (!d) return
-                  const measure = () => setHeight(Math.max(400, Math.max(d.body?.scrollHeight ?? 0, d.documentElement.scrollHeight) + 8))
-                  measure()
-                  d.querySelectorAll("img").forEach((img) => img.addEventListener("load", measure, { once: true }))
-                }}
-                style={{ height }}
-                className={cn("mx-auto block w-full rounded-xl border bg-white shadow-sm transition-[max-width] duration-300", width === "desktop" ? "max-w-[680px]" : "max-w-[375px]")}
-              />
+              <EmailFrame html={p?.html ?? ""} title={`${template.name} email preview`} width={width} minHeight={900} />
             )}
           </div>
           <p className="border-t px-5 py-3 text-xs text-muted-foreground">Filled in with sample values and your latest auction, product and order, so the pictures show.</p>
