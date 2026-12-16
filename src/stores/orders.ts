@@ -1,5 +1,3 @@
-import { create } from "zustand"
-import { createJSONStorage, persist } from "zustand/middleware"
 import type { CartItem } from "@/stores/cart"
 import type { Totals, ShippingMethodId } from "@/lib/pricing"
 import type { OrderRequest, RequestOptions } from "@/lib/account"
@@ -50,24 +48,4 @@ export type Order = {
   /** The latest cancellation / return request, and what can be asked for when there is none */
   request?: OrderRequest | null
   requestOptions?: RequestOptions | null
-}
-
-/** Local orders: only the mock admin uses these now; customers' orders come from the API. */
-type OrdersState = {
-  orders: Order[]
-  addOrder: (order: Order) => void
-}
-
-export const useOrdersStore = create<OrdersState>()(
-  persist(
-    (set) => ({
-      orders: [],
-      addOrder: (order) => set((s) => ({ orders: [order, ...s.orders] })),
-    }),
-    { name: "maxxparcel-orders", version: 1, storage: createJSONStorage(() => localStorage) },
-  ),
-)
-
-export function newOrderNumber() {
-  return `MXP-${Math.floor(100000 + Math.random() * 900000)}`
 }

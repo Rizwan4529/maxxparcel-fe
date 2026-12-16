@@ -11,7 +11,7 @@ import { errorMessage } from "@/lib/api"
 type State =
   | { kind: "checking" }
   | { kind: "verified"; message: string }
-  | { kind: "password"; mode: "reset" | "activate" }
+  | { kind: "password"; mode: "reset" | "activate"; staff: boolean }
   | { kind: "invalid"; message: string }
 
 /**
@@ -29,8 +29,8 @@ export default function VerifyLinkPage() {
     started.current = true
     verifyLink(token)
       .then(({ data, message }: { data: VerifyLinkAnswer; message: string }) => {
-        if (data.redirect_password) setState({ kind: "password", mode: "reset" })
-        else if (data.redirect_activate_account) setState({ kind: "password", mode: "activate" })
+        if (data.redirect_password) setState({ kind: "password", mode: "reset", staff: Boolean(data.staff) })
+        else if (data.redirect_activate_account) setState({ kind: "password", mode: "activate", staff: true })
         else setState({ kind: "verified", message: message || "Your email is verified." })
       })
       .catch((error) => setState({ kind: "invalid", message: errorMessage(error) || "This link has expired." }))
@@ -67,10 +67,10 @@ export default function VerifyLinkPage() {
     )
   }
 
-  return <NewPasswordForm token={token} mode={state.mode} />
+  return <NewPasswordForm token={token} mode={state.mode} staff={state.staff} />
 }
 
-function NewPasswordForm({ token, mode }: { token: string; mode: "reset" | "activate" }) {
+function NewPasswordForm({ token, mode, staff }: { token: string; mode: "reset" | "activate"; staff: boolean }) {
   const navigate = useNavigate()
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
@@ -89,7 +89,7 @@ function NewPasswordForm({ token, mode }: { token: string; mode: "reset" | "acti
     try {
       const { message } = await (mode === "reset" ? resetPassword(token, password) : activateAccount(token, password))
       toast.success(message || "Password saved. You can sign in now.")
-      navigate(mode === "activate" ? "/admin/login" : "/login", { replace: true })
+      navigate(staff ? "/admin/login" : "/login", { replace: true })
     } catch (error) {
       toast.error(errorMessage(error))
       setBusy(false)

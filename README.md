@@ -1,6 +1,6 @@
 # Maxxparcel storefront (frontend)
 
-The web store for Maxxparcel: PC components, laptops and peripherals, plus digital services (web development and design) in one cart and checkout. This is the **frontend**; the API is the Django backend in the `maxxparcel-be` repository. The storefront reads products, categories, prices and orders from that API and takes real payments with Maxxparcel's Stripe account. The admin at `/admin` still runs on mock data until phase 5.
+The web store for Maxxparcel: PC components, laptops and peripherals, plus digital services (web development and design) in one cart and checkout. This is the **frontend**; the API is the Django backend in the `maxxparcel-be` repository. The storefront reads products, categories, prices and orders from that API and takes real payments with Maxxparcel's Stripe account. Staff work in the admin at `/admin`, which signs in separately from the shop and shows only what the staff member's role allows.
 
 Built with React 19, Vite, TypeScript, Tailwind CSS v4, shadcn/ui (Radix), React Router, Framer Motion, Zustand, react-hook-form + zod and Recharts.
 
@@ -34,14 +34,15 @@ npm run lint
 | `/shipping`, `/returns`, `/terms`, `/privacy` | Policy pages: the store's own text from Business settings, or Maxxparcel starter copy (src/data/policies.ts) until it is written |
 | `/newsletter/confirm/:token`, `/newsletter/preferences/:token`, `/newsletter/unsubscribe/:token`, `/email/unsubscribe/:token` | Pages for the links in newsletter and campaign emails |
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
-| `/admin/login`, `/admin/*` | Mock admin: dashboard, products, categories, orders, customers, settings |
+| `/admin/login`, `/admin/forgot-password` | Staff sign-in (customers are refused) and password reset |
+| `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile, tags; other sections are being built |
 
 ## Trying it out
 
 - **Promo code:** `MAXX10` gives 10% off (created by the backend's `seed_demo_catalog` command; manage codes in the backend admin API).
 - **Test card:** with a `pk_test_` key, pay with `4242 4242 4242 4242`, any future expiry date and any CVC. `4000 0025 0000 3155` tests the bank check (3D Secure).
 - **Express checkout:** Apple Pay / Google Pay buttons only appear in a browser with a wallet set up, and only for a site on HTTPS (or localhost).
-- **Admin:** still the mock admin; the login form is pre-filled (`admin@maxxparcel.com` / `demo1234`).
+- **Admin:** sign in at `/admin/login` with a staff account (type Employee with a role). Create one locally from the backend shell; there is no demo staff login.
 - **Dark mode:** the sun/moon button in the header.
 - Star ratings and reviews are commented out for now (no reviews feature yet).
 - **Auctions:** the backend's `seed_demo_auctions` command creates a live, an upcoming and an ended auction with bids (bidders `sam@example.com` / `lee@example.com`, password `Maxx!2026pass`). The challenge coin lot has front, back and side photos, so its page shows the 360° view. Bidding itself (the bid dialog) comes in the next prompt; "Place bid" sends signed-out visitors to sign in first.
@@ -67,11 +68,11 @@ src/
     product/         product page sections
     cart/            cart drawer, line items, promo field, express checkout
     checkout/        form fields and the Stripe-style payment element
-    admin/           product form and image dropzone
+    admin/           admin building blocks (DataTable, DetailSheet, ConfirmDialog, RichTextEditor, ImageDropzone, PermissionGate) and shell/ (sidebar, search, bell)
     theme/           light/dark theme provider and toggle
-  data/              mock catalogue, reviews and admin data
-  stores/            Zustand stores: cart, wishlist, orders, admin, UI
-  lib/               pricing, filters, checkout schema, delivery dates, store settings
+  data/              mock catalogue and reviews
+  stores/            Zustand stores: cart, wishlist, orders, admin sign-in, UI
+  lib/               pricing, filters, checkout schema, delivery dates, store settings; lib/admin/ for the admin API, nav, permissions, react-query and table helpers
   pages/             one file per route (each is lazy-loaded)
 ```
 

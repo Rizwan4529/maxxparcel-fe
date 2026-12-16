@@ -1,9 +1,11 @@
 import { useAuthStore } from "@/stores/auth"
+import { useAdminAuthStore } from "@/stores/admin-auth"
 
 /**
  * Small client for the Maxxparcel Django API.
  * Every answer is `{ message, data, count }`; errors carry a ready-to-show `message`.
  * Signed-in calls send the access token and refresh it once on a 401.
+ * The shop and the admin keep separate sessions: `session: "admin"` sends the staff token instead of the customer's.
  */
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:8000/api").replace(/\/$/, "")
@@ -29,7 +31,18 @@ type RequestOptions = {
   body?: unknown
   /** Send the signed-in user's token (default true when someone is signed in) */
   auth?: boolean
+  /** Which sign-in's token to send: the customer's (default) or the staff member's */
+  session?: Session
   signal?: AbortSignal
+}
+
+export type Session = "shop" | "admin"
+
+type TokenStore = { refreshToken: string | null; setTokens: (access: string, refresh: string) => void; clear: () => void }
+
+const sessions: Record<Session, { access: () => string | null; state: () => TokenStore }> = {
+  shop: { access: () => useAuthStore.getState().accessToken, state: () => useAuthStore.getState() },
+  admin: { access: () => useAdminAuthStore.getState().accessToken, state: () => useAdminAuthStore.getState() },
 }
 
 const NETWORK_ERROR = "We couldn't reach Maxxparcel. Check your connection and try again."
@@ -64,12 +77,12 @@ async function send<T>(path: string, options: RequestOptions, token: string | nu
   return { res, json }
 }
 
-/** One refresh at a time, shared by every request that got a 401 meanwhile. */
-let refreshing: Promise<string | null> | null = null
+/** One refresh at a time per session, shared by every request that got a 401 meanwhile. */
+const refreshing: Record<Session, Promise<string | null> | null> = { shop: null, admin: null }
 
-function refreshAccessToken() {
-  refreshing ??= (async () => {
-    const { refreshToken, setTokens, clear } = useAuthStore.getState()
+function refreshAccessToken(session: Session) {
+  refreshing[session] ??= (async () => {
+    const { refreshToken, setTokens, clear } = sessions[session].state()
     if (!refreshToken) return null
     const { res, json } = await send<{ access_token: string; refresh_token: string }>(
       "user/v1/refresh/",
@@ -84,19 +97,20 @@ function refreshAccessToken() {
     setTokens(json.data.access_token, json.data.refresh_token ?? refreshToken)
     return json.data.access_token
   })().finally(() => {
-    refreshing = null
+    refreshing[session] = null
   })
-  return refreshing
+  return refreshing[session]
 }
 
 /** Call the API and return the whole envelope. Throws ApiError with the server's message on failure. */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<ApiEnvelope<T>> {
   const useAuth = options.auth ?? true
-  const token = useAuth ? useAuthStore.getState().accessToken : null
+  const session = options.session ?? "shop"
+  const token = useAuth ? sessions[session].access() : null
   let { res, json } = await send<T>(path, options, token)
 
   if (res.status === 401 && token) {
-    const fresh = await refreshAccessToken()
+    const fresh = await refreshAccessToken(session)
     if (fresh) ({ res, json } = await send<T>(path, options, fresh))
   }
 

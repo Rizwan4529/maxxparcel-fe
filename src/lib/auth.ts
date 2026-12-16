@@ -84,6 +84,8 @@ export type VerifyLinkAnswer = {
   redirect_activate_account: boolean
   /** A customer's email is now verified */
   redirect_login: boolean
+  /** A staff account: back to the admin sign-in afterwards */
+  staff?: boolean
 }
 
 export const verifyLink = (token: string) =>

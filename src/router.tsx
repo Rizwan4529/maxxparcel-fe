@@ -68,18 +68,17 @@ export const router = createBrowserRouter([
     ],
   },
   { path: "/admin/login", lazy: page(() => import("@/pages/admin/AdminLoginPage")) },
+  { path: "/admin/forgot-password", lazy: page(() => import("@/pages/admin/AdminForgotPasswordPage")) },
   {
     path: "/admin",
     lazy: page(() => import("@/pages/admin/AdminLayout")),
     HydrateFallback: PageFallback,
     children: [
-      { index: true, lazy: page(() => import("@/pages/admin/DashboardPage")) },
-      { path: "products", lazy: page(() => import("@/pages/admin/ProductsPage")) },
-      { path: "categories", lazy: page(() => import("@/pages/admin/CategoriesPage")) },
-      { path: "orders", lazy: page(() => import("@/pages/admin/OrdersPage")) },
-      { path: "customers", lazy: page(() => import("@/pages/admin/CustomersPage")) },
-      { path: "settings", lazy: page(() => import("@/pages/admin/SettingsPage")) },
-      { path: "*", lazy: page(() => import("@/pages/admin/AdminNotFoundPage")) },
+      { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },
+      { path: "profile", lazy: page(() => import("@/pages/admin/AdminProfilePage")) },
+      { path: "tags", lazy: page(() => import("@/pages/admin/TagsPage")) },
+      // Sections still to build show what's coming; unknown paths show "Page not found"
+      { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],
   },
 ])
