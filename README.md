@@ -35,7 +35,7 @@ npm run lint
 | `/newsletter/confirm/:token`, `/newsletter/preferences/:token`, `/newsletter/unsubscribe/:token`, `/email/unsubscribe/:token` | Pages for the links in newsletter and campaign emails |
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/forgot-password` | Staff sign-in (customers are refused) and password reset |
-| `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile, tags; other sections are being built |
+| `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile (photo, password, alert emails), tags; other sections are being built |
 | `/admin/products`, `/admin/products/new`, `/admin/products/:id` | Product list (filters, inline price and stock, bulk changes, export) and the product editor |
 | `/admin/categories` | Category tree: drag to reorder, sub-categories, icons, images, SEO; deleting one moves its products |
 | `/admin/auctions`, `/admin/auctions/new`, `/admin/auctions/:id` | Auctions by stage (start / end now, duplicate, delete) and the auction editor (schedule in store time, bid steps, lots with starting bid and reserve) |
@@ -45,6 +45,9 @@ npm run lint
 | `/admin/shipping-labels` | Batch labels for paid physical orders and one merged 4x6 PDF |
 | `/admin/requests` | Returns & cancellations by stage (`?tab=`, `?open=<id>` opens one) and returned products |
 | `/admin/promo-codes` | Promo codes: percent, minimum order, dates, use limit |
+| `/admin/customers`, `/admin/customers/:id` | Customers (orders, spend, newsletter, account state) and one customer: orders, bids, addresses, activity; deactivate, unlock, resend emails |
+| `/admin/staff` | Staff: invite by email with a role, edit, resend invite, deactivate, remove |
+| `/admin/roles`, `/admin/roles/new`, `/admin/roles/:id` | Roles and the permission matrix grouped like the sidebar; duplicate, delete; Super is locked |
 
 ## Trying it out
 
@@ -81,7 +84,7 @@ src/
     theme/           light/dark theme provider and toggle
   data/              mock catalogue and reviews
   stores/            Zustand stores: cart, wishlist, orders, admin sign-in, UI
-  lib/               pricing, filters, checkout schema, delivery dates, store settings, category icons; lib/admin/ for the admin API, nav, permissions, react-query and table helpers, catalogue.ts (products and categories API), product-form.ts (editor schema), auctions.ts and auction-lots.ts (auctions API), orders.ts (orders, labels, requests, promo codes API), store-time.ts (US Eastern store time vs the visitor's)
+  lib/               pricing, filters, checkout schema, delivery dates, store settings, category icons; lib/admin/ for the admin API, nav, permissions, react-query and table helpers, catalogue.ts (products and categories API), product-form.ts (editor schema), auctions.ts and auction-lots.ts (auctions API), orders.ts (orders, labels, requests, promo codes API), people.ts (customers, staff, roles API), permission-groups.ts (the role editor's matrix), store-time.ts (US Eastern store time vs the visitor's)
   pages/             one file per route (each is lazy-loaded)
 ```
 

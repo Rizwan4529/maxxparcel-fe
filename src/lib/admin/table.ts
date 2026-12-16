@@ -31,6 +31,8 @@ declare module "@tanstack/table-core" {
     className?: string
     /** Not offered in the export */
     noExport?: boolean
+    /** More export columns written right after this one (e.g. the email next to a name cell) */
+    alsoExport?: { header: string; value: (row: TData) => string | number | null | undefined }[]
   }
 }
 

@@ -316,18 +316,21 @@ function Toolbar<T extends RowData>({
       const data = exportRows ? await exportRows() : (rows ?? [])
       const cols: ExportColumn<T>[] = visibleColumns
         .filter((c) => !c.columnDef.meta?.noExport)
-        .map((c) => {
+        .flatMap((c) => {
           const meta = c.columnDef.meta
           const header = meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id)
-          return {
-            header,
-            value: (row: T) => {
-              if (meta?.exportValue) return meta.exportValue(row)
-              const accessor = (c.columnDef as { accessorFn?: (r: T, i: number) => unknown }).accessorFn
-              const v = accessor ? accessor(row, 0) : (row as Record<string, unknown>)[c.id]
-              return v === null || v === undefined ? "" : typeof v === "number" ? v : String(v)
+          return [
+            {
+              header,
+              value: (row: T) => {
+                if (meta?.exportValue) return meta.exportValue(row)
+                const accessor = (c.columnDef as { accessorFn?: (r: T, i: number) => unknown }).accessorFn
+                const v = accessor ? accessor(row, 0) : (row as Record<string, unknown>)[c.id]
+                return v === null || v === undefined ? "" : typeof v === "number" ? v : String(v)
+              },
             },
-          }
+            ...(meta?.alsoExport ?? []),
+          ]
         })
       if (kind === "csv") exportCsv(id, cols, data)
       else await exportExcel(id, cols, data)

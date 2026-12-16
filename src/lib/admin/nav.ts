@@ -86,7 +86,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     id: "customers",
     label: "Customers",
     items: [
-      { path: "customers", label: "Customers", Icon: Users, permission: P.readUser },
+      { path: "customers", label: "Customers", Icon: Users, permission: P.readCustomer },
       { path: "subscribers", label: "Newsletter subscribers", Icon: Mail, permission: P.readNewsletter },
     ],
   },

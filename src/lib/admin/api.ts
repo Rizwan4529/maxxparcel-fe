@@ -61,7 +61,8 @@ export async function loadAdminProfile() {
   return profile
 }
 
-export async function updateAdminProfile(patch: Partial<Pick<AdminUser, "first_name" | "last_name" | "mobile">>) {
+/** Saves the staff member's own profile: JSON for fields (profile_image: null removes the photo), FormData for a new photo. */
+export async function updateAdminProfile(patch: Partial<Pick<AdminUser, "first_name" | "last_name" | "mobile" | "system_alerts" | "profile_image">> | FormData) {
   const { data, message } = await adminRequest<AdminProfile>("user/v1/profile/", { method: "PATCH", body: patch })
   const { permissions, ...rest } = data
   const user: AdminUser = { ...rest }
