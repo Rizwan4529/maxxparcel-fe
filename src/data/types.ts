@@ -43,6 +43,10 @@ export type AuctionState = {
   acceptingBids: boolean
   /** true: a bid counts in full at once; false: it's a maximum the server bids up to (proxy bidding) */
   bidCountsInFull: boolean
+  /** chart: steps grow with the price; fixed: one step; free: any amount above the current bid */
+  bidRule: "chart" | "fixed" | "free"
+  /** null: the lot has no reserve (or no bids yet) */
+  reserveMet: boolean | null
 }
 
 export type Product = {

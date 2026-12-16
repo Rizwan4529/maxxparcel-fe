@@ -80,6 +80,12 @@ export const router = createBrowserRouter([
       { path: "products", lazy: page(() => import("@/pages/admin/ProductsPage")), children: [{ path: ":productId", element: <></> }] },
       { path: "categories", lazy: page(() => import("@/pages/admin/CategoriesPage")) },
       { path: "tags", lazy: page(() => import("@/pages/admin/TagsPage")) },
+      { path: "auctions", lazy: page(() => import("@/pages/admin/AuctionsPage")) },
+      { path: "auctions/new", lazy: page(() => import("@/pages/admin/AuctionEditorPage")) },
+      { path: "auctions/:auctionId", lazy: page(() => import("@/pages/admin/AuctionEditorPage")) },
+      { path: "auctions/:auctionId/results", lazy: page(() => import("@/pages/admin/AuctionResultsPage")) },
+      { path: "live", lazy: page(() => import("@/pages/admin/LiveSessionsPage")) },
+      { path: "bids", lazy: page(() => import("@/pages/admin/BidsPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],

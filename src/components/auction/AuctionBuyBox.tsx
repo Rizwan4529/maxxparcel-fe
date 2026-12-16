@@ -83,11 +83,14 @@ export function AuctionBuyBox({
                 <button type="button" onClick={onShowHistory} className="mt-2 text-sm font-medium text-primary hover:underline">
                   {a.totalBids === 0 ? "No bids yet, be the first" : `${formatCount(a.totalBids)} ${a.totalBids === 1 ? "bid" : "bids"} so far`}
                 </button>
+                {a.reserveMet !== null && (
+                  <p className={cn("mt-1 text-xs font-semibold", a.reserveMet ? "text-success-ink" : "text-warning-ink")}>{a.reserveMet ? "Reserve met" : "Reserve not met yet"}</p>
+                )}
               </div>
               <div className="rounded-2xl bg-secondary/70 px-4 py-3 sm:text-right">
                 <p className="text-xs font-semibold text-muted-foreground">Next minimum bid</p>
                 <p className="font-price text-xl text-primary">{formatPrice(a.nextMinimumBid)}</p>
-                <p className="text-xs text-muted-foreground">Bids go up in {formatPrice(a.bidIncrement)} steps</p>
+                <p className="text-xs text-muted-foreground">{a.bidRule === "free" ? "Any amount above the current bid" : `Bids go up in ${formatPrice(a.bidIncrement)} steps`}</p>
               </div>
             </div>
 
