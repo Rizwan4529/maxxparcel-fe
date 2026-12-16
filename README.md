@@ -52,6 +52,8 @@ npm run lint
 | `/admin/faqs` | FAQs grouped by category, drag to reorder, show or hide |
 | `/admin/inbox` | Contact form messages: reply by email, close, reopen; contact subjects |
 | `/admin/pages` | Announcement bar with live preview, and the shipping, returns, terms and privacy pages |
+| `/admin/subscribers` | Newsletter subscribers: status, topics, source, consent history, resend confirmation, delete, consent CSV |
+| `/admin/notifications` | Every notification and email with live previews (desktop and phone), and the log of notifications sent |
 
 ## Trying it out
 

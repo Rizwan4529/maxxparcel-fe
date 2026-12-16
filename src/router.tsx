@@ -103,6 +103,8 @@ export const router = createBrowserRouter([
       { path: "faqs", lazy: page(() => import("@/pages/admin/FaqsPage")) },
       { path: "inbox", lazy: page(() => import("@/pages/admin/InboxPage")) },
       { path: "pages", lazy: page(() => import("@/pages/admin/PagesPage")) },
+      { path: "subscribers", lazy: page(() => import("@/pages/admin/SubscribersPage")) },
+      { path: "notifications", lazy: page(() => import("@/pages/admin/NotificationsPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],
