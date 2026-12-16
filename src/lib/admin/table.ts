@@ -78,3 +78,24 @@ export async function exportExcel<T>(name: string, columns: ExportColumn<T>[], r
   const buffer = await book.xlsx.writeBuffer()
   download(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${name}-${stamp()}.xlsx`)
 }
+
+export type Sheet = { name: string; columns: string[]; rows: (string | number | null | undefined)[][] }
+
+/** One .xlsx with a sheet per table (bold frozen headers, numbers kept as numbers so Excel can chart them). */
+export async function exportWorkbook(name: string, sheets: Sheet[]) {
+  const { default: ExcelJS } = await import("exceljs")
+  const book = new ExcelJS.Workbook()
+  for (const s of sheets) {
+    const sheet = book.addWorksheet(s.name.slice(0, 31))
+    sheet.columns = s.columns.map((header, i) => ({
+      header,
+      key: String(i),
+      width: Math.min(48, Math.max(header.length + 2, ...s.rows.slice(0, 200).map((r) => String(r[i] ?? "").length + 2))),
+    }))
+    s.rows.forEach((r) => sheet.addRow(r.map((v) => v ?? "")))
+    sheet.getRow(1).font = { bold: true }
+    sheet.views = [{ state: "frozen", ySplit: 1 }]
+  }
+  const buffer = await book.xlsx.writeBuffer()
+  download(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${name}-${stamp()}.xlsx`)
+}

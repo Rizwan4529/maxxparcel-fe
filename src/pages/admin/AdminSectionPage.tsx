@@ -6,8 +6,6 @@ import AdminNotFoundPage from "@/pages/admin/AdminNotFoundPage"
 
 /** What each section will hold, shown until it's built (no made-up data in the meantime). */
 const PLANNED: Record<string, string> = {
-  "": "Today's sales, orders to ship, live auction status and what needs your attention.",
-  analytics: "Revenue, profit and best sellers over any date range, with charts you can export.",
   products: "Every product with stock, prices, photos, specs and the 360° view, plus bulk edits.",
   categories: "The shop's categories and sub-categories, their icons and order.",
   auctions: "Create and schedule auctions, add lots, and follow results.",

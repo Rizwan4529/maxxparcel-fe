@@ -75,6 +75,7 @@ export const router = createBrowserRouter([
     HydrateFallback: PageFallback,
     children: [
       { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },
+      { path: "analytics", lazy: page(() => import("@/pages/admin/AnalyticsPage")) },
       { path: "profile", lazy: page(() => import("@/pages/admin/AdminProfilePage")) },
       // The editor opens over the list at /admin/products/:productId (or /new), so the list stays mounted
       { path: "products", lazy: page(() => import("@/pages/admin/ProductsPage")), children: [{ path: ":productId", element: <></> }] },

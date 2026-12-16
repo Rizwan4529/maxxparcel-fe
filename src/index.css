@@ -77,6 +77,12 @@
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+  --color-viz-1: var(--viz-1);
+  --color-viz-2: var(--viz-2);
+  --color-viz-3: var(--viz-3);
+  --color-viz-4: var(--viz-4);
+  --color-viz-5: var(--viz-5);
+  --color-viz-other: var(--viz-other);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -134,6 +140,14 @@
   --chart-3: var(--mp-purple-light);
   --chart-4: var(--mp-info);
   --chart-5: var(--mp-success);
+  /* Admin charts: categorical series in this fixed order (checked for colour-blind separation and contrast
+     on white); status colours stay reserved for states */
+  --viz-1: #7c3aed;
+  --viz-2: #ec4899;
+  --viz-3: #2b7de9;
+  --viz-4: #0d9488;
+  --viz-5: #c2410c;
+  --viz-other: #94a3b8;
   --sidebar: var(--mp-white);
   --sidebar-foreground: var(--mp-ink);
   --sidebar-primary: var(--mp-purple);
@@ -173,6 +187,12 @@
   --chart-3: #c4b5fd;
   --chart-4: #60a5fa;
   --chart-5: #34d399;
+  --viz-1: #8b5cf6; /* checked against the dark card and page surfaces */
+  --viz-2: #ec4899;
+  --viz-3: #3b82f6;
+  --viz-4: #0d9488;
+  --viz-5: #ea580c;
+  --viz-other: #64748b;
   --sidebar: #0f1528;
   --sidebar-foreground: #f1effb;
   --sidebar-primary: #8b5cf6;

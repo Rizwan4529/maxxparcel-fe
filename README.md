@@ -35,6 +35,8 @@ npm run lint
 | `/newsletter/confirm/:token`, `/newsletter/preferences/:token`, `/newsletter/unsubscribe/:token`, `/email/unsubscribe/:token` | Pages for the links in newsletter and campaign emails |
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/forgot-password` | Staff sign-in (customers are refused) and password reset |
+| `/admin` | Dashboard: sales, orders, average order and profit against the previous period, sales chart, physical vs services, what needs attention, recent orders, best sellers, live auctions, low stock, system alerts (`?range=today\|7d\|30d` or `?range=custom&from=&to=`) |
+| `/admin/analytics` | Sales by type and category, auction results, promo codes and newsletter growth over a date range; Excel export |
 | `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile (photo, password, alert emails), tags; other sections are being built |
 | `/admin/products`, `/admin/products/new`, `/admin/products/:id` | Product list (filters, inline price and stock, bulk changes, export) and the product editor |
 | `/admin/categories` | Category tree: drag to reorder, sub-categories, icons, images, SEO; deleting one moves its products |
