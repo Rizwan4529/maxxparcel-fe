@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { Link, Navigate, useSearchParams } from "react-router-dom"
-import { Bell, ChevronRight, Heart, LayoutDashboard, Loader2, MapPin, Package, UserRound } from "lucide-react"
+import { Bell, ChevronRight, Gavel, Heart, LayoutDashboard, Loader2, MapPin, Package, UserRound } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Button } from "@/components/ui/button"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
@@ -10,6 +10,7 @@ import { ProfilePanel } from "@/components/account/ProfilePanel"
 import { AccountOverview } from "@/components/account/AccountOverview"
 import { NotificationsPanel } from "@/components/account/NotificationsPanel"
 import { WishlistPanel } from "@/components/account/WishlistPanel"
+import { BidsPanel } from "@/components/account/BidsPanel"
 import { VerificationBanner } from "@/components/account/VerificationBanner"
 import { imageAt } from "@/data/unsplash"
 import type { Order } from "@/stores/orders"
@@ -21,7 +22,7 @@ import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 import { usePageMeta } from "@/hooks/use-page-meta"
 
-const TABS = ["overview", "orders", "wishlist", "addresses", "notifications", "profile"] as const
+const TABS = ["overview", "orders", "bids", "wishlist", "addresses", "notifications", "profile"] as const
 type AccountTab = (typeof TABS)[number]
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" })
@@ -81,6 +82,9 @@ export default function AccountPage() {
               <TabsTrigger value="orders" className={triggerClass}>
                 <Package className="size-4" aria-hidden /> Orders
               </TabsTrigger>
+              <TabsTrigger value="bids" className={triggerClass}>
+                <Gavel className="size-4" aria-hidden /> Bids
+              </TabsTrigger>
               <TabsTrigger value="wishlist" className={triggerClass}>
                 <Heart className="size-4" aria-hidden /> Wishlist ({wishlistCount})
               </TabsTrigger>
@@ -107,6 +111,9 @@ export default function AccountPage() {
           </TabsContent>
           <TabsContent value="orders">
             <Orders />
+          </TabsContent>
+          <TabsContent value="bids">
+            <BidsPanel />
           </TabsContent>
           <TabsContent value="wishlist">
             <WishlistPanel />

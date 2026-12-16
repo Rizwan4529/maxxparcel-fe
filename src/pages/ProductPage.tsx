@@ -143,7 +143,9 @@ function AuctionLotView({ product, initial }: { product: Product; initial: Aucti
           <AuctionBuyBox
             product={product}
             auction={auction}
+            youLead={history && history.total_bids > 0 ? history.you_lead : null}
             onZero={refresh}
+            onBidPlaced={reloadHistory}
             onShowHistory={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
           />
           <BidHistoryPanel ref={historyRef} auction={auction} history={history} error={historyError} onRetry={reloadHistory} />
@@ -160,7 +162,7 @@ function AuctionLotView({ product, initial }: { product: Product; initial: Aucti
         </div>
       )}
 
-      <AuctionMobileBar product={product} auction={auction} />
+      <AuctionMobileBar product={product} auction={auction} onBidPlaced={reloadHistory} />
     </div>
   )
 }

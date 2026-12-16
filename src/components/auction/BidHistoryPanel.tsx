@@ -53,24 +53,6 @@ export function BidHistoryPanel({
         )}
       </div>
 
-      {history?.you_lead !== null && history?.you_lead !== undefined && history.total_bids > 0 && (
-        <p
-          role="status"
-          className={cn(
-            "mt-4 rounded-2xl px-4 py-3 text-sm font-semibold",
-            history.you_lead ? "bg-success/10 text-success-ink" : "bg-warning/12 text-foreground",
-          )}
-        >
-          {history.you_lead
-            ? live
-              ? "You're the highest bidder."
-              : "You placed the winning bid."
-            : live
-              ? "You've been outbid. Bid again to get back in front."
-              : "You were outbid on this lot."}
-        </p>
-      )}
-
       {error && !history ? (
         <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-muted/50 px-4 py-3 text-sm">
           <span className="text-muted-foreground">{error}</span>

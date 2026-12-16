@@ -50,7 +50,7 @@ export default function AuctionsPage() {
         eyebrow="Maxxparcel auctions"
         title="Auctions"
         icon={<Gavel className="size-7" aria-hidden />}
-        description="Open-box, refurbished and limited gear, starting low. Set the most you'd pay and we bid for you in small steps, only as high as it takes to keep you in front."
+        description="Open-box, refurbished and limited gear, starting low. Bid what it's worth to you. Your card is only charged if you win."
       />
 
       <Tabs value={tab} onValueChange={(v) => setParams(v === "live" ? {} : { tab: v }, { replace: true })} className="gap-6">

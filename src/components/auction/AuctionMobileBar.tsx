@@ -1,15 +1,16 @@
 import { Gavel } from "lucide-react"
 import type { AuctionState, Product } from "@/data/types"
 import { Button } from "@/components/ui/button"
-import { usePlaceBid } from "@/hooks/use-place-bid"
+import { lotBidTarget, usePlaceBid } from "@/hooks/use-place-bid"
 import { useAuctionCountdown } from "@/hooks/use-auction-countdown"
 import { auctionTime } from "@/lib/auctions"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** Sticky bid bar on small screens (lot pages), in place of MobileBuyBar. */
-export function AuctionMobileBar({ product, auction: a }: { product: Product; auction: AuctionState }) {
-  const placeBid = usePlaceBid(product)
+export function AuctionMobileBar({ product, auction: a, onBidPlaced }: { product: Product; auction: AuctionState; onBidPlaced: () => void }) {
+  const openBid = usePlaceBid()
+  const placeBid = () => openBid(lotBidTarget(product, a, onBidPlaced))
   const upcoming = a.status === "Scheduled"
   const c = useAuctionCountdown(a.status === "Ended" ? null : auctionTime(upcoming ? a.startAt : a.endAt))
   const hasBids = a.totalBids > 0 && a.currentBid !== null

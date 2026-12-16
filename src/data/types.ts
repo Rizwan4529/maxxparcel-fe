@@ -41,6 +41,8 @@ export type AuctionState = {
   result: "Sold" | "Not Sold" | null
   soldPrice: number | null
   acceptingBids: boolean
+  /** true: a bid counts in full at once; false: it's a maximum the server bids up to (proxy bidding) */
+  bidCountsInFull: boolean
 }
 
 export type Product = {

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { Heart, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ProductCard } from "@/components/shop/ProductCard"
+import { LotCard } from "@/components/auction/LotCard"
 import { getProductById } from "@/data"
 import { toProduct } from "@/data/adapters"
 import type { Product } from "@/data/types"
@@ -37,9 +38,11 @@ export function WishlistPanel() {
     const fromServer = rows
       .filter((r) => r.lot && ids.includes(String(r.lot.id)))
       .map((r) => {
+        const product = toProduct(r.lot!)
+        // A watched auction lot keeps its live auction state (current bid, time left)
+        if (product.auction) return product
         const known = getProductById(String(r.lot!.id))
         if (known) return known
-        const product = toProduct(r.lot!)
         // Gone from the shop: shown, but can't be added to the cart
         return r.lot!.available ? product : { ...product, stock: 0, type: "physical" as const }
       })
@@ -85,7 +88,23 @@ export function WishlistPanel() {
       <ul className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
         {items.map((p) => (
           <li key={p.id}>
-            <ProductCard product={p} />
+            {p.auction ? (
+              <LotCard
+                lot={{
+                  auctionLotId: p.auction.auctionLotId,
+                  productId: Number(p.id),
+                  slug: p.slug,
+                  title: p.title,
+                  brand: p.brand,
+                  image: p.images[0] ?? null,
+                  categoryName: null,
+                  type: p.type === "physical" ? "physical" : "service",
+                  auction: p.auction,
+                }}
+              />
+            ) : (
+              <ProductCard product={p} />
+            )}
           </li>
         ))}
       </ul>

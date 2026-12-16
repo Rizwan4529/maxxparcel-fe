@@ -1,19 +1,29 @@
 import { useLocation, useNavigate } from "react-router-dom"
-import { toast } from "sonner"
-import type { Product } from "@/data/types"
 import { useIsSignedIn } from "@/stores/auth"
+import type { AuctionState, Product } from "@/data/types"
+import type { PlaceBidAnswer } from "@/lib/bids"
+import { openBidDialog, type BidTarget } from "@/stores/bid-dialog"
 
-/** "Place bid": signed-out visitors sign in first and come back to this lot. */
-export function usePlaceBid(product: Product) {
+/** "Place bid": signed-out visitors sign in first and come back here; signed-in customers get the bid dialog. */
+export function usePlaceBid() {
   const signedIn = useIsSignedIn()
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  return () => {
+  const { pathname, search } = useLocation()
+  return (target: BidTarget) => {
     if (!signedIn) {
-      navigate(`/login?next=${encodeURIComponent(pathname)}`)
+      navigate(`/login?next=${encodeURIComponent(pathname + search)}`)
       return
     }
-    // The bid dialog (amount, card and address) arrives with bidding; until then point to the app
-    toast.info("Online bidding is almost here", { description: `You'll be able to bid on ${product.title} from this page very soon.` })
+    openBidDialog(target)
   }
 }
+
+/** The bid dialog's target for a lot page (product + live auction state). */
+export const lotBidTarget = (product: Product, auction: AuctionState, onPlaced?: (answer: PlaceBidAnswer) => void): BidTarget => ({
+  productId: product.id,
+  title: product.title,
+  image: product.images[0] ?? null,
+  physical: product.type === "physical",
+  auction,
+  onPlaced,
+})

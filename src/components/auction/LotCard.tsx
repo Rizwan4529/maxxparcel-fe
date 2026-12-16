@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { Gavel, ImageOff, Timer } from "lucide-react"
 import { useAuctionCountdown } from "@/hooks/use-auction-countdown"
+import { useLotStanding } from "@/hooks/use-bid-standing"
 import { auctionTime, type AuctionLotCard, type PastLot } from "@/lib/auctions"
 import { formatCount, formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -40,9 +41,23 @@ function TimeLeft({ status, startAt, endAt }: { status: "Live" | "Scheduled" | "
 export function LotCard({ lot }: { lot: AuctionLotCard }) {
   const a = lot.auction
   const hasBids = a.totalBids > 0 && a.currentBid !== null
+  const standing = useLotStanding(a.auctionLotId)
   return (
     <article className={cardClass}>
-      <LotImage src={lot.image} title={lot.title} />
+      <div className="relative">
+        <LotImage src={lot.image} title={lot.title} />
+        {standing && a.status !== "Ended" && (
+          <span
+            className={cn(
+              "absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold shadow-soft backdrop-blur",
+              standing.leading ? "bg-success text-white" : "bg-warning text-white",
+            )}
+          >
+            <span className="size-1.5 rounded-full bg-white" aria-hidden />
+            {standing.leading ? "You're winning" : "Outbid"}
+          </span>
+        )}
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <p className="text-xs font-medium text-muted-foreground">{lot.categoryName ?? lot.brand}</p>
         <h3 className="font-sans text-[0.95rem] leading-snug font-semibold tracking-normal">

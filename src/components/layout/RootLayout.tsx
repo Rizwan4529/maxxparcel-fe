@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react"
+import { Suspense, lazy, useEffect } from "react"
 import { Outlet, ScrollRestoration, useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
 import { SiteHeader } from "@/components/layout/SiteHeader"
@@ -9,11 +9,16 @@ import { CartDrawer } from "@/components/cart/CartDrawer"
 import { AnnouncementBar } from "@/components/layout/AnnouncementBar"
 import { loadBusiness } from "@/lib/content"
 import { useNotificationPolling } from "@/stores/notifications"
+import { useBidDialog } from "@/stores/bid-dialog"
+
+// Loaded the first time someone opens it (it brings Stripe Elements)
+const BidDialog = lazy(() => import("@/components/bid/BidDialog"))
 
 /** Storefront layout: sticky header, animated page outlet, footer. */
 export function RootLayout() {
   const location = useLocation()
   useNotificationPolling()
+  const bidding = useBidDialog((s) => s.target !== null)
 
   useEffect(() => {
     void loadBusiness()
@@ -44,6 +49,11 @@ export function RootLayout() {
       <SiteFooter />
       <MobileBottomNav />
       <CartDrawer />
+      {bidding && (
+        <Suspense fallback={null}>
+          <BidDialog />
+        </Suspense>
+      )}
       <ScrollRestoration />
     </div>
   )

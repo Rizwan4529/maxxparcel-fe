@@ -21,13 +21,13 @@ npm run lint
 | `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, live (or upcoming) auction, best sellers, services, "From the blog" (when there are posts), newsletter |
 | `/shop`, `/shop?q=...` | All products and search results, with filters and sorting kept in the URL |
 | `/category/:slug` | One category, same filters |
-| `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products. Auction lots show the bidding box (current bid, next minimum bid, countdown, Place bid, Watch) and the live bid history instead. Items with front, back and side photos get a turning 360° view in the gallery |
+| `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products. Auction lots show the bidding box (current bid, next minimum bid, countdown, where you stand, Place bid, Watch) and the live bid history instead. Place bid opens the bid dialog: card (saved, or a new one through Stripe), address (physical lots), amount Items with front, back and side photos get a turning 360° view in the gallery |
 | `/auctions` | Auctions: Live now / Upcoming / Past results (`?tab=upcoming`, `?tab=past`, `?page=`) |
 | `/auction/:id` | One auction (emails link here): header with countdown, then the lot grid with filters and sorting kept in the URL (`q`, `cat`, `type`, `min`, `max`, `no_bids=1`, `sort`, `page`), or the results of an ended auction |
 | `/cart` | Full cart page (the cart drawer opens from the header and after adding to cart) |
 | `/checkout` | One-page checkout (sign-in required): saved or new address, delivery, Stripe card fields, Apple Pay / Google Pay |
 | `/order-success?order=<id>` | Order confirmation (waits for Stripe's confirmation when needed) |
-| `/account` | Overview, orders (`?tab=orders`), wishlist (`?tab=wishlist`, works signed out), addresses, notifications (`?tab=notifications`), profile |
+| `/account` | Overview, orders (`?tab=orders`), bids (`?tab=bids`: open lots and finished auctions), wishlist (`?tab=wishlist`, works signed out), addresses, notifications (`?tab=notifications`), profile |
 | `/account/orders/:id` | One order: status, tracking, pay or cancel while unpaid, cancellation / return requests, buy again |
 | `/blog`, `/blog/:id-title` | Blog: topic chips, search and pages kept in the URL, newest post featured; posts with cover, share links and "Keep reading" (`/news` redirects here) |
 | `/faq`, `/contact` | Help centre (questions grouped by topic, with search) and the contact form (topics and store contact details from the API) |

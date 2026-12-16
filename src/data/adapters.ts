@@ -75,6 +75,7 @@ export type ApiAuctionState = {
   result: AuctionState["result"]
   sold_price: number | null
   accepting_bids: boolean
+  bid_counts_in_full?: boolean
 }
 
 export function toAuctionState(a: ApiAuctionState): AuctionState {
@@ -93,6 +94,7 @@ export function toAuctionState(a: ApiAuctionState): AuctionState {
     result: a.result,
     soldPrice: a.sold_price,
     acceptingBids: a.accepting_bids,
+    bidCountsInFull: a.bid_counts_in_full ?? true,
   }
 }
 

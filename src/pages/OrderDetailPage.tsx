@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react"
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom"
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js"
-import { AlertCircle, CalendarCheck, CreditCard, ExternalLink, Loader2, MapPin, Package, RotateCcw, Truck, XCircle } from "lucide-react"
+import { AlertCircle, CalendarCheck, CreditCard, ExternalLink, Gavel, Loader2, MapPin, Package, RotateCcw, Truck, XCircle } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
@@ -106,11 +106,17 @@ function OrderView({ order, reload }: { order: Order; reload: () => void }) {
         <div>
           <h1 className="font-price text-3xl sm:text-4xl">Order {order.number}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Placed {dateFmt.format(new Date(order.createdAt))}
-            {order.isAuction ? ", won at auction" : ""}
+            {order.isAuction ? "Won" : "Placed"} {dateFmt.format(new Date(order.createdAt))}
           </p>
         </div>
-        <OrderStatusBadge status={order.status} />
+        <div className="flex flex-wrap items-center gap-2">
+          {order.isAuction && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-secondary-foreground">
+              <Gavel className="size-3.5" aria-hidden /> Won at auction
+            </span>
+          )}
+          <OrderStatusBadge status={order.status} />
+        </div>
       </header>
 
       {order.awaitingPayment && <CompletePayment order={order} onCancelled={reload} />}

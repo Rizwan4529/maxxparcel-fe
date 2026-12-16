@@ -157,7 +157,18 @@ export function AddressBook() {
   )
 }
 
-function AddressForm({ address, first, onSaved }: { address: ApiAddress | null; first: boolean; onSaved: () => void }) {
+/** Add or edit one address (also used by the bid dialog). onSaved gets the saved address. */
+export function AddressForm({
+  address,
+  first,
+  onSaved,
+  submitLabel = "Save address",
+}: {
+  address: ApiAddress | null
+  first: boolean
+  onSaved: (saved: ApiAddress | null) => void
+  submitLabel?: string
+}) {
   const user = useUser()
   const current = toAddress(address)
   const {
@@ -188,10 +199,11 @@ function AddressForm({ address, first, onSaved }: { address: ApiAddress | null; 
   const onSubmit = handleSubmit(async (values) => {
     const extra = { label: values.label || "Home", is_default: values.isDefault }
     try {
-      if (address) await updateAddress(address.id, toAddressInput(values), extra)
-      else await createAddress(toAddressInput(values), extra)
+      const { data } = address
+        ? await updateAddress(address.id, toAddressInput(values), extra)
+        : await createAddress(toAddressInput(values), extra)
       toast.success(address ? "Address updated" : "Address saved")
-      onSaved()
+      onSaved(data ?? null)
     } catch (e) {
       toast.error(errorMessage(e))
     }
@@ -236,7 +248,7 @@ function AddressForm({ address, first, onSaved }: { address: ApiAddress | null; 
         </label>
       </div>
       <Button type="submit" size="xl" className="sm:col-span-2" disabled={isSubmitting}>
-        {isSubmitting && <Loader2 className="animate-spin" data-icon="inline-start" />} Save address
+        {isSubmitting && <Loader2 className="animate-spin" data-icon="inline-start" />} {submitLabel}
       </Button>
     </form>
   )

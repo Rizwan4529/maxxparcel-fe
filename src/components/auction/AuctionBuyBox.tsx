@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom"
-import { CalendarCheck, Eye, EyeOff, Gavel, Info, Truck } from "lucide-react"
+import { CalendarCheck, Eye, EyeOff, Gavel, Info, PartyPopper, Trophy, TriangleAlert, Truck } from "lucide-react"
 import type { AuctionState, Product } from "@/data/types"
 import { getCategoryBySlug } from "@/data"
 import { Button } from "@/components/ui/button"
@@ -7,7 +7,7 @@ import { AuctionStatusChip } from "@/components/auction/AuctionBits"
 import { useAuctionCountdown } from "@/hooks/use-auction-countdown"
 import { useToggleWishlist } from "@/hooks/use-toggle-wishlist"
 import { useIsWishlisted } from "@/stores/wishlist"
-import { usePlaceBid } from "@/hooks/use-place-bid"
+import { lotBidTarget, usePlaceBid } from "@/hooks/use-place-bid"
 import { auctionTime, formatAuctionTime } from "@/lib/auctions"
 import { formatCount, formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -16,13 +16,18 @@ import { cn } from "@/lib/utils"
 export function AuctionBuyBox({
   product,
   auction: a,
+  youLead,
   onZero,
   onShowHistory,
+  onBidPlaced,
 }: {
   product: Product
   auction: AuctionState
+  /** From the bid history: true leading / won, false outbid / lost, null when the customer hasn't bid here */
+  youLead: boolean | null
   onZero: () => void
   onShowHistory: () => void
+  onBidPlaced: () => void
 }) {
   const category = getCategoryBySlug(product.category)
   const ended = a.status === "Ended"
@@ -30,7 +35,8 @@ export function AuctionBuyBox({
   const hasBids = a.totalBids > 0 && a.currentBid !== null
   const target = auctionTime(upcoming ? a.startAt : a.endAt)
   const c = useAuctionCountdown(ended ? null : target, onZero)
-  const placeBid = usePlaceBid(product)
+  const openBid = usePlaceBid()
+  const placeBid = () => openBid(lotBidTarget(product, a, onBidPlaced))
   const toggleWishlist = useToggleWishlist()
   const watching = useIsWishlisted(product.id)
 
@@ -64,9 +70,10 @@ export function AuctionBuyBox({
 
       <section aria-label="Bidding" className="overflow-hidden rounded-3xl border bg-card shadow-soft">
         {ended ? (
-          <EndedResult auction={a} />
+          <EndedResult auction={a} youLead={youLead} />
         ) : (
           <>
+            {youLead !== null && <StandingBanner leading={youLead} nextBid={a.nextMinimumBid} onRebid={placeBid} canBid={a.acceptingBids} />}
             <div className="grid gap-5 p-5 sm:grid-cols-[1fr_auto] sm:items-end sm:p-6">
               <div>
                 <p className="text-sm font-medium text-muted-foreground">{hasBids ? "Current bid" : "Starting bid"}</p>
@@ -118,7 +125,9 @@ export function AuctionBuyBox({
               </Button>
               <p className="flex gap-2 text-xs leading-relaxed text-muted-foreground">
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                Enter the most you'd pay. We bid for you in steps, only as much as it takes to keep you in the lead.
+                {a.bidCountsInFull
+                  ? "Every bid counts in full straight away. Your card is only charged if you win."
+                  : "Enter the most you'd pay. We bid for you in steps, only as much as it takes to keep you in the lead."}
               </p>
             </div>
           </>
@@ -150,10 +159,53 @@ export function AuctionBuyBox({
   )
 }
 
-function EndedResult({ auction: a }: { auction: AuctionState }) {
+/** Where the signed-in customer stands on an open lot, with a one-tap re-bid when outbid. */
+function StandingBanner({ leading, nextBid, canBid, onRebid }: { leading: boolean; nextBid: number; canBid: boolean; onRebid: () => void }) {
+  return (
+    <div
+      role="status"
+      className={cn(
+        "flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-5 py-3.5 text-sm sm:px-6",
+        leading ? "bg-success/10 text-success-ink" : "bg-warning/12",
+      )}
+    >
+      {leading ? <Trophy className="size-4 shrink-0" aria-hidden /> : <TriangleAlert className="size-4 shrink-0 text-warning-ink" aria-hidden />}
+      <p className="min-w-0 flex-1 font-semibold">
+        {leading ? "You're the highest bidder" : "You've been outbid"}
+        {!leading && <span className="block text-xs font-normal text-muted-foreground">Bid again to get back in front.</span>}
+      </p>
+      {!leading && canBid && (
+        <Button size="lg" variant="gradient" onClick={onRebid}>
+          Bid {formatPrice(nextBid)}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function EndedResult({ auction: a, youLead }: { auction: AuctionState; youLead: boolean | null }) {
   const sold = a.result === "Sold"
+  const won = sold && youLead === true
   return (
     <div className="p-5 sm:p-6">
+      {won && (
+        <div role="status" className="mb-5 flex items-start gap-3 rounded-2xl bg-success/10 p-4 text-sm text-success-ink">
+          <PartyPopper className="mt-0.5 size-5 shrink-0" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <span className="block font-semibold">You won this lot</span>
+            <span className="text-foreground/80">We've charged the card you bid with and your order is on its way. </span>
+            <Link to="/account?tab=bids" className="font-semibold text-primary hover:underline">
+              See your win
+            </Link>
+          </p>
+        </div>
+      )}
+      {youLead === false && (
+        <p role="status" className="mb-5 rounded-2xl bg-muted/60 px-4 py-3 text-sm">
+          <span className="font-semibold">Bidding has ended and this one wasn't yours.</span>{" "}
+          <span className="text-muted-foreground">Thanks for bidding, there's more in the next auction.</span>
+        </p>
+      )}
       <p className="text-sm font-medium text-muted-foreground">{sold ? "Sold for" : "This lot didn't sell"}</p>
       <p className={cn("mt-1 font-price text-4xl leading-none", sold ? "text-success-ink" : "text-muted-foreground")}>
         {formatPrice(sold && a.soldPrice !== null ? a.soldPrice : (a.currentBid ?? a.startingBid))}
