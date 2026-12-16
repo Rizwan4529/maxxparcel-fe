@@ -3,7 +3,7 @@ import { Construction } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 /** Page title row: heading, one-line description and the page's main actions on the right. */
-export function AdminPageHeader({ title, description, actions, className }: { title: string; description?: string; actions?: ReactNode; className?: string }) {
+export function AdminPageHeader({ title, description, actions, className }: { title: string; description?: ReactNode; actions?: ReactNode; className?: string }) {
   return (
     <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-4", className)}>
       <div className="min-w-0">

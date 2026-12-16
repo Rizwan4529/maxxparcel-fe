@@ -12,7 +12,7 @@ import { useAddToCart } from "@/hooks/use-add-to-cart"
 import { useBuyNow } from "@/hooks/use-buy-now"
 import { useToggleWishlist } from "@/hooks/use-toggle-wishlist"
 import { pad2, useCountdown } from "@/hooks/use-countdown"
-import { maxQuantityFor, useCartQuantity } from "@/stores/cart"
+import { MAX_QTY_PER_ITEM, maxQuantityFor, useCartQuantity } from "@/stores/cart"
 import { useIsWishlisted } from "@/stores/wishlist"
 import { dispatchCutoff, estimatedDelivery, serviceKickoff } from "@/lib/delivery"
 import { formatPrice } from "@/lib/format"
@@ -31,6 +31,9 @@ export function BuyBox({ product /* , onShowReviews */ }: BuyBoxProps) {
   const maxAddable = Math.max(0, maxQuantityFor(product) - inCart)
   const [qty, setQty] = useState(1)
   const quantity = Math.min(qty, Math.max(1, maxAddable))
+  // Only when the shop caps the order below what's in stock (a stock cap is already explained by the stock line)
+  const limit = product.maxPerOrder
+  const limitNote = limit !== undefined && limit < (product.stock ?? Infinity) && limit < MAX_QTY_PER_ITEM ? `Limit ${limit} per order` : null
   const addToCart = useAddToCart()
   const buyNow = useBuyNow()
   const toggleWishlist = useToggleWishlist()
@@ -125,11 +128,13 @@ export function BuyBox({ product /* , onShowReviews */ }: BuyBoxProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           {inCart > 0 ? (
             <p className="text-muted-foreground">
-              {inCart} already in your cart.{" "}
+              {inCart} already in your cart.{limitNote && ` ${limitNote}.`}{" "}
               <Link to="/cart" className="font-semibold text-primary hover:underline">
                 View cart
               </Link>
             </p>
+          ) : limitNote && inStock ? (
+            <p className="text-muted-foreground">{limitNote}</p>
           ) : (
             <span />
           )}

@@ -36,6 +36,8 @@ npm run lint
 | `/login`, `/signup`, `/forgot-password`, `/verify-link/:token` | Customer accounts and the links in account emails |
 | `/admin/login`, `/admin/forgot-password` | Staff sign-in (customers are refused) and password reset |
 | `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile, tags; other sections are being built |
+| `/admin/products`, `/admin/products/new`, `/admin/products/:id` | Product list (filters, inline price and stock, bulk changes, export) and the product editor |
+| `/admin/categories` | Category tree: drag to reorder, sub-categories, icons, images, SEO; deleting one moves its products |
 
 ## Trying it out
 
@@ -68,11 +70,11 @@ src/
     product/         product page sections
     cart/            cart drawer, line items, promo field, express checkout
     checkout/        form fields and the Stripe-style payment element
-    admin/           admin building blocks (DataTable, DetailSheet, ConfirmDialog, RichTextEditor, ImageDropzone, PermissionGate) and shell/ (sidebar, search, bell)
+    admin/           admin building blocks (DataTable, DetailSheet, ConfirmDialog, RichTextEditor, ImageDropzone, PermissionGate), shell/ (sidebar, search, bell) and catalogue/ (product editor, category sheet, bulk dialog, inline number, status pill)
     theme/           light/dark theme provider and toggle
   data/              mock catalogue and reviews
   stores/            Zustand stores: cart, wishlist, orders, admin sign-in, UI
-  lib/               pricing, filters, checkout schema, delivery dates, store settings; lib/admin/ for the admin API, nav, permissions, react-query and table helpers
+  lib/               pricing, filters, checkout schema, delivery dates, store settings, category icons; lib/admin/ for the admin API, nav, permissions, react-query and table helpers, catalogue.ts (products and categories API) and product-form.ts (editor schema)
   pages/             one file per route (each is lazy-loaded)
 ```
 

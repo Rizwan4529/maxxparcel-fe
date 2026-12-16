@@ -15,6 +15,7 @@ export function ConfirmDialog({
   confirmLabel = "Delete",
   destructive = true,
   onConfirm,
+  children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   destructive?: boolean
   /** Resolve to close the dialog; reject (or throw) to keep it open */
   onConfirm: () => Promise<unknown>
+  /** Extra controls under the description (e.g. where to move things first) */
+  children?: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
 
@@ -53,6 +56,7 @@ export function ConfirmDialog({
             <DialogDescription>{description}</DialogDescription>
           </div>
         </DialogHeader>
+        {children && <div className={destructive ? "sm:pl-14" : undefined}>{children}</div>}
         <DialogFooter className="mt-2 gap-2 sm:gap-2">
           <Button variant="outline" size="lg" onClick={() => onOpenChange(false)} disabled={busy}>
             Keep it

@@ -44,6 +44,7 @@ export type ApiProduct = {
   status: string
   in_stock: boolean
   max_quantity: number | null
+  stock_left?: number | null
   requires_shipping: boolean
   category: ApiCategoryRef | null
   tag: { name?: string } | null
@@ -134,7 +135,7 @@ export function toProduct(p: ApiProduct): Product {
   const original = Number(p.starting_price)
   const images = [p.main_image, ...(p.gallery ?? [])].filter((url, i, all): url is string => !!url && all.indexOf(url) === i)
   // Physical products that don't track stock can still be bought (up to the cart's per-item limit)
-  const stock = type === "physical" ? (p.in_stock ? (p.max_quantity ?? 99) : 0) : undefined
+  const stock = type === "physical" ? (p.in_stock ? (p.stock_left ?? 99) : 0) : undefined
   return {
     id: String(p.id),
     slug: p.slug || String(p.id),
@@ -150,6 +151,7 @@ export function toProduct(p: ApiProduct): Product {
     rating: 0,
     reviewCount: 0,
     stock,
+    maxPerOrder: p.max_quantity ?? undefined,
     deliveryTime: type === "service" ? p.delivery_time || undefined : undefined,
     badges: (p.badges ?? []).filter((b): b is ProductBadge => KNOWN_BADGES.has(b as ProductBadge)),
     specs: p.specs ?? [],

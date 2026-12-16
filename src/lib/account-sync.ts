@@ -52,6 +52,7 @@ function applyServerCart(cart: ApiCart) {
       compareAtPrice: compareAt > price ? compareAt : undefined,
       type,
       stock: type === "physical" ? (p.max_quantity ?? p.stock) : undefined,
+      maxPerOrder: p.max_quantity ?? undefined,
       deliveryTime: type === "service" ? p.delivery_time || undefined : undefined,
       quantity,
     }

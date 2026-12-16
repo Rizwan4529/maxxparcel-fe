@@ -22,6 +22,8 @@ export type CartItem = {
   type: ProductType
   /** Stock at the time it was added (physical only) */
   stock?: number
+  /** Most units one order can take, when the product sets a limit */
+  maxPerOrder?: number
   deliveryTime?: string
   quantity: number
 }
@@ -50,8 +52,8 @@ type CartState = {
   clear: () => void
 }
 
-export const maxQuantityFor = (item: Pick<CartItem, "type" | "stock">) =>
-  item.type === "physical" ? Math.min(item.stock ?? 0, MAX_QTY_PER_ITEM) : MAX_QTY_PER_ITEM
+export const maxQuantityFor = (item: Pick<CartItem, "type" | "stock" | "maxPerOrder">) =>
+  Math.min(item.type === "physical" ? (item.stock ?? 0) : MAX_QTY_PER_ITEM, item.maxPerOrder ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM)
 
 const toCartItem = (p: Product, quantity: number): CartItem => ({
   id: p.id,
@@ -62,6 +64,7 @@ const toCartItem = (p: Product, quantity: number): CartItem => ({
   compareAtPrice: p.compareAtPrice,
   type: p.type,
   stock: p.stock,
+  maxPerOrder: p.maxPerOrder,
   deliveryTime: p.deliveryTime,
   quantity,
 })

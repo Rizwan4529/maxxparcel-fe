@@ -76,6 +76,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },
       { path: "profile", lazy: page(() => import("@/pages/admin/AdminProfilePage")) },
+      // The editor opens over the list at /admin/products/:productId (or /new), so the list stays mounted
+      { path: "products", lazy: page(() => import("@/pages/admin/ProductsPage")), children: [{ path: ":productId", element: <></> }] },
+      { path: "categories", lazy: page(() => import("@/pages/admin/CategoriesPage")) },
       { path: "tags", lazy: page(() => import("@/pages/admin/TagsPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },

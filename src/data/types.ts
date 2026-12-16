@@ -65,6 +65,8 @@ export type Product = {
   reviewCount: number
   /** Units in stock (physical products only) */
   stock?: number
+  /** Most units one order can take (stock and the per-order maximum); unset = no limit */
+  maxPerOrder?: number
   /** Turnaround time (services only), e.g. "7 days" */
   deliveryTime?: string
   badges: ProductBadge[]

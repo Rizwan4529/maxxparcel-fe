@@ -1,0 +1,154 @@
+import { adminRequest } from "@/lib/admin/api"
+
+/** Admin catalogue API: products (marketplace/v1/product/), categories and the pickers they use. */
+
+export type ProductType = "Physical" | "Service" | "Digital"
+export const PRODUCT_TYPES: ProductType[] = ["Physical", "Service", "Digital"]
+
+/** The list's status label, worked out by the API from the product's fields */
+export type ProductState = "For sale" | "Out of stock" | "In auction" | "Sold" | "On hold" | "Returned" | "Hidden"
+export const PRODUCT_STATES: ProductState[] = ["For sale", "Out of stock", "In auction", "Sold", "On hold", "Returned", "Hidden"]
+
+export type CategoryRef = { id: number; name: string; slug: string; parent: { id: number; name: string; slug: string } | null }
+export type TagRef = { id: number; name: string; color_code: string }
+
+export type ProductRow = {
+  id: number
+  title: string
+  slug: string
+  sku: string
+  brand: string
+  product_type: ProductType
+  status: string
+  availability: string
+  is_published: boolean
+  starting_price: string
+  price: string
+  on_sale: boolean
+  cost: string
+  discount: number | null
+  discount_end_date: string | null
+  stock: number
+  track_stock: boolean
+  stock_tracked: boolean
+  delivery_time: string
+  is_home: boolean
+  show_in_hero: boolean
+  thumbnail: string | null
+  category: CategoryRef | null
+  tag: TagRef | null
+  state: ProductState
+  created_at: string
+  updated_at: string
+}
+
+export type Photo = { id: number; image: string; type: "Normal" | "Front" | "Back" | "Side"; alt: string }
+
+export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked"> & {
+  short_description: string
+  description: string | null
+  specs: { label: string; value: string }[]
+  badges: string[]
+  included: string[]
+  max_per_order: number | null
+  ship_weight_oz: string | null
+  ship_length: string | null
+  ship_width: string | null
+  ship_height: string | null
+  ship_notes: string
+  kickoff_notes: string
+  year: number | null
+  weight: number | null
+  metal: string
+  historical_significance: string | null
+  collector_notes: string | null
+  hero_order: number
+  auction_queue: boolean
+  photos: Photo[]
+  main_image: string | null
+  auction: { id: number; auction_id: number; auction_name: string } | null
+}
+
+export type Category = {
+  id: number
+  name: string
+  slug: string
+  parent: CategoryRef["parent"]
+  description: string
+  icon: string
+  image: string | null
+  product_type: ProductType
+  sort_order: number
+  is_featured: boolean
+  status: "Active" | "Inactive"
+  seo_title: string
+  seo_description: string
+  products_count: number
+  children_count: number
+}
+
+export const PRODUCTS_KEY = ["admin", "products"]
+export const CATEGORIES_KEY = ["admin", "categories"]
+
+export const listProducts = (query: Record<string, string | number>, signal?: AbortSignal) =>
+  adminRequest<ProductRow[]>("marketplace/v1/product/", { query: { ...query, api_type: "list" }, signal })
+
+export const getProduct = async (id: number, signal?: AbortSignal) =>
+  (await adminRequest<Product>("marketplace/v1/product/", { query: { id }, signal })).data
+
+export const saveProduct = (id: number | null, body: Record<string, unknown>) =>
+  adminRequest<Product>("marketplace/v1/product/", id ? { method: "PATCH", query: { id }, body } : { method: "POST", body })
+
+export const deleteProducts = (ids: number[]) =>
+  adminRequest("marketplace/v1/product/", { method: "DELETE", query: { id: ids.length === 1 ? ids[0] : JSON.stringify(ids) } })
+
+export type BulkChange = {
+  is_published?: boolean
+  category?: number | null
+  tag?: number | null
+  price_mode?: "percent" | "amount" | "set"
+  price_value?: string
+}
+
+export const bulkUpdateProducts = (ids: number[], change: BulkChange) =>
+  adminRequest("marketplace/v1/product/bulk/", { method: "PATCH", body: { ids, ...change } })
+
+/** Uploads one photo before the product is saved; the form sends the ids back in `photos`. */
+export async function uploadProductPhoto(file: File): Promise<Photo> {
+  const body = new FormData()
+  body.append("image", file)
+  return (await adminRequest<Photo>("marketplace/v1/product/image/", { method: "POST", body })).data
+}
+
+export const listCategories = async (signal?: AbortSignal) =>
+  (await adminRequest<Category[]>("marketplace/v1/category/", { query: { limit: 500, offset: 0, order: "asc", order_by: "sort_order" }, signal })).data
+
+export const saveCategory = (id: number | null, body: FormData) =>
+  adminRequest<Category>("marketplace/v1/category/", id ? { method: "PATCH", query: { id }, body } : { method: "POST", body })
+
+export const reorderCategories = (ids: number[]) => adminRequest("marketplace/v1/category/reorder/", { method: "PATCH", body: { ids } })
+
+export const deleteCategory = (id: number, moveTo?: number) =>
+  adminRequest("marketplace/v1/category/", { method: "DELETE", query: { id, ...(moveTo ? { move_to: moveTo } : {}) } })
+
+export const listTagOptions = async (signal?: AbortSignal) =>
+  (await adminRequest<TagRef[]>("misc/v1/tag/", { query: { limit: 200, offset: 0, order: "asc", order_by: "name" }, signal })).data
+
+export type AuctionOption = { id: number; title: string; start_date: string | null; end_date: string | null }
+
+/** Live and scheduled auctions a new product can go into */
+export const listAuctionOptions = async (signal?: AbortSignal) =>
+  (await adminRequest<AuctionOption[]>("marketplace/v1/auction/", { query: { api_type: "dropdown", limit: 50, offset: 0 }, signal })).data
+
+/** Categories as a tree (top level in menu order, each with its sub-categories) */
+export function categoryTree(categories: Category[]) {
+  const top = categories.filter((c) => !c.parent).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+  return top.map((c) => ({
+    ...c,
+    children: categories.filter((x) => x.parent?.id === c.id).sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name)),
+  }))
+}
+
+/** A coin category (or a sub-category of one) gets the coin fields: year, metal, history and the spin photos */
+export const isCoinCategory = (c: Pick<Category, "name" | "slug" | "parent"> | null | undefined) =>
+  !!c && [c.name, c.slug, c.parent?.name, c.parent?.slug].some((v) => v && /coin/i.test(v))
