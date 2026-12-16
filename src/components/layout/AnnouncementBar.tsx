@@ -1,15 +1,8 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, X } from "lucide-react"
-import { useBusiness, type AnnouncementTone } from "@/lib/content"
+import { ANNOUNCEMENT_TONE_CLASS as TONES, useBusiness } from "@/lib/content"
 import { cn } from "@/lib/utils"
-
-const TONES: Record<AnnouncementTone, string> = {
-  brand: "bg-brand-gradient text-white",
-  night: "bg-night text-white",
-  accent: "bg-brand-accent text-white",
-  lavender: "bg-lavender text-brand-deep dark:bg-brand-deep/35 dark:text-white",
-}
 
 const DISMISSED_KEY = "maxxparcel-announcement-dismissed"
 

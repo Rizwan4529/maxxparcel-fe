@@ -48,6 +48,10 @@ npm run lint
 | `/admin/customers`, `/admin/customers/:id` | Customers (orders, spend, newsletter, account state) and one customer: orders, bids, addresses, activity; deactivate, unlock, resend emails |
 | `/admin/staff` | Staff: invite by email with a role, edit, resend invite, deactivate, remove |
 | `/admin/roles`, `/admin/roles/new`, `/admin/roles/:id` | Roles and the permission matrix grouped like the sidebar; duplicate, delete; Super is locked |
+| `/admin/blog`, `/admin/blog/new`, `/admin/blog/:id` | Blog posts (drafts, scheduled, published), categories, and the post editor with cover, SEO and scheduling |
+| `/admin/faqs` | FAQs grouped by category, drag to reorder, show or hide |
+| `/admin/inbox` | Contact form messages: reply by email, close, reopen; contact subjects |
+| `/admin/pages` | Announcement bar with live preview, and the shipping, returns, terms and privacy pages |
 
 ## Trying it out
 

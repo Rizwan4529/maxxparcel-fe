@@ -97,6 +97,12 @@ export const router = createBrowserRouter([
       { path: "roles", lazy: page(() => import("@/pages/admin/RolesPage")) },
       { path: "roles/new", lazy: page(() => import("@/pages/admin/RoleEditorPage")) },
       { path: "roles/:roleId", lazy: page(() => import("@/pages/admin/RoleEditorPage")) },
+      { path: "blog", lazy: page(() => import("@/pages/admin/BlogPage")) },
+      { path: "blog/new", lazy: page(() => import("@/pages/admin/BlogEditorPage")) },
+      { path: "blog/:postId", lazy: page(() => import("@/pages/admin/BlogEditorPage")) },
+      { path: "faqs", lazy: page(() => import("@/pages/admin/FaqsPage")) },
+      { path: "inbox", lazy: page(() => import("@/pages/admin/InboxPage")) },
+      { path: "pages", lazy: page(() => import("@/pages/admin/PagesPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],

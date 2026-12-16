@@ -8,6 +8,14 @@ import { parseApiDate } from "@/lib/format"
 export const ANNOUNCEMENT_TONES = ["brand", "night", "accent", "lavender"] as const
 export type AnnouncementTone = (typeof ANNOUNCEMENT_TONES)[number]
 
+/** Colours of the announcement strip, shared by the storefront bar and the admin preview. */
+export const ANNOUNCEMENT_TONE_CLASS: Record<AnnouncementTone, string> = {
+  brand: "bg-brand-gradient text-white",
+  night: "bg-night text-white",
+  accent: "bg-brand-accent text-white",
+  lavender: "bg-lavender text-brand-deep dark:bg-brand-deep/35 dark:text-white",
+}
+
 export type Business = {
   name: string
   support_email: string
