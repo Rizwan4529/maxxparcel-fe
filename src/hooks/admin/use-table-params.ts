@@ -19,7 +19,8 @@ export type TableParams = {
   query: Record<string, string | number>
 }
 
-const RESERVED = new Set(["page", "size", "sort", "q"])
+// "open" is a side panel over the list (not a filter)
+const RESERVED = new Set(["page", "size", "sort", "q", "open"])
 
 /**
  * A list page's state in the URL (?page=2&size=25&sort=-created_at&q=gold&status=Active), so a filtered view can be

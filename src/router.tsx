@@ -86,6 +86,11 @@ export const router = createBrowserRouter([
       { path: "auctions/:auctionId/results", lazy: page(() => import("@/pages/admin/AuctionResultsPage")) },
       { path: "live", lazy: page(() => import("@/pages/admin/LiveSessionsPage")) },
       { path: "bids", lazy: page(() => import("@/pages/admin/BidsPage")) },
+      { path: "orders", lazy: page(() => import("@/pages/admin/OrdersPage")) },
+      { path: "orders/:orderId", lazy: page(() => import("@/pages/admin/OrderDetailPage")) },
+      { path: "shipping-labels", lazy: page(() => import("@/pages/admin/ShippingLabelsPage")) },
+      { path: "requests", lazy: page(() => import("@/pages/admin/RequestsPage")) },
+      { path: "promo-codes", lazy: page(() => import("@/pages/admin/PromoCodesPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],

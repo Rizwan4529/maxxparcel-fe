@@ -41,6 +41,10 @@ npm run lint
 | `/admin/auctions`, `/admin/auctions/new`, `/admin/auctions/:id` | Auctions by stage (start / end now, duplicate, delete) and the auction editor (schedule in store time, bid steps, lots with starting bid and reserve) |
 | `/admin/auctions/:id/results` | Results and settlement: winners, charges and fall-throughs, orders, failures, unsold lots back to sale |
 | `/admin/live`, `/admin/bids` | Live sessions (refreshes every 10 s) and the bidding history |
+| `/admin/orders`, `/admin/orders/:id` | Orders (filters, bulk status, export) and one order: status, refunds, staff notes, timeline, shipping label |
+| `/admin/shipping-labels` | Batch labels for paid physical orders and one merged 4x6 PDF |
+| `/admin/requests` | Returns & cancellations by stage (`?tab=`, `?open=<id>` opens one) and returned products |
+| `/admin/promo-codes` | Promo codes: percent, minimum order, dates, use limit |
 
 ## Trying it out
 
@@ -73,11 +77,11 @@ src/
     product/         product page sections
     cart/            cart drawer, line items, promo field, express checkout
     checkout/        form fields and the Stripe-style payment element
-    admin/           admin building blocks (DataTable, DetailSheet, ConfirmDialog, RichTextEditor, ImageDropzone, PermissionGate), shell/ (sidebar, search, bell) catalogue/ (product editor, category sheet, bulk dialog, inline number, status pill) and auctions/ (lots editor, lot picker, bid rule picker, start/end dialogs, stage and bid pills, store time)
+    admin/           admin building blocks (DataTable, DetailSheet, ConfirmDialog, RichTextEditor, ImageDropzone, PermissionGate), shell/ (sidebar, search, bell) catalogue/ (product editor, category sheet, bulk dialog, inline number, status pill) auctions/ (lots editor, lot picker, bid rule picker, start/end dialogs, stage and bid pills, store time) and orders/ (status pills, shipping label panel)
     theme/           light/dark theme provider and toggle
   data/              mock catalogue and reviews
   stores/            Zustand stores: cart, wishlist, orders, admin sign-in, UI
-  lib/               pricing, filters, checkout schema, delivery dates, store settings, category icons; lib/admin/ for the admin API, nav, permissions, react-query and table helpers, catalogue.ts (products and categories API), product-form.ts (editor schema), auctions.ts and auction-lots.ts (auctions API), store-time.ts (US Eastern store time vs the visitor's)
+  lib/               pricing, filters, checkout schema, delivery dates, store settings, category icons; lib/admin/ for the admin API, nav, permissions, react-query and table helpers, catalogue.ts (products and categories API), product-form.ts (editor schema), auctions.ts and auction-lots.ts (auctions API), orders.ts (orders, labels, requests, promo codes API), store-time.ts (US Eastern store time vs the visitor's)
   pages/             one file per route (each is lazy-loaded)
 ```
 
