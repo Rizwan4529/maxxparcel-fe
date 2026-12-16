@@ -23,6 +23,26 @@ export type ProductBadge = "Best Seller" | "Hot Deal" | "New" | "Limited Stock" 
 
 export type Spec = { label: string; value: string }
 
+/** A product's auction, as the API reports it (all amounts and rules come from the server). */
+export type AuctionState = {
+  auctionLotId: number
+  auctionId: number
+  auctionTitle: string
+  status: "Live" | "Scheduled" | "Ended"
+  /** API times ("YYYY-MM-DD HH:MM:SS", UTC) */
+  startAt: string | null
+  endAt: string | null
+  currentBid: number | null
+  startingBid: number
+  bidIncrement: number
+  nextMinimumBid: number
+  totalBids: number
+  /** Ended auctions only */
+  result: "Sold" | "Not Sold" | null
+  soldPrice: number | null
+  acceptingBids: boolean
+}
+
 export type Product = {
   id: string
   slug: string
@@ -58,4 +78,8 @@ export type Product = {
   /** Picked by the admin for the home page hero; lower shows first */
   heroOrder?: number
   tags: string[]
+  /** Set when the product is (or was) an auction lot */
+  auction?: AuctionState
+  /** Face photos for the spinning coin viewer (only when the product has front, back and side photos) */
+  spin?: { front: string; back: string; side: string; settings: Record<string, unknown> | null }
 }

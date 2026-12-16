@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom"
-import { Bell, ChevronRight, Heart, LayoutGrid, LifeBuoy, Mail, MessageSquareText, Newspaper, RotateCcw, Truck, User } from "lucide-react"
+import { Bell, ChevronRight, Gavel, Heart, LayoutGrid, LifeBuoy, Mail, MessageSquareText, Newspaper, RotateCcw, Truck, User } from "lucide-react"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Logo } from "@/components/brand/Logo"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
@@ -10,6 +10,8 @@ import { useUIStore } from "@/stores/ui"
 import { useIsSignedIn } from "@/stores/auth"
 import { useUnreadCount } from "@/stores/notifications"
 import { cn } from "@/lib/utils"
+import { LiveDot } from "@/components/auction/AuctionBits"
+import { useAuctionPresence } from "@/lib/auctions"
 
 const helpLinks = [
   { to: "/faq", label: "Help and FAQ", Icon: LifeBuoy },
@@ -26,6 +28,7 @@ export function MobileMenu() {
   const close = () => setOpen(false)
   const signedIn = useIsSignedIn()
   const unread = useUnreadCount()
+  const auctionLive = useAuctionPresence((s) => s.live)
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(
@@ -50,6 +53,18 @@ export function MobileMenu() {
               <LayoutGrid className="size-[18px]" aria-hidden />
             </span>
             All products
+          </NavLink>
+          <NavLink to="/auctions" onClick={close} className={linkClass}>
+            <span className="grid size-9 place-items-center rounded-lg bg-ink text-white dark:bg-white dark:text-ink">
+              <Gavel className="size-[18px]" aria-hidden />
+            </span>
+            <span className="flex-1">Auctions</span>
+            {auctionLive && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-accent/10 px-2 py-0.5 text-xs font-bold text-brand-accent-ink">
+                <LiveDot /> Live
+              </span>
+            )}
+            <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
           </NavLink>
 
           <p className="mt-5 mb-1 px-3 text-sm font-semibold text-muted-foreground">Categories</p>

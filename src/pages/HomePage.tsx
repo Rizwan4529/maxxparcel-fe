@@ -3,6 +3,7 @@ import { TrustBar } from "@/components/home/TrustBar"
 import { CategoryTiles } from "@/components/home/CategoryTiles"
 import { FlashDeals } from "@/components/home/FlashDeals"
 import { BestSellers } from "@/components/home/BestSellers"
+import { LiveAuctions } from "@/components/home/LiveAuctions"
 import { ServicesBanner } from "@/components/home/ServicesBanner"
 // import { ReviewsCarousel } from "@/components/home/ReviewsCarousel" // no reviews yet
 import { FromTheBlog } from "@/components/home/FromTheBlog"
@@ -17,6 +18,7 @@ export default function HomePage() {
       <TrustBar />
       <CategoryTiles />
       <FlashDeals />
+      <LiveAuctions />
       <BestSellers />
       <ServicesBanner />
       <FromTheBlog />

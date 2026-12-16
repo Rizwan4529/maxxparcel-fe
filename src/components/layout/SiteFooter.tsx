@@ -79,6 +79,9 @@ export function SiteFooter() {
             <li>
               <Link to="/shop" className={linkClass}>All products</Link>
             </li>
+            <li>
+              <Link to="/auctions" className={linkClass}>Auctions</Link>
+            </li>
             {physical.map((c) => (
               <li key={c.slug}>
                 <Link to={`/category/${c.slug}`} className={linkClass}>{c.name}</Link>

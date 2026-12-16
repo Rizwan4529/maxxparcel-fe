@@ -33,6 +33,10 @@ export const router = createBrowserRouter([
       { path: "/category/:slug", lazy: page(() => import("@/pages/CategoryPage")) },
       // Fresh stock and price on every visit; emails link here by id, the store by slug
       { path: "/product/:slug", loader: ({ params }) => fetchProduct(params.slug ?? ""), lazy: page(() => import("@/pages/ProductPage")) },
+      // Auctions: emails link to /auction/<id>
+      { path: "/auctions", lazy: page(() => import("@/pages/auctions/AuctionsPage")) },
+      { path: "/auction", loader: () => redirect("/auctions") },
+      { path: "/auction/:id", lazy: page(() => import("@/pages/auctions/AuctionPage")) },
       { path: "/cart", lazy: page(() => import("@/pages/CartPage")) },
       { path: "/checkout", lazy: page(() => import("@/pages/CheckoutPage")) },
       { path: "/order-success", lazy: page(() => import("@/pages/OrderSuccessPage")) },

@@ -1,10 +1,12 @@
 import { useCallback, useState, useSyncExternalStore, type MouseEvent } from "react"
 import useEmblaCarousel from "embla-carousel-react"
-import { ChevronLeft, ChevronRight, ZoomIn } from "lucide-react"
+import { ChevronLeft, ChevronRight, Rotate3d, ZoomIn } from "lucide-react"
 import type { Product } from "@/data/types"
 import { discountPercent } from "@/data"
 import { imageAt } from "@/data/unsplash"
 import { ProductBadges } from "@/components/shop/ProductBadges"
+import { SpinViewer } from "@/components/product/SpinViewer"
+import { useBusiness } from "@/lib/content"
 import { cn } from "@/lib/utils"
 
 /**
@@ -36,6 +38,15 @@ export function ProductGallery({ product }: { product: Product }) {
 
   const off = discountPercent(product)
   const count = product.images.length
+  // Items photographed front, back and side get a turning 3D view as an extra gallery mode (unless the admin turned it off)
+  const spinMode = useBusiness()?.coin_spin_mode
+  const canSpin = Boolean(product.spin) && spinMode !== "off"
+  const [spinning, setSpinning] = useState(false)
+  const showSpin = canSpin && spinning
+  const show = (i: number) => {
+    setSpinning(false)
+    api?.scrollTo(i)
+  }
 
   return (
     <div className="space-y-3">
@@ -72,7 +83,9 @@ export function ProductGallery({ product }: { product: Product }) {
           </div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between">
+        {showSpin && product.spin && <SpinViewer spin={product.spin} title={product.title} className="absolute inset-0 z-20" />}
+
+        <div className={cn("pointer-events-none absolute inset-x-4 top-4 flex items-start justify-between", showSpin && "hidden")}>
           <div className="flex flex-col items-start gap-1.5">
             {off > 0 && (
               <span className="rounded-full bg-brand-gradient px-3 py-1.5 font-price text-sm leading-none text-white shadow-glow">
@@ -117,23 +130,40 @@ export function ProductGallery({ product }: { product: Product }) {
         )}
       </div>
 
-      {count > 1 && (
-        <div className="flex gap-3" role="group" aria-label="Choose image">
+      {(count > 1 || canSpin) && (
+        <div className="flex gap-3 overflow-x-auto" role="group" aria-label="Choose image">
           {product.images.map((src, i) => (
             <button
               key={src}
               type="button"
-              onClick={() => api?.scrollTo(i)}
+              onClick={() => show(i)}
               aria-label={`Show image ${i + 1}`}
-              aria-current={i === selected}
+              aria-current={!showSpin && i === selected}
               className={cn(
-                "size-20 overflow-hidden rounded-xl border-2 bg-muted transition-all sm:size-24",
-                i === selected ? "border-primary shadow-soft" : "border-transparent opacity-60 hover:opacity-100",
+                "size-20 shrink-0 overflow-hidden rounded-xl border-2 bg-muted transition-all sm:size-24",
+                !showSpin && i === selected ? "border-primary shadow-soft" : "border-transparent opacity-60 hover:opacity-100",
               )}
             >
               <img src={imageAt(src, 200)} alt="" className="size-full object-cover" loading="lazy" />
             </button>
           ))}
+          {canSpin && (
+            <button
+              type="button"
+              onClick={() => setSpinning(true)}
+              aria-label="Show the turning 3D view"
+              aria-current={showSpin}
+              className={cn(
+                "grid size-20 shrink-0 place-items-center rounded-xl border-2 bg-secondary text-primary transition-all sm:size-24",
+                showSpin ? "border-primary shadow-soft" : "border-transparent hover:border-primary/40",
+              )}
+            >
+              <span className="flex flex-col items-center gap-1 text-xs font-bold">
+                <Rotate3d className="size-6" aria-hidden />
+                360°
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>

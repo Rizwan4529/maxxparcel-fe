@@ -11,6 +11,11 @@ import { ProductTabs, type ProductTab } from "@/components/product/ProductTabs"
 import { BundleOffer } from "@/components/product/BundleOffer"
 import { RelatedProducts } from "@/components/product/RelatedProducts"
 import { MobileBuyBar } from "@/components/product/MobileBuyBar"
+import { AuctionBuyBox } from "@/components/auction/AuctionBuyBox"
+import { AuctionMobileBar } from "@/components/auction/AuctionMobileBar"
+import { BidHistoryPanel } from "@/components/auction/BidHistoryPanel"
+import { useLiveAuction } from "@/hooks/use-live-auction"
+import type { AuctionState } from "@/data/types"
 import NotFoundPage from "@/pages/NotFoundPage"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { SITE_URL } from "@/lib/seo"
@@ -21,6 +26,7 @@ export default function ProductPage() {
   const product = useLoaderData() as Product | null
   if (!product) return <NotFoundPage />
   // Remount per product so gallery, quantity and tab state start fresh
+  if (product.auction) return <AuctionLotView key={product.id} product={product} initial={product.auction} />
   return <ProductView key={product.id} product={product} />
 }
 
@@ -28,31 +34,7 @@ function ProductView({ product }: { product: Product }) {
   const [tab, setTab] = useState<ProductTab>("description")
   const tabsRef = useRef<HTMLDivElement>(null)
   const category = getCategoryBySlug(product.category)
-
-  const path = `/product/${product.slug}`
-  const image = product.images[0]?.startsWith("http") ? product.images[0] : undefined
-  // Link previews and Google's product details (no rating fields: there are no reviews)
-  usePageMeta(
-    { title: product.title, description: product.shortDescription || product.longDescription, image, type: "product", path },
-    {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: product.title,
-      description: product.shortDescription || undefined,
-      image: product.images.filter((src) => src.startsWith("http")).slice(0, 4),
-      sku: product.id,
-      brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
-      category: category?.name,
-      offers: {
-        "@type": "Offer",
-        url: `${SITE_URL}${path}`,
-        priceCurrency: STORE.currency,
-        price: product.price.toFixed(2),
-        availability: isInStock(product) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-        itemCondition: "https://schema.org/NewCondition",
-      },
-    },
-  )
+  useProductMeta(product)
 
   // No reviews yet: the rating link in the buy box is commented out
   // const showReviews = () => {
@@ -94,6 +76,91 @@ function ProductView({ product }: { product: Product }) {
       </div>
 
       <MobileBuyBar product={product} />
+    </div>
+  )
+}
+
+/** Link previews and Google's product details (no rating fields: there are no reviews). */
+function useProductMeta(product: Product, auction?: AuctionState) {
+  const category = getCategoryBySlug(product.category)
+  const path = `/product/${product.slug}`
+  const image = product.images[0]?.startsWith("http") ? product.images[0] : undefined
+  // Link previews and Google's product details (no rating fields: there are no reviews)
+  usePageMeta(
+    { title: product.title, description: product.shortDescription || product.longDescription, image, type: "product", path },
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.title,
+      description: product.shortDescription || undefined,
+      image: product.images.filter((src) => src.startsWith("http")).slice(0, 4),
+      sku: product.id,
+      brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+      category: category?.name,
+      offers: {
+        "@type": "Offer",
+        url: `${SITE_URL}${path}`,
+        priceCurrency: STORE.currency,
+        price: (auction ? (auction.currentBid ?? auction.startingBid) : product.price).toFixed(2),
+        availability: auction
+          ? auction.status === "Ended"
+            ? "https://schema.org/SoldOut"
+            : "https://schema.org/InStock"
+          : isInStock(product)
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock",
+        itemCondition: "https://schema.org/NewCondition",
+      },
+    },
+  )
+}
+
+/** A product that is (or was) an auction lot: bidding box and live bid history instead of Buy now. */
+function AuctionLotView({ product, initial }: { product: Product; initial: AuctionState }) {
+  const [tab, setTab] = useState<ProductTab>("description")
+  const historyRef = useRef<HTMLElement>(null)
+  const category = getCategoryBySlug(product.category)
+  const { auction, history, historyError, refresh, reloadHistory } = useLiveAuction(product.id, initial)
+  useProductMeta(product, auction)
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 pt-5 pb-12 sm:px-6 md:pt-8 lg:px-8">
+      <Breadcrumbs
+        className="mb-5"
+        items={[
+          { label: "Home", to: "/" },
+          { label: "Auctions", to: "/auctions" },
+          { label: auction.auctionTitle, to: `/auction/${auction.auctionId}` },
+          { label: product.title },
+        ]}
+      />
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
+        <div className="lg:sticky lg:top-36 lg:self-start">
+          <ProductGallery product={product} />
+        </div>
+        <div className="space-y-8">
+          <AuctionBuyBox
+            product={product}
+            auction={auction}
+            onZero={refresh}
+            onShowHistory={() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          />
+          <BidHistoryPanel ref={historyRef} auction={auction} history={history} error={historyError} onRetry={reloadHistory} />
+        </div>
+      </div>
+
+      <div className="mt-14 scroll-mt-36 md:mt-20">
+        <ProductTabs product={product} value={tab} onValueChange={setTab} />
+      </div>
+
+      {category && (
+        <div className="mt-14 md:mt-20">
+          <RelatedProducts product={product} />
+        </div>
+      )}
+
+      <AuctionMobileBar product={product} auction={auction} />
     </div>
   )
 }

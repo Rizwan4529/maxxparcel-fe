@@ -30,6 +30,9 @@ export type Business = {
   youtube_url: string
   x_url: string
   tiktok_url: string
+  /** Spin viewer for products with front, back and side photos (site-wide mode and look) */
+  coin_spin_mode?: "auto" | "hover" | "off"
+  coin_spin_settings?: Record<string, unknown> | null
 }
 
 type BusinessState = { business: Business | null; loaded: boolean }

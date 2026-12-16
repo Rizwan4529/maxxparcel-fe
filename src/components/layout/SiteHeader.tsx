@@ -1,5 +1,6 @@
-import { Link, NavLink } from "react-router-dom"
-import { Heart, LayoutGrid, Menu, Search, ShoppingCart, User } from "lucide-react"
+import { Link, NavLink, useLocation } from "react-router-dom"
+import { useEffect } from "react"
+import { Gavel, Heart, LayoutGrid, Menu, Search, ShoppingCart, User } from "lucide-react"
 import { Logo } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
 import { SearchBox } from "@/components/layout/SearchBox"
@@ -9,6 +10,8 @@ import { MobileSearch } from "@/components/layout/MobileSearch"
 import { NotificationBell } from "@/components/layout/NotificationBell"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
+import { LiveDot } from "@/components/auction/AuctionBits"
+import { loadAuctionPresence, useAuctionPresence } from "@/lib/auctions"
 import { topCategories } from "@/data"
 import { useCartItemCount } from "@/stores/cart"
 import { useWishlistCount } from "@/stores/wishlist"
@@ -29,6 +32,12 @@ export function SiteHeader() {
   const setMenuOpen = useUIStore((s) => s.setMobileMenuOpen)
   const setSearchOpen = useUIStore((s) => s.setSearchOpen)
   const setCartOpen = useUIStore((s) => s.setCartOpen)
+  const auctionLive = useAuctionPresence((s) => s.live)
+  const onAuctionPage = useLocation().pathname.startsWith("/auction")
+
+  useEffect(() => {
+    loadAuctionPresence()
+  }, [])
 
   return (
     <header className="glass sticky top-0 z-40 border-b border-border/70">
@@ -103,6 +112,10 @@ export function SiteHeader() {
         <div className="scrollbar-none mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 py-1.5 sm:px-6 lg:px-8">
           <NavLink to="/shop" end className={categoryLink}>
             <LayoutGrid className="size-4" aria-hidden /> All products
+          </NavLink>
+          <NavLink to="/auctions" className={({ isActive }) => categoryLink({ isActive: isActive || onAuctionPage })}>
+            <Gavel className="size-4" aria-hidden /> Auctions
+            {auctionLive && <LiveDot />}
           </NavLink>
           {topCategories().map((c) => (
             <NavLink key={c.slug} to={`/category/${c.slug}`} className={categoryLink}>

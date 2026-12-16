@@ -12,6 +12,7 @@ type Entry = { path: string; lastmod?: string; priority?: number }
 const STATIC_PAGES: Entry[] = [
   { path: '/', priority: 1 },
   { path: '/shop', priority: 0.9 },
+  { path: '/auctions', priority: 0.8 },
   { path: '/blog', priority: 0.6 },
   { path: '/faq', priority: 0.5 },
   { path: '/contact', priority: 0.4 },
@@ -54,15 +55,20 @@ async function readAll<T>(apiUrl: string, path: string, query: Record<string, st
 
 async function dynamicPages(apiUrl: string, log: (msg: string) => void): Promise<Entry[]> {
   try {
-    const [categories, products, posts] = await Promise.all([
+    const [categories, products, posts, live, upcoming, past] = await Promise.all([
       readAll<{ slug: string }>(apiUrl, 'marketplace/v1/category/public/'),
       readAll<{ id: number; slug: string | null; updated_at?: string }>(apiUrl, 'marketplace/v1/product/public/', { status: 'Sale' }),
       readAll<{ id: number; title: string; published_at: string | null }>(apiUrl, 'marketplace/v1/news/update/public/'),
+      readAll<{ id: number }>(apiUrl, 'marketplace/v1/auction/public/', { api_type: 'list', status: 'Live' }),
+      readAll<{ id: number }>(apiUrl, 'marketplace/v1/auction/public/', { api_type: 'list', status: 'Scheduled' }),
+      readAll<{ id: number; end_at?: string | null }>(apiUrl, 'marketplace/v1/auction/past/public/'),
     ])
     return [
       ...categories.map((c) => ({ path: `/category/${c.slug}`, priority: 0.8 })),
       ...products.map((p) => ({ path: `/product/${p.slug || p.id}`, lastmod: day(p.updated_at), priority: 0.7 })),
       ...posts.map((p) => ({ path: postPath(p.id, p.title), lastmod: day(p.published_at), priority: 0.5 })),
+      ...[...live, ...upcoming].map((a) => ({ path: `/auction/${a.id}`, priority: 0.7 })),
+      ...past.map((a) => ({ path: `/auction/${a.id}`, lastmod: day(a.end_at), priority: 0.3 })),
     ]
   } catch (error) {
     log(`sitemap: couldn't read the API at ${apiUrl} (${(error as Error).message}); listing the fixed pages only`)

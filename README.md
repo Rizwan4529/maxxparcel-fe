@@ -18,10 +18,12 @@ npm run lint
 
 | Route | What it is |
 |---|---|
-| `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, best sellers, services, "From the blog" (when there are posts), newsletter |
+| `/` | Homepage: hero with product of the week, trust bar, categories, flash deals, live (or upcoming) auction, best sellers, services, "From the blog" (when there are posts), newsletter |
 | `/shop`, `/shop?q=...` | All products and search results, with filters and sorting kept in the URL |
 | `/category/:slug` | One category, same filters |
-| `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products |
+| `/product/:slug` | Product page (slug or numeric id): gallery, buy box, tabs, "frequently bought together", related products. Auction lots show the bidding box (current bid, next minimum bid, countdown, Place bid, Watch) and the live bid history instead. Items with front, back and side photos get a turning 360° view in the gallery |
+| `/auctions` | Auctions: Live now / Upcoming / Past results (`?tab=upcoming`, `?tab=past`, `?page=`) |
+| `/auction/:id` | One auction (emails link here): header with countdown, then the lot grid with filters and sorting kept in the URL (`q`, `cat`, `type`, `min`, `max`, `no_bids=1`, `sort`, `page`), or the results of an ended auction |
 | `/cart` | Full cart page (the cart drawer opens from the header and after adding to cart) |
 | `/checkout` | One-page checkout (sign-in required): saved or new address, delivery, Stripe card fields, Apple Pay / Google Pay |
 | `/order-success?order=<id>` | Order confirmation (waits for Stripe's confirmation when needed) |
@@ -42,6 +44,7 @@ npm run lint
 - **Admin:** still the mock admin; the login form is pre-filled (`admin@maxxparcel.com` / `demo1234`).
 - **Dark mode:** the sun/moon button in the header.
 - Star ratings and reviews are commented out for now (no reviews feature yet).
+- **Auctions:** the backend's `seed_demo_auctions` command creates a live, an upcoming and an ended auction with bids (bidders `sam@example.com` / `lee@example.com`, password `Maxx!2026pass`). The challenge coin lot has front, back and side photos, so its page shows the 360° view. Bidding itself (the bid dialog) comes in the next prompt; "Place bid" sends signed-out visitors to sign in first.
 
 **SEO:** every public page sets its title, description, preview image and canonical link (`usePageMeta`, src/hooks/use-page-meta.ts). Product pages add Product JSON-LD (no rating fields), posts add BlogPosting, the FAQ adds FAQPage. Account, cart, checkout and the emailed-link pages are `noindex`. The default link preview is `public/og-image.png`.
 
@@ -59,6 +62,7 @@ src/
     layout/          header, footer (with newsletter sign-up), announcement bar, search, mobile menu and bottom nav
     content/         blog cards, page hero, pager and RichText (admin HTML cleaned with DOMPurify)
     home/            homepage sections
+    auction/         auction and lot cards, status chip and timers, lot grid with filters, bid box and bid history
     shop/            ProductCard, filters, rating, price and other shared shop pieces
     product/         product page sections
     cart/            cart drawer, line items, promo field, express checkout

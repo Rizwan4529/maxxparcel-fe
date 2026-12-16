@@ -1,4 +1,4 @@
-import type { Category, Product, ProductBadge, ProductType, Spec } from "@/data/types"
+import type { AuctionState, Category, Product, ProductBadge, ProductType, Spec } from "@/data/types"
 import placeholder from "@/assets/product-placeholder.svg"
 
 /** Shown when the admin hasn't uploaded a photo yet. */
@@ -53,6 +53,47 @@ export type ApiProduct = {
   sold_count?: number
   show_in_hero: boolean
   hero_order: number
+  front_image?: string | null
+  back_image?: string | null
+  side_image?: string | null
+  spin_settings?: Record<string, unknown> | null
+  auction?: ApiAuctionState | null
+}
+
+export type ApiAuctionState = {
+  auction_lot_id: number
+  auction_id: number
+  auction_title: string
+  auction_status: AuctionState["status"]
+  start_at: string | null
+  end_at: string | null
+  current_bid: number | null
+  starting_bid: number
+  bid_increment: number
+  next_minimum_bid: number
+  total_bids: number
+  result: AuctionState["result"]
+  sold_price: number | null
+  accepting_bids: boolean
+}
+
+export function toAuctionState(a: ApiAuctionState): AuctionState {
+  return {
+    auctionLotId: a.auction_lot_id,
+    auctionId: a.auction_id,
+    auctionTitle: a.auction_title,
+    status: a.auction_status,
+    startAt: a.start_at,
+    endAt: a.end_at,
+    currentBid: a.current_bid,
+    startingBid: a.starting_bid,
+    bidIncrement: a.bid_increment,
+    nextMinimumBid: a.next_minimum_bid,
+    totalBids: a.total_bids,
+    result: a.result,
+    soldPrice: a.sold_price,
+    acceptingBids: a.accepting_bids,
+  }
 }
 
 /** Services and digital goods behave the same in the storefront: nothing ships, no stock limit. */
@@ -116,5 +157,10 @@ export function toProduct(p: ApiProduct): Product {
     saleEndsAt: p.on_sale && p.discount_end_date ? p.discount_end_date : undefined,
     heroOrder: p.show_in_hero ? p.hero_order : undefined,
     tags: [p.brand, p.category?.name, p.tag?.name].filter((t): t is string => !!t).map((t) => t.toLowerCase()),
+    auction: p.auction ? toAuctionState(p.auction) : undefined,
+    spin:
+      p.front_image && p.back_image && p.side_image
+        ? { front: p.front_image, back: p.back_image, side: p.side_image, settings: p.spin_settings ?? null }
+        : undefined,
   }
 }
