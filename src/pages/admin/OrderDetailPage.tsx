@@ -24,6 +24,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Textarea } from "@/components/ui/textarea"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
+import { HistoryLink } from "@/components/admin/HistoryLink"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { LabelPanel } from "@/components/admin/orders/LabelPanel"
 import { ContentsTag, OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
@@ -108,7 +109,9 @@ function Order({ order }: { order: OrderDetail }) {
           </span>
         }
         actions={
-          canEdit ? (
+          <>
+            <HistoryLink type="order" id={order.id} />
+            {canEdit ? (
             <>
               {next.length > 0 && (
                 <Button size="xl" onClick={() => setChanging(true)}>
@@ -143,7 +146,8 @@ function Order({ order }: { order: OrderDetail }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
-          ) : null
+            ) : null}
+          </>
         }
       />
 

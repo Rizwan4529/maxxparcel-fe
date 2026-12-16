@@ -37,6 +37,8 @@ npm run lint
 | `/admin/login`, `/admin/forgot-password` | Staff sign-in (customers are refused) and password reset |
 | `/admin` | Dashboard: sales, orders, average order and profit against the previous period, sales chart, physical vs services, what needs attention, recent orders, best sellers, live auctions, low stock, system alerts (`?range=today\|7d\|30d` or `?range=custom&from=&to=`) |
 | `/admin/analytics` | Sales by type and category, auction results, promo codes and newsletter growth over a date range; Excel export |
+| `/admin/activity` | Activity log: filters, last-24-hours tiles, a drawer with what changed, history of one record (`?target_type=order&target_id=5`), full CSV |
+| `/admin/client-errors` | Browser errors grouped with counts, release, page and browser; stack trace; mark fixed or ignore |
 | `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile (photo, password, alert emails), tags; other sections are being built |
 | `/admin/products`, `/admin/products/new`, `/admin/products/:id` | Product list (filters, inline price and stock, bulk changes, export) and the product editor |
 | `/admin/categories` | Category tree: drag to reorder, sub-categories, icons, images, SEO; deleting one moves its products |
@@ -108,3 +110,6 @@ Brand colours and fonts live in `src/index.css` (Tailwind `@theme`). The brand p
 Card fields and wallet buttons are Stripe Elements in deferred-intent mode. When the customer pays, the order is placed on the server (which works out every price, the promo discount, shipping and tax and holds the stock), the server opens a PaymentIntent for the order's total, and the browser confirms it. The order is marked paid by the backend's Stripe webhook, never by the browser. Code: `src/lib/checkout.ts`, `src/pages/CheckoutPage.tsx`, `src/components/cart/ExpressCheckout.tsx`, `src/pages/OrderDetailPage.tsx` (pay a waiting order).
 
 Only the publishable key goes in this app (`VITE_STRIPE_PUBLISHABLE_KEY`); the secret key and webhook secret belong in the backend's `.env`.
+
+## Error reporting
+Warnings and errors from browsers go to the backend (`misc/v1/client-logs/`) and show under Client errors in the admin; see src/lib/logger.ts. The release is `<package version>+<git commit>` unless VITE_APP_VERSION is set. `npm run dev` only logs to the console unless VITE_LOG_TO_SERVER=true.

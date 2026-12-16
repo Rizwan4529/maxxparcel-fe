@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/stores/auth"
 import { useAdminAuthStore } from "@/stores/admin-auth"
+import { logger } from "@/lib/logger"
 
 /**
  * Small client for the Maxxparcel Django API.
@@ -15,11 +16,14 @@ export type ApiEnvelope<T> = { message: string; data: T; count?: number }
 export class ApiError extends Error {
   status: number
   data: unknown
-  constructor(message: string, status: number, data?: unknown) {
+  /** The server's X-Request-ID, so a failure can be found in the logs */
+  requestId: string | null
+  constructor(message: string, status: number, data?: unknown, requestId: string | null = null) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.data = data
+    this.requestId = requestId
   }
 }
 
@@ -71,6 +75,7 @@ async function send<T>(path: string, options: RequestOptions, token: string | nu
     })
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error
+    logger.warn(`API unreachable: ${options.method ?? "GET"} ${path.split("?")[0]}`, { context: { path: path.split("?")[0], online: navigator.onLine } })
     throw new ApiError(NETWORK_ERROR, 0)
   }
   const json = (await res.json().catch(() => null)) as ApiEnvelope<T> | null
@@ -114,7 +119,14 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     if (fresh) ({ res, json } = await send<T>(path, options, fresh))
   }
 
-  if (!res.ok) throw new ApiError(json?.message || FALLBACK_ERROR, res.status, json?.data)
+  if (!res.ok) {
+    const requestId = res.headers.get("X-Request-ID")
+    // Server failures go to Client errors with the request id; 4xx answers are the user's to fix
+    if (res.status >= 500) {
+      logger.error(`API ${res.status}: ${options.method ?? "GET"} ${path.split("?")[0]}`, { requestId, context: { status: res.status, path: path.split("?")[0] } })
+    }
+    throw new ApiError(json?.message || FALLBACK_ERROR, res.status, json?.data, requestId)
+  }
   return json ?? { message: "", data: undefined as T }
 }
 

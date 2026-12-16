@@ -24,8 +24,6 @@ const PLANNED: Record<string, string> = {
   pages: "Shipping, returns, terms and privacy pages, and the announcement bar.",
   staff: "Invite staff, give them a role, deactivate accounts.",
   roles: "Roles and exactly which parts of the admin each one can use.",
-  activity: "Who did what and when, with filters and export.",
-  "client-errors": "Errors shoppers' browsers ran into, grouped so the worst show first.",
   settings: "Store details, logo, shipping, tax, payments and email settings.",
 }
 

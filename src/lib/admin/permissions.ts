@@ -63,6 +63,7 @@ export const P = {
   updateRole: "update_role",
   deleteRole: "delete_role",
   readAudit: "read_audit_log",
+  exportAudit: "export_audit_log",
   systemAlerts: "receive_system_alerts",
   uploadImage: "upload_image",
   updateProfile: "update_profile",

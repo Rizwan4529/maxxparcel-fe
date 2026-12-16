@@ -1,13 +1,20 @@
-import { useRouteError } from "react-router-dom"
+import { useEffect } from "react"
+import { isRouteErrorResponse, useRouteError } from "react-router-dom"
 import { CloudOff } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Logo } from "@/components/brand/Logo"
-import { errorMessage } from "@/lib/api"
+import { ApiError, errorMessage } from "@/lib/api"
+import { logger } from "@/lib/logger"
 
 /** Shown when the catalogue can't be loaded (API down or unreachable). */
 export default function StoreErrorPage() {
   const error = useRouteError()
   const message = errorMessage(error) || "Something went wrong while loading the store."
+  useEffect(() => {
+    // API failures were reported by the API client already
+    if (error instanceof ApiError || isRouteErrorResponse(error)) return
+    logger.error(error instanceof Error ? error.message : "The page crashed", { error, context: { source: "route error" } })
+  }, [error])
   return (
     <div className="grid min-h-dvh place-items-center px-4">
       <section className="mx-auto max-w-lg text-center">

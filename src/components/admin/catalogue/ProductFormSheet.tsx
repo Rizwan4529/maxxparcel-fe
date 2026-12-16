@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
+  History,
   Box,
   ChevronDown,
   ClipboardList,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/admin/catalogue"
 import { BADGES, DELIVERY_PRESETS, emptyProduct, formToPayload, productSchema, productToForm, slugify, type ProductFormValues } from "@/lib/admin/product-form"
 import { P } from "@/lib/admin/permissions"
+import { historyHref } from "@/lib/admin/audit"
 import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 import { useCan } from "@/stores/admin-auth"
@@ -109,6 +111,7 @@ export function ProductFormSheet({ productId, onClose }: { productId: number | "
 function ProductForm({ product, categories, onDone }: { product: Product | null; categories: Category[]; onDone: () => void }) {
   const queryClient = useQueryClient()
   const canReadAuctions = useCan(P.readAuction)
+  const canReadLog = useCan(P.readAudit)
   const tags = useQuery({ queryKey: ["admin", "tags", "options"], queryFn: ({ signal }) => listTagOptions(signal) })
   const auctions = useQuery({
     queryKey: ["admin", "auctions", "options"],
@@ -187,6 +190,11 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
               <Link to={`/product/${product.slug}`} target="_blank" className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
                 Preview in store <ExternalLink className="size-3.5" aria-hidden />
               </Link>
+              {canReadLog && (
+                <Link to={historyHref("product", product.id)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                  History <History className="size-3.5" aria-hidden />
+                </Link>
+              )}
             </>
           ) : (
             "A photo, title, category and price are all you need. Everything else is optional."

@@ -1,3 +1,5 @@
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
@@ -11,8 +13,20 @@ export default defineConfig(({ mode }) => {
   // Public address of the storefront and the API the sitemap is built from
   const siteUrl = env.VITE_SITE_URL || 'https://maxxparcel.com'
   const apiUrl = env.VITE_API_URL || 'http://localhost:8000/api'
+  // Release stamped into every error report: VITE_APP_VERSION, or "<package version>+<git commit>"
+  const release = env.VITE_APP_VERSION || (() => {
+    const version = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')).version
+    try {
+      return `${version}+${execSync('git rev-parse --short HEAD', { cwd: import.meta.dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()}`
+    } catch {
+      return version
+    }
+  })()
 
   return {
+    define: {
+      __APP_RELEASE__: JSON.stringify(release),
+    },
     devtools: {
       // Remove this `apply` property to enable devtools for build as well
       apply: 'serve',

@@ -5,6 +5,7 @@ import { PageFallback } from "@/components/layout/PageFallback"
 import { fetchProduct, loadCatalog } from "@/data"
 import { loadStoreConfig } from "@/lib/store-config"
 import StoreErrorPage from "@/pages/StoreErrorPage"
+import AdminErrorPage from "@/pages/admin/AdminErrorPage"
 
 /** Lazy-load a named page component (a module with several pages). */
 const named = <M,>(load: () => Promise<M>, name: keyof M) => async () => ({
@@ -73,6 +74,7 @@ export const router = createBrowserRouter([
     path: "/admin",
     lazy: page(() => import("@/pages/admin/AdminLayout")),
     HydrateFallback: PageFallback,
+    ErrorBoundary: AdminErrorPage,
     children: [
       { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },
       { path: "analytics", lazy: page(() => import("@/pages/admin/AnalyticsPage")) },
@@ -112,6 +114,8 @@ export const router = createBrowserRouter([
       { path: "campaigns/:campaignId/edit", lazy: page(() => import("@/pages/admin/CampaignEditorPage")) },
       { path: "suppressions", lazy: page(() => import("@/pages/admin/SuppressionsPage")) },
       { path: "email-activity", lazy: page(() => import("@/pages/admin/EmailActivityPage")) },
+      { path: "activity", lazy: page(() => import("@/pages/admin/ActivityLogPage")) },
+      { path: "client-errors", lazy: page(() => import("@/pages/admin/ClientErrorsPage")) },
       // Sections still to build show what's coming; unknown paths show "Page not found"
       { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
     ],

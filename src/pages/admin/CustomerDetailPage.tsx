@@ -24,6 +24,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
+import { HistoryLink } from "@/components/admin/HistoryLink"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
 import { AccountStatePill, NewsletterText, PersonAvatar } from "@/components/admin/people/PeopleBits"
@@ -126,7 +127,9 @@ function Customer({ c }: { c: CustomerDetail }) {
             </span>
           }
           actions={
-            canEdit ? (
+            <>
+              <HistoryLink type="user" id={c.user_id} />
+              {canEdit ? (
               <>
                 {c.deactivated ? (
                   <Button size="xl" onClick={() => setPending("reactivate")}>
@@ -168,7 +171,8 @@ function Customer({ c }: { c: CustomerDetail }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </>
-            ) : null
+              ) : null}
+            </>
           }
         />
       </div>
