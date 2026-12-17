@@ -39,7 +39,8 @@ npm run lint
 | `/admin/analytics` | Sales by type and category, auction results, promo codes and newsletter growth over a date range; Excel export |
 | `/admin/activity` | Activity log: filters, last-24-hours tiles, a drawer with what changed, history of one record (`?target_type=order&target_id=5`), full CSV |
 | `/admin/client-errors` | Browser errors grouped with counts, release, page and browser; stack trace; mark fixed or ignore |
-| `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile (photo, password, alert emails), tags; other sections are being built |
+| `/admin/settings` | Settings tabs (`?tab=store\|checkout\|shipping\|returns\|email\|auctions\|homepage`): store details, logo and favicon, checkout charges, labels and parcel sizes, returns, email sender and test email, auto auctions and coin spin, homepage hero and categories |
+| `/admin`, `/admin/profile`, `/admin/tags`, `/admin/*` | Admin shell (sidebar per role, search, notifications), profile (photo, password, alert emails), tags; unknown admin paths show "Page not found" |
 | `/admin/products`, `/admin/products/new`, `/admin/products/:id` | Product list (filters, inline price and stock, bulk changes, export) and the product editor |
 | `/admin/categories` | Category tree: drag to reorder, sub-categories, icons, images, SEO; deleting one moves its products |
 | `/admin/auctions`, `/admin/auctions/new`, `/admin/auctions/:id` | Auctions by stage (start / end now, duplicate, delete) and the auction editor (schedule in store time, bid steps, lots with starting bid and reserve) |

@@ -7,7 +7,6 @@ export type * from "@/data/types"
 /**
  * The live catalogue, loaded from the API before the storefront renders (see the root route's loader).
  * These arrays keep their identity and are refilled in place, so every module that imported them sees the data.
- * (src/data/products.ts and categories.ts are now only the mock admin's sample data until the admin is wired up.)
  */
 export const categories: Category[] = []
 export const products: Product[] = []

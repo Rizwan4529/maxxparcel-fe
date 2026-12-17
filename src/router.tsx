@@ -116,8 +116,8 @@ export const router = createBrowserRouter([
       { path: "email-activity", lazy: page(() => import("@/pages/admin/EmailActivityPage")) },
       { path: "activity", lazy: page(() => import("@/pages/admin/ActivityLogPage")) },
       { path: "client-errors", lazy: page(() => import("@/pages/admin/ClientErrorsPage")) },
-      // Sections still to build show what's coming; unknown paths show "Page not found"
-      { path: "*", lazy: page(() => import("@/pages/admin/AdminSectionPage")) },
+      { path: "settings", lazy: page(() => import("@/pages/admin/SettingsPage")) },
+      { path: "*", lazy: page(() => import("@/pages/admin/AdminNotFoundPage")) },
     ],
   },
 ])

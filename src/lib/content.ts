@@ -41,6 +41,8 @@ export type Business = {
   /** Spin viewer for products with front, back and side photos (site-wide mode and look) */
   coin_spin_mode?: "auto" | "hover" | "off"
   coin_spin_settings?: Record<string, unknown> | null
+  /** The admin's own tab icon (Settings > Store); the bundled Maxxparcel icons otherwise */
+  favicon_image?: string | null
 }
 
 type BusinessState = { business: Business | null; loaded: boolean }
@@ -55,6 +57,7 @@ export function loadBusiness() {
     .then((business) => {
       if (business?.support_email) STORE.supportEmail = business.support_email
       if (business?.phone) STORE.supportPhone = business.phone
+      if (business?.favicon_image) applyFavicon(business.favicon_image)
       useBusinessStore.setState({ business, loaded: true })
     })
     .catch(() => {
@@ -62,6 +65,16 @@ export function loadBusiness() {
       useBusinessStore.setState({ loaded: true })
     })
   return businessRequest
+}
+
+/** Point the tab icon at the uploaded favicon (the SVG / ICO links from index.html are replaced). */
+function applyFavicon(href: string) {
+  if (typeof document === "undefined") return
+  document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]').forEach((link) => link.remove())
+  const link = document.createElement("link")
+  link.rel = "icon"
+  link.href = href
+  document.head.appendChild(link)
 }
 
 export const useBusiness = () => useBusinessStore((s) => s.business)
