@@ -182,3 +182,15 @@ Part 3, settings:
 - Cleanup: the "coming soon" section page and the mock admin's sample products and categories (src/data/products.ts, categories.ts) are gone; unknown admin paths show "Page not found". The System Alert email now links to /admin/activity.
 - Not ported: Bidalot's metal spot prices and the Embedder (image hotlinks) are left out of the menu on purpose.
 - Tested in the browser (375, 768, 1440, light and dark): every tab, saving charges (config and activity log checked), favicon upload, test email in Mailpit with the footer, hero product added and the category list.
+
+## Port prompt 12 (2026-12-17): Maxxparcel's own Stripe, Shippo and Brevo
+Done without keys:
+- Audit: no Bidalot domains, emails, buckets, Firebase project, Stripe / Shippo / Brevo ids or template URLs are left in either repo (only code comments credit Bidalot as the source). Every account value comes from .env; both .env.example files list every setting the code reads (names only), with pointers to the webhook paths and docs.
+- maxxparcel-be/docs/go-live-checklist.md: test-mode setup per service, the exact Stripe webhook events the code handles (payment_intent.succeeded, payment_intent.payment_failed, payment_intent.canceled, setup_intent.succeeded), Shippo track_updated and Brevo webhook URLs, the test plan, and the ordered switch to live with where each value lives in each dashboard.
+- maxxparcel-be/docs/email-setup.md: Brevo domain authentication (SPF, DKIM, DMARC), SMTP / API values and webhooks.
+Waiting on Rizwi / Greg (accounts and keys pasted into the local .env files, never in chat):
+- Stripe test keys and the Stripe CLI login, then the payment tests (card, 3D Secure, declined, refund, off-session auction win, failed win charge falling through; Apple Pay / Google Pay over an HTTPS tunnel).
+- Shippo test token and webhook token, then address checks, rates, buy / void / batch labels and test tracking numbers.
+- Brevo account, SMTP key, API key, list id, webhook token, then every email template once.
+- Needs the real domain (prompt 13): Brevo SPF / DKIM / DMARC records, live webhooks, Stripe payment method domain for Apple Pay.
+- Optional and not set up: Firebase push, Sentry, S3 / R2 media.
