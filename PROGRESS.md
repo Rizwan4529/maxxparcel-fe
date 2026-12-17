@@ -194,3 +194,17 @@ Waiting on Rizwi / Greg (accounts and keys pasted into the local .env files, nev
 - Brevo account, SMTP key, API key, list id, webhook token, then every email template once.
 - Needs the real domain (prompt 13): Brevo SPF / DKIM / DMARC records, live webhooks, Stripe payment method domain for Apple Pay.
 - Optional and not set up: Firebase push, Sentry, S3 / R2 media.
+
+## Port prompt 13 (2026-12-17): hosting and go-live (preparation only)
+Hosting, the domain and Vercel vs same server are not decided yet, so nothing was deployed or pushed. Done without those decisions:
+- Backend production hardening when DEBUG is off: SECRET_KEY required, proxy SSL header, secure session / CSRF cookies, nosniff, X-Frame-Options DENY, strict referrer policy; CSRF_TRUSTED_ORIGINS, SECURE_SSL_REDIRECT and SECURE_HSTS_SECONDS from .env. `check --deploy` only warns about HSTS (off until https works on the real domain) and SSL redirect (nginx does it).
+- Server templates in maxxparcel-be/deploy: supervisor (gunicorn, celery, celery-campaigns, celerybeat), nginx for api.<domain> (static, upload folders, proxy headers, certbot), nightly Postgres + images backup with an off-server copy to BACKUP_S3_URI. Deploy workflow and deploy.sh now run collectstatic. .gitattributes keeps scripts LF; .gitignore fixed (media/ and static/ lines had a leading space and matched nothing).
+- `create_super_admin` (first staff account with the Super role; Django's createsuperuser makes an account the admin can't use) and `remove_demo_data` (dry run by default, soft deletes demo products, auctions, categories, FAQs, posts, MAXX10, switches off sam@ / lee@example.com). Tested.
+- maxxparcel-be/docs/deploy.md (server setup, DNS, production .env and Vercel variables, the deploy workflow, the migration freeze, launch day) and docs/operations.md (processes, restarts, logs, backups and restores, rollback, routine checks, key rotation).
+- Migrations frozen from the first deploy: only new migrations from now on (also in the backend CLAUDE.md).
+Waiting on Rizwi:
+- The hosting choice (a new AWS EC2 like Bidalot's is assumed) and server access set up by Rizwi; the GitHub secrets SERVER_HOST, SERVER_USER, SERVER_SSH_KEY.
+- The domain (DNS for the site, www, api, Brevo records; Apple Pay verification file from Stripe).
+- Vercel or the same server for the storefront.
+- An off-server backup bucket (BACKUP_S3_URI).
+- The go-ahead to push and deploy, then the smoke tests in test mode and the live switch (docs/go-live-checklist.md).

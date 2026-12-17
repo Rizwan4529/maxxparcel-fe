@@ -114,3 +114,6 @@ Only the publishable key goes in this app (`VITE_STRIPE_PUBLISHABLE_KEY`); the s
 
 ## Error reporting
 Warnings and errors from browsers go to the backend (`misc/v1/client-logs/`) and show under Client errors in the admin; see src/lib/logger.ts. The release is `<package version>+<git commit>` unless VITE_APP_VERSION is set. `npm run dev` only logs to the console unless VITE_LOG_TO_SERVER=true.
+
+## Deploying
+`vercel.json` is ready for Vercel (Vite build, every path served by `index.html`, long cache on `/assets`). Set `VITE_API_URL` (`https://api.<domain>/api`), `VITE_SITE_URL` (`https://<domain>`, used for canonical links, robots.txt and sitemap.xml at build time) and `VITE_STRIPE_PUBLISHABLE_KEY` in the Vercel project for Production. For Apple Pay, Stripe's `apple-developer-merchantid-domain-association` file goes in `public/.well-known/`. The full go-live steps (server, DNS, launch day) are in the backend's docs/deploy.md.
