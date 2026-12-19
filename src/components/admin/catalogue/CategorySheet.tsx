@@ -30,6 +30,7 @@ const schema = z.object({
   active: z.boolean(),
   seoTitle: z.string().trim().max(70, "Search engines cut titles after about 70 characters."),
   seoDescription: z.string().trim().max(170, "Keep it under 170 characters."),
+  guide: z.string().max(20000, "Keep the guide under 20,000 characters."),
 })
 type Values = z.infer<typeof schema>
 
@@ -87,6 +88,7 @@ function CategoryForm({ category, parentId, categories, onDone }: { category: Ca
       active: (category?.status ?? "Active") === "Active",
       seoTitle: category?.seo_title ?? "",
       seoDescription: category?.seo_description ?? "",
+      guide: category?.guide ?? "",
     },
   })
   const [name, seoTitle, seoDescription, description] = useWatch({ control, name: ["name", "seoTitle", "seoDescription", "description"] })
@@ -116,6 +118,7 @@ function CategoryForm({ category, parentId, categories, onDone }: { category: Ca
     body.append("status", v.active ? "Active" : "Inactive")
     body.append("seo_title", v.seoTitle)
     body.append("seo_description", v.seoDescription)
+    body.append("guide", v.guide.trim())
     if (file) body.append("image", file)
     try {
       const { message, data } = await saveCategory(category?.id ?? null, body)
@@ -271,6 +274,23 @@ function CategoryForm({ category, parentId, categories, onDone }: { category: Ca
         <FieldShell label="Description" optional hint={`${seoDescription.length}/170`} error={errors.seoDescription?.message}>
           {({ id, describedBy }) => (
             <textarea id={id} aria-describedby={describedBy} rows={2} placeholder="Uses the category description" className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} {...register("seoDescription")} />
+          )}
+        </FieldShell>
+        <FieldShell
+          label="Buying guide"
+          optional
+          hint='Shown under the products. Leave a blank line between paragraphs; start a line with "## " for a heading.'
+          error={errors.guide?.message}
+        >
+          {({ id, describedBy }) => (
+            <textarea
+              id={id}
+              aria-describedby={describedBy}
+              rows={8}
+              placeholder={"## What to look for\nExplain what matters when choosing, in your own words."}
+              className={cn(inputClass, "h-auto py-2.5 font-mono text-[13px] leading-relaxed")}
+              {...register("guide")}
+            />
           )}
         </FieldShell>
       </fieldset>

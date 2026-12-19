@@ -18,6 +18,8 @@ export const STORE = {
   /** Sales tax on the items after any discount (0.08 = 8%); 0 = no tax line */
   taxRate: 0,
   returnDays: 30,
+  /** Who pays to send a return back: "customer" or "store" */
+  returnShippingPaidBy: "customer" as "customer" | "store",
   supportEmail: "support@maxxparcel.com",
   supportPhone: "+1 (555) 014-2290",
 }
@@ -29,6 +31,7 @@ type ApiStoreConfig = {
   free_shipping_threshold: string | null
   tax_rate: string
   return_days: number
+  return_shipping_paid_by?: "customer" | "store"
   support_email: string
 }
 
@@ -41,5 +44,6 @@ export async function loadStoreConfig() {
     config.free_shipping_threshold === null ? Number.POSITIVE_INFINITY : Number(config.free_shipping_threshold)
   STORE.taxRate = Number(config.tax_rate) || 0
   STORE.returnDays = config.return_days ?? STORE.returnDays
+  STORE.returnShippingPaidBy = config.return_shipping_paid_by ?? STORE.returnShippingPaidBy
   STORE.supportEmail = config.support_email || STORE.supportEmail
 }

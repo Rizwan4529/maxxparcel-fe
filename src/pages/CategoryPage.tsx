@@ -4,6 +4,8 @@ import { getCategoryBySlug, getProductsByCategory } from "@/data"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { ProductListing } from "@/components/shop/ProductListing"
+import { CategoryGuide } from "@/components/shop/CategoryGuide"
+import { breadcrumbList, itemList } from "@/lib/structured-data"
 import { STORE } from "@/lib/store-config"
 import NotFoundPage from "@/pages/NotFoundPage"
 import { usePageMeta } from "@/hooks/use-page-meta"
@@ -11,14 +13,26 @@ import { usePageMeta } from "@/hooks/use-page-meta"
 export default function CategoryPage() {
   const { slug = "" } = useParams()
   const category = getCategoryBySlug(slug)
+  const path = `/category/${slug}`
+  // Same data the server sends with the first load (maxxparcel-be apps/seo/pages.py category_page)
   usePageMeta(
     category
       ? {
-          title: category.name,
-          description: category.description,
+          title: category.seoTitle || category.name,
+          description: category.seoDescription || category.description,
           image: category.image?.startsWith("http") ? category.image : undefined,
-          path: `/category/${category.slug}`,
+          path,
         }
+      : null,
+    category
+      ? [
+          breadcrumbList([
+            { name: "Home", path: "/" },
+            { name: "Shop", path: "/shop" },
+            { name: category.name, path },
+          ]),
+          itemList(getProductsByCategory(category.slug).slice(0, 48).map((p) => `/product/${p.slug}`)),
+        ]
       : null,
   )
   if (!category) return <NotFoundPage />
@@ -46,6 +60,7 @@ export default function CategoryPage() {
         </p>
       </header>
       <ProductListing key={category.slug} category={category.slug} />
+      <CategoryGuide category={category} />
     </div>
   )
 }

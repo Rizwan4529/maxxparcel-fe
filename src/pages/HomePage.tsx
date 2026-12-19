@@ -9,9 +9,10 @@ import { ServicesBanner } from "@/components/home/ServicesBanner"
 import { FromTheBlog } from "@/components/home/FromTheBlog"
 import { Newsletter } from "@/components/home/Newsletter"
 import { usePageMeta } from "@/hooks/use-page-meta"
+import { organizationData, websiteData } from "@/lib/structured-data"
 
 export default function HomePage() {
-  usePageMeta({ path: "/" })
+  usePageMeta({ path: "/" }, [organizationData(), websiteData()])
   return (
     <>
       <Hero />

@@ -12,6 +12,7 @@ import { usePageMeta } from "@/hooks/use-page-meta"
 import { ApiError, errorMessage } from "@/lib/api"
 import { getPost, getPosts, postDate, postIdFromParam, postPath, readingMinutes, type BlogPost } from "@/lib/content"
 import { SITE_URL } from "@/lib/seo"
+import { breadcrumbList } from "@/lib/structured-data"
 import NotFoundPage from "@/pages/NotFoundPage"
 
 type Loaded = { id: number; post: BlogPost | null; related: BlogPost[]; error: string | null; missing: boolean }
@@ -91,18 +92,26 @@ export default function BlogPostPage() {
           path: postPath(post),
         }
       : null,
+    // Same data the server sends with the first load (maxxparcel-be apps/seo/pages.py post_page)
     post
-      ? {
-          "@context": "https://schema.org",
-          "@type": "BlogPosting",
-          headline: post.title,
-          description: post.seo_description || post.description || undefined,
-          image: post.image ? [post.image] : undefined,
-          datePublished: post.published_at ? `${post.published_at.replace(" ", "T")}Z` : undefined,
-          author: { "@type": "Organization", name: post.author || "Maxxparcel" },
-          publisher: { "@type": "Organization", name: "Maxxparcel", logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-192.png` } },
-          mainEntityOfPage: `${SITE_URL}${postPath(post)}`,
-        }
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.title,
+            description: post.seo_description || post.description || undefined,
+            image: post.image ? [post.image] : undefined,
+            datePublished: post.published_at ? `${post.published_at.replace(" ", "T")}Z` : undefined,
+            author: { "@type": "Organization", name: post.author || "Maxxparcel" },
+            publisher: { "@type": "Organization", name: "Maxxparcel", logo: { "@type": "ImageObject", url: `${SITE_URL}/icon-512.png` } },
+            mainEntityOfPage: `${SITE_URL}${postPath(post)}`,
+          },
+          breadcrumbList([
+            { name: "Home", path: "/" },
+            { name: "Blog", path: "/blog" },
+            { name: post.title, path: postPath(post) },
+          ]),
+        ]
       : null,
   )
 

@@ -414,3 +414,37 @@
     scroll-behavior: auto;
   }
 }
+
+/*
+ * The server's plain copy of a page (maxxparcel-be apps/seo) inside #root, for search engines and link previews.
+ * React replaces it as soon as the app starts; until then it reads as a calm page instead of raw HTML.
+ */
+@layer components {
+  .seo-prerender {
+    @apply mx-auto max-w-3xl px-4 py-10 text-foreground/85 sm:px-6;
+  }
+  .seo-prerender :where(h1) {
+    @apply mt-4 font-heading text-3xl leading-tight font-extrabold text-foreground;
+  }
+  .seo-prerender :where(h2) {
+    @apply mt-8 font-heading text-xl font-bold text-foreground;
+  }
+  .seo-prerender :where(p) {
+    @apply mt-3 leading-relaxed;
+  }
+  .seo-prerender :where(img) {
+    @apply mt-4 h-auto max-w-full rounded-2xl;
+  }
+  .seo-prerender :where(ul) {
+    @apply mt-3 space-y-1;
+  }
+  .seo-prerender :where(a) {
+    @apply text-primary underline-offset-4 hover:underline;
+  }
+  .seo-prerender :where(nav[aria-label="Breadcrumb"]) {
+    @apply text-sm text-muted-foreground;
+  }
+  .seo-prerender :where(nav[aria-label="Shop"]) {
+    @apply mt-10 border-t pt-6 text-sm;
+  }
+}

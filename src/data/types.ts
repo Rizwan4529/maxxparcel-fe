@@ -17,6 +17,11 @@ export type Category = {
   parentId?: string
   /** Shown in the home page tiles */
   featured?: boolean
+  /** Search result title and description (empty: the name and description) */
+  seoTitle?: string
+  seoDescription?: string
+  /** Buying guide under the products: blank line = new paragraph, a line starting "## " = heading */
+  guide?: string
 }
 
 export type ProductBadge = "Best Seller" | "Hot Deal" | "New" | "Limited Stock" | "Top Rated" | "Staff Pick"
@@ -54,6 +59,10 @@ export type Product = {
   slug: string
   title: string
   brand: string
+  /** Store and Google Shopping identifiers */
+  sku?: string
+  gtin?: string
+  mpn?: string
   shortDescription: string
   longDescription: string
   /** Price in USD */

@@ -21,6 +21,9 @@ export type ApiCategory = {
   parent: number | null
   children: ApiCategory[]
   products_count: number
+  seo_title?: string
+  seo_description?: string
+  guide?: string
 }
 
 export type ApiProduct = {
@@ -28,6 +31,9 @@ export type ApiProduct = {
   slug: string
   title: string
   brand: string
+  sku?: string
+  gtin?: string
+  mpn?: string
   short_description: string
   description: string | null
   product_type: "Physical" | "Service" | "Digital"
@@ -130,6 +136,9 @@ export function toCategory(c: ApiCategory): Category {
     type: toType(c.product_type),
     parentId: c.parent ? String(c.parent) : undefined,
     featured: c.is_featured,
+    seoTitle: c.seo_title || undefined,
+    seoDescription: c.seo_description || undefined,
+    guide: c.guide || undefined,
   }
 }
 
@@ -145,6 +154,9 @@ export function toProduct(p: ApiProduct): Product {
     slug: p.slug || String(p.id),
     title: p.title,
     brand: p.brand ?? "",
+    sku: p.sku || undefined,
+    gtin: p.gtin || undefined,
+    mpn: p.mpn || undefined,
     shortDescription: p.short_description ?? "",
     longDescription: htmlToParagraphs(p.description),
     price,

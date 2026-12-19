@@ -60,6 +60,8 @@ export function summarize(text: string | null | undefined, max = 160) {
 }
 
 export function applyPageMeta(meta: PageMeta) {
+  // The server's copy of the page data (first load only): the page sets its own from here on
+  document.head.querySelectorAll('script[type="application/ld+json"][data-ssr]').forEach((el) => el.remove())
   const title = meta.title ? `${meta.title} | ${SITE_NAME}` : DEFAULT_TITLE
   const description = meta.description ? summarize(meta.description) : DEFAULT_DESCRIPTION
   const url = `${SITE_URL}${meta.path ?? window.location.pathname}`

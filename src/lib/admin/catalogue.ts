@@ -86,6 +86,8 @@ export type Category = {
   status: "Active" | "Inactive"
   seo_title: string
   seo_description: string
+  /** Buying guide under the category's products */
+  guide?: string
   products_count: number
   children_count: number
 }

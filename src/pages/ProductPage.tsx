@@ -19,6 +19,7 @@ import type { AuctionState } from "@/data/types"
 import NotFoundPage from "@/pages/NotFoundPage"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { SITE_URL } from "@/lib/seo"
+import { breadcrumbList, offerExtras } from "@/lib/structured-data"
 import { STORE } from "@/lib/store-config"
 
 export default function ProductPage() {
@@ -85,33 +86,45 @@ function useProductMeta(product: Product, auction?: AuctionState) {
   const category = getCategoryBySlug(product.category)
   const path = `/product/${product.slug}`
   const image = product.images[0]?.startsWith("http") ? product.images[0] : undefined
-  // Link previews and Google's product details (no rating fields: there are no reviews)
+  const price = auction ? (auction.currentBid ?? auction.startingBid) : product.price
+  // Same data the server sends with the first load (maxxparcel-be apps/seo/pages.py product_page)
   usePageMeta(
     { title: product.title, description: product.shortDescription || product.longDescription, image, type: "product", path },
-    {
-      "@context": "https://schema.org",
-      "@type": "Product",
-      name: product.title,
-      description: product.shortDescription || undefined,
-      image: product.images.filter((src) => src.startsWith("http")).slice(0, 4),
-      sku: product.id,
-      brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
-      category: category?.name,
-      offers: {
-        "@type": "Offer",
-        url: `${SITE_URL}${path}`,
-        priceCurrency: STORE.currency,
-        price: (auction ? (auction.currentBid ?? auction.startingBid) : product.price).toFixed(2),
-        availability: auction
-          ? auction.status === "Ended"
-            ? "https://schema.org/SoldOut"
-            : "https://schema.org/InStock"
-          : isInStock(product)
-            ? "https://schema.org/InStock"
-            : "https://schema.org/OutOfStock",
-        itemCondition: "https://schema.org/NewCondition",
+    [
+      {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.title,
+        description: product.shortDescription || undefined,
+        image: product.images.filter((src) => src.startsWith("http")).slice(0, 4),
+        sku: product.sku || product.id,
+        gtin: product.gtin,
+        mpn: product.mpn,
+        brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+        category: category?.name,
+        offers: {
+          "@type": "Offer",
+          url: `${SITE_URL}${path}`,
+          priceCurrency: STORE.currency,
+          price: price.toFixed(2),
+          availability: auction
+            ? auction.status === "Ended"
+              ? "https://schema.org/SoldOut"
+              : "https://schema.org/InStock"
+            : isInStock(product)
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+          itemCondition: "https://schema.org/NewCondition",
+          priceValidUntil: !auction && product.saleEndsAt ? product.saleEndsAt.slice(0, 10) : undefined,
+          ...(product.type === "physical" ? offerExtras(price) : {}),
+        },
       },
-    },
+      breadcrumbList([
+        { name: "Home", path: "/" },
+        ...(category ? [{ name: category.name, path: `/category/${category.slug}` }] : []),
+        { name: product.title, path },
+      ]),
+    ],
   )
 }
 

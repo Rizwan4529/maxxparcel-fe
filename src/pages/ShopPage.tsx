@@ -7,10 +7,17 @@ import { usePageMeta } from "@/hooks/use-page-meta"
 export default function ShopPage() {
   const [params] = useSearchParams()
   const q = params.get("q")?.trim() ?? ""
+  // Searches and filtered or sorted views are thin copies of the shop: kept out of search results (as the server does)
+  const filtered = [...params.keys()].length > 0
   usePageMeta(
     q
       ? { title: `Results for “${q}”`, noindex: true, path: "/shop" }
-      : { title: "Shop all products", description: "PC parts, laptops and peripherals that ship fast, plus web and design services from our studio.", path: "/shop" },
+      : {
+          title: "Shop all products",
+          description: "PC parts, laptops and peripherals that ship fast, plus web and design services from our studio.",
+          path: "/shop",
+          noindex: filtered,
+        },
   )
 
   return (
