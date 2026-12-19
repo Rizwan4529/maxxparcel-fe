@@ -45,6 +45,9 @@ export type ProductRow = {
 export type Photo = { id: number; image: string; type: "Normal" | "Front" | "Back" | "Side"; alt: string }
 
 export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked"> & {
+  /** Google Shopping identifiers: barcode (UPC / EAN) and the maker's part number */
+  gtin?: string
+  mpn?: string
   short_description: string
   description: string | null
   specs: { label: string; value: string }[]

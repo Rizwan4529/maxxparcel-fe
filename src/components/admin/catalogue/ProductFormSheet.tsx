@@ -439,6 +439,27 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
             </div>
           )}
 
+          {physical && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Barcode (GTIN)"
+                optional
+                inputMode="numeric"
+                placeholder="e.g. 0812674026123"
+                hint="The UPC or EAN under the box's barcode. Helps the product show up in Google Shopping."
+                error={errors.gtin?.message}
+                {...register("gtin")}
+              />
+              <TextField
+                label="Maker's part number (MPN)"
+                optional
+                placeholder="e.g. 900-1G136-2530-000"
+                hint="The manufacturer's model or part number."
+                {...register("mpn")}
+              />
+            </div>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label="SKU" optional placeholder="e.g. COR-K70-RGB" {...register("sku")} />
             <TextField
