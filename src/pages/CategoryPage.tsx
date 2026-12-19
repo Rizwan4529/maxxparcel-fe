@@ -59,6 +59,10 @@ export default function CategoryPage() {
           {isService ? "services, delivered online" : `products, free shipping over $${STORE.freeShippingThreshold}`}
         </p>
       </header>
+      {/* Outline for screen readers and crawlers: the cards' h3 titles sit under this */}
+      <h2 className="sr-only">
+        {category.name} {isService ? "services" : "products"}
+      </h2>
       <ProductListing key={category.slug} category={category.slug} />
       <CategoryGuide category={category} />
     </div>
