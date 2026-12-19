@@ -53,7 +53,7 @@ export function SiteHeader() {
         </Button>
 
         <Link to="/" aria-label="Maxxparcel home" className="shrink-0">
-          <Logo className="h-7 md:h-8" />
+          <Logo className="h-8 md:h-9" />
         </Link>
 
         <SearchBox className="mx-auto hidden w-full max-w-xl md:block" />

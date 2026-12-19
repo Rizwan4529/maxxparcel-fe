@@ -212,4 +212,7 @@ Waiting on Rizwi:
 ## Deployed (2026-12-19): maxxparcel.com on the shared AWS server
 - Storefront https://maxxparcel.com (www redirects) built on the server from this repo; API https://api.maxxparcel.com.
 - Server shared with Bidalot: Maxxparcel runs as supervisor group `maxxparcel` (unique program names), port 8001, own Postgres db, RabbitMQ vhost and logs. Details: maxxparcel-be/docs/deploy.md "Live setup".
-- Next: CI/CD for both repos; super admin; Brevo, Stripe and Shippo keys.
+- Email goes through Maxxparcel's Gmail account (App Password in the server .env).
+- New logo everywhere (header, footer, admin, auth pages, blog, error page, emails) made from Maxxparcel's own artwork: a light version (no glow, "Maxx" ink) and a dark version (the original with glow) on one canvas size. Favicon (.ico 16/32/48 and 96px PNG), Apple touch icon, PWA icons (192, 512, 512 maskable), 1024 app icon and a new 1200x630 link preview.
+- CI/CD in both repos: every push to main is checked (backend: full tests and migration check; storefront: lint, type check, build) and then deployed to the server, restarting only Maxxparcel's processes. Dedicated deploy key, health checks and rollback (backend docs/deploy.md section 4).
+- Next: full SEO pass; super admin; Stripe and Shippo keys.

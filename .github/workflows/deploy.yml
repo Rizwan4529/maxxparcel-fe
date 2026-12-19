@@ -1,0 +1,79 @@
+name: Check and deploy storefront
+
+# Every push to main is checked, then built and published on the shared AWS server (nginx serves ./dist).
+# Docs-only pushes skip both. "Run workflow" in the Actions tab deploys by hand.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "prompts/**"
+  workflow_dispatch:
+
+# One deploy at a time, a newer push waits for the running one to finish
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Type check, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Same public values as production, so the build (and its sitemap) matches what goes live
+      VITE_API_URL: https://api.maxxparcel.com/api
+      VITE_SITE_URL: https://maxxparcel.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22" # the server's version
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check and build
+        run: npm run build
+
+  deploy:
+    name: Deploy to server
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://maxxparcel.com
+    steps:
+      - name: Build and publish on the server
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          # AWS EC2 shared with Bidalot (Ubuntu 24.04), the site lives in /home/projects/maxxparcel-fe
+          username: ${{ secrets.SERVER_USER }}
+          # Private key lives in GitHub → Settings → Secrets → SERVER_SSH_KEY, never in this file
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          command_timeout: 15m
+          script: |
+            set -e
+            cd /home/projects/maxxparcel-fe
+            # Run the deploy script from the commit being deployed, not the one still checked out
+            git fetch -q origin main
+            SCRIPT=$(mktemp)
+            trap 'rm -f "$SCRIPT"' EXIT
+            git show origin/main:deploy/deploy.sh > "$SCRIPT"
+            APP_DIR=/home/projects/maxxparcel-fe bash "$SCRIPT"
+
+      - name: Public check
+        run: |
+          for i in $(seq 1 10); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' https://maxxparcel.com/ || true)
+            [ "$CODE" = "200" ] && { echo "maxxparcel.com answers 200"; exit 0; }
+            sleep 3
+          done
+          echo "maxxparcel.com answered $CODE"; exit 1
