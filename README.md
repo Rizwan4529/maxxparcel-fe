@@ -75,7 +75,7 @@ npm run lint
 - Star ratings and reviews are commented out for now (no reviews feature yet).
 - **Auctions:** the backend's `seed_demo_auctions` command creates a live, an upcoming and an ended auction with bids (bidders `sam@example.com` / `lee@example.com`, password `Maxx!2026pass`). The challenge coin lot has front, back and side photos, so its page shows the 360° view. Bidding itself (the bid dialog) comes in the next prompt; "Place bid" sends signed-out visitors to sign in first.
 
-**SEO:** every public page sets its title, description, preview image and canonical link (`usePageMeta`, src/hooks/use-page-meta.ts). Product pages add Product JSON-LD (no rating fields), posts add BlogPosting, the FAQ adds FAQPage. Account, cart, checkout and the emailed-link pages are `noindex`. The default link preview is `public/og-image.png`.
+**SEO:** every public page sets its title, description, preview image and canonical link (`usePageMeta`, src/hooks/use-page-meta.ts). Product pages add Product JSON-LD (no rating fields) and a BreadcrumbList, categories a BreadcrumbList, ItemList and their buying guide, posts BlogPosting, the FAQ FAQPage and the home page Organization and WebSite. Account, cart, checkout, the emailed-link pages and shop searches are `noindex`. The default link preview is `public/og-image.png`. On production the backend sends each page's head, structured data and crawler text with the first load (`script[data-ssr]` blocks, removed when the app starts); see maxxparcel-be/docs/seo.md.
 
 **Announcement bar:** shown above the header when Business settings turn it on (text, optional link, tone brand / night / accent / lavender). Visitors can close it until the text changes.
 
