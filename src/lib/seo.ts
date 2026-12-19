@@ -59,6 +59,15 @@ export function summarize(text: string | null | undefined, max = 160) {
   return `${plain.slice(0, max - 1).replace(/\s+\S*$/, "")}…`
 }
 
+/**
+ * A product's search snippet: its own summary, with the buying sentence after it when the summary alone is short.
+ * Same rule as the server's first load (maxxparcel-be apps/seo/pages.py product_page).
+ */
+export function productDescription(summary: string | null | undefined, pitch: string) {
+  const own = summarize(summary)
+  return own.length >= 120 ? own : summarize(`${own} ${pitch}`.trim())
+}
+
 export function applyPageMeta(meta: PageMeta) {
   // The server's copy of the page data (first load only): the page sets its own from here on
   document.head.querySelectorAll('script[type="application/ld+json"][data-ssr]').forEach((el) => el.remove())

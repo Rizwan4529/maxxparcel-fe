@@ -18,7 +18,7 @@ import { useLiveAuction } from "@/hooks/use-live-auction"
 import type { AuctionState } from "@/data/types"
 import NotFoundPage from "@/pages/NotFoundPage"
 import { usePageMeta } from "@/hooks/use-page-meta"
-import { SITE_URL } from "@/lib/seo"
+import { SITE_URL, productDescription } from "@/lib/seo"
 import { breadcrumbList, offerExtras } from "@/lib/structured-data"
 import { STORE } from "@/lib/store-config"
 
@@ -87,9 +87,24 @@ function useProductMeta(product: Product, auction?: AuctionState) {
   const path = `/product/${product.slug}`
   const image = product.images[0]?.startsWith("http") ? product.images[0] : undefined
   const price = auction ? (auction.currentBid ?? auction.startingBid) : product.price
+  const cents = new Intl.NumberFormat("en-US", { style: "currency", currency: STORE.currency })
+  const shipping = Number.isFinite(STORE.freeShippingThreshold)
+    ? `free US shipping over ${cents.format(STORE.freeShippingThreshold)}`
+    : "fast US shipping"
+  const pitch = auction
+    ? `Bid on ${product.title} at Maxxparcel. Current price ${cents.format(price)}.`
+    : product.type === "physical"
+      ? `Buy ${product.title} for ${cents.format(price)} at Maxxparcel. ${isInStock(product) ? "In stock" : "Out of stock"}, ${shipping}, ${STORE.returnDays}-day returns.`
+      : `Buy ${product.title} for ${cents.format(price)} at Maxxparcel, delivered by our own studio.`
   // Same data the server sends with the first load (maxxparcel-be apps/seo/pages.py product_page)
   usePageMeta(
-    { title: product.title, description: product.shortDescription || product.longDescription, image, type: "product", path },
+    {
+      title: product.title,
+      description: productDescription(product.shortDescription || product.longDescription, pitch),
+      image,
+      type: "product",
+      path,
+    },
     [
       {
         "@context": "https://schema.org",
