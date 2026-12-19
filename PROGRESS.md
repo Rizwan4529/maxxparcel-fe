@@ -208,3 +208,8 @@ Waiting on Rizwi:
 - Vercel or the same server for the storefront.
 - An off-server backup bucket (BACKUP_S3_URI).
 - The go-ahead to push and deploy, then the smoke tests in test mode and the live switch (docs/go-live-checklist.md).
+
+## Deployed (2026-12-19): maxxparcel.com on the shared AWS server
+- Storefront https://maxxparcel.com (www redirects) built on the server from this repo; API https://api.maxxparcel.com.
+- Server shared with Bidalot: Maxxparcel runs as supervisor group `maxxparcel` (unique program names), port 8001, own Postgres db, RabbitMQ vhost and logs. Details: maxxparcel-be/docs/deploy.md "Live setup".
+- Next: CI/CD for both repos; super admin; Brevo, Stripe and Shippo keys.
