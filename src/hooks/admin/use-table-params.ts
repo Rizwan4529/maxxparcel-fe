@@ -14,6 +14,8 @@ export type TableParams = {
   setSort: (sort: { id: string; desc: boolean } | null) => void
   setSearch: (search: string) => void
   setFilter: (key: string, value: string | null) => void
+  /** Several filters in one go (separate setFilter calls in a row would each start from the same URL) */
+  setFilters: (changes: Record<string, string | null>) => void
   clearFilters: () => void
   /** limit / offset / order / order_by / search plus the filters, ready for the API */
   query: Record<string, string | number>
@@ -61,6 +63,7 @@ export function useTableParams({ defaultSort = "-created_at", defaultSize = 25 }
     setSort: (s) => update({ sort: s ? `${s.desc ? "-" : ""}${s.id}` : "" }, false),
     setSearch: (q) => update({ q: q.trim() || null }),
     setFilter: (k, v) => update({ [k]: v }),
+    setFilters: (changes) => update(changes),
     clearFilters: () => update({ q: null, ...Object.fromEntries(Object.keys(filters).map((k) => [k, null])) }),
     query: {
       limit: pageSize,

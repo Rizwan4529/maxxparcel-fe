@@ -42,7 +42,7 @@ const THINGS: Record<string, { section: string; label: string; hint?: string }> 
   faq: { section: "content", label: "FAQs" },
   contact_us: { section: "content", label: "Contact inbox" },
   contact_subject: { section: "content", label: "Contact form subjects" },
-  hotlink: { section: "content", label: "Hot links" },
+  hotlink: { section: "content", label: "Embedder", hint: "Hosted product images, the HTML made from them, saved HTML and its emails" },
   user: { section: "team", label: "Staff", hint: "Deactivate covers reactivating too" },
   role: { section: "team", label: "Roles and permissions" },
   business: { section: "system", label: "Settings and pages", hint: "Store settings, shipping charges, pages and the announcement bar" },

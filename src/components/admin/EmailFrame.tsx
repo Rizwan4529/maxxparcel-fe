@@ -37,9 +37,16 @@ export function EmailFrame(props: FrameProps) {
   return <Frame key={props.width} {...props} />
 }
 
-type FrameProps = { html: string; title: string; width: EmailWidth; minHeight?: number }
+type FrameProps = {
+  html: string
+  title: string
+  width: EmailWidth
+  minHeight?: number
+  /** Desktop width: an email reads at 680px, a website block uses the full width */
+  desktop?: "email" | "full"
+}
 
-function Frame({ html, title, width, minHeight = 400 }: FrameProps) {
+function Frame({ html, title, width, minHeight = 400, desktop = "email" }: FrameProps) {
   const [height, setHeight] = useState(minHeight)
   const doc = html.replace(/<head([^>]*)>/i, '<head$1><base target="_blank">')
   return (
@@ -56,7 +63,7 @@ function Frame({ html, title, width, minHeight = 400 }: FrameProps) {
         d.querySelectorAll("img").forEach((img) => img.addEventListener("load", measure, { once: true }))
       }}
       style={{ height }}
-      className={cn("mx-auto block w-full rounded-xl border bg-white shadow-sm transition-[max-width] duration-300", width === "desktop" ? "max-w-[680px]" : "max-w-[375px]")}
+      className={cn("mx-auto block w-full rounded-xl border bg-white shadow-sm transition-[max-width] duration-300", width === "desktop" ? (desktop === "full" ? "max-w-full" : "max-w-[680px]") : "max-w-[375px]")}
     />
   )
 }

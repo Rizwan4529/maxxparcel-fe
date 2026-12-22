@@ -3,6 +3,7 @@ import {
   Bell,
   BookOpen,
   ClipboardList,
+  CodeXml,
   FileWarning,
   FolderTree,
   Gavel,
@@ -106,6 +107,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { path: "blog", label: "Blog", Icon: Newspaper, permission: P.readNews },
       { path: "faqs", label: "FAQs", Icon: HelpCircle, permission: P.readFaq },
+      { path: "embedder", label: "Embedder", Icon: CodeXml, permission: P.readHotlink },
       { path: "inbox", label: "Contact inbox", Icon: Inbox, permission: P.readContact, badge: "contact_new" },
       { path: "pages", label: "Pages & announcement bar", Icon: LayoutTemplate, permission: P.readBusiness },
     ],
