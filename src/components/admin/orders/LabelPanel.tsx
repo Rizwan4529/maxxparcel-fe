@@ -326,7 +326,9 @@ function LabelForm({
       },
     },
   )
-  const buy = useAdminMutation(() => buyLabel(shipment!.id, rateId!), { invalidate: [ORDERS_KEY, LABELS_KEY] })
+  // The ids come in with the press: the React Compiler reads what this function captures on every render,
+  // and there is no shipment until the rates are back
+  const buy = useAdminMutation((v: { shipmentId: number; rateId: string }) => buyLabel(v.shipmentId, v.rateId), { invalidate: [ORDERS_KEY, LABELS_KEY] })
   const chosen = shipment?.rates.find((r) => r.rate_id === rateId)
   const reset = () => {
     setShipment(null)
@@ -353,13 +355,13 @@ function LabelForm({
           </Button>
         </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-          <input aria-label="Name" value={address.name} onChange={set("name")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
+          <input aria-label="Name" placeholder="Name" value={address.name} onChange={set("name")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
           <input aria-label="Phone" value={address.phone} onChange={set("phone")} placeholder="Phone" className={cn(inputClass, "col-span-2 sm:col-span-3")} />
-          <input aria-label="Street" value={address.street1} onChange={set("street1")} className={cn(inputClass, "col-span-2 sm:col-span-4")} />
+          <input aria-label="Street" placeholder="Street" value={address.street1} onChange={set("street1")} className={cn(inputClass, "col-span-2 sm:col-span-4")} />
           <input aria-label="Apartment, suite" value={address.street2} onChange={set("street2")} placeholder="Apt, suite" className={cn(inputClass, "col-span-2")} />
-          <input aria-label="City" value={address.city} onChange={set("city")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
-          <input aria-label="State" value={address.state} onChange={set("state")} className={cn(inputClass, "sm:col-span-1")} />
-          <input aria-label="ZIP code" value={address.zip} onChange={set("zip")} className={cn(inputClass, "sm:col-span-2")} />
+          <input aria-label="City" placeholder="City" value={address.city} onChange={set("city")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
+          <input aria-label="State" placeholder="State" value={address.state} onChange={set("state")} className={cn(inputClass, "sm:col-span-1")} />
+          <input aria-label="ZIP code" placeholder="ZIP code" value={address.zip} onChange={set("zip")} className={cn(inputClass, "sm:col-span-2")} />
         </div>
         {check && (
           <div className={cn("mt-2 rounded-xl px-3 py-2 text-sm", check.valid ? "bg-success/10 text-success-ink" : "bg-warning/10 text-warning-ink")} role="status">
@@ -514,7 +516,7 @@ function LabelForm({
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="xl" className="max-sm:w-full" data-guide={G.buyLabel} onClick={() => buy.mutate(undefined)} disabled={!rateId || buy.isPending}>
+            <Button size="xl" className="max-sm:w-full" data-guide={G.buyLabel} onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
               {buy.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <PackageCheck data-icon="inline-start" />} Buy label
             </Button>
             <Button size="xl" variant="ghost" className="max-sm:w-full" onClick={reset}>

@@ -96,7 +96,7 @@ export const GUIDES: Guide[] = [
       { target: G.addressCheck, on: "next", optional: true, title: "Check the address", text: "Press “Check address”. If a better version comes back, use it." },
       { target: G.labelPackage, on: "next", optional: true, title: "Choose the package", text: "Pick the box you're using and make sure the weight is right." },
       { target: G.getRates, on: "press", optional: true, title: "Press “Get rates”", text: "It asks for today's postage prices. This is free." },
-      { target: G.rateList, on: "next", onlyIf: G.getRates, title: "Choose how to send it", text: "The cheapest is marked. Press the one you want.", missing: "Getting the prices. This can take a few seconds." },
+      { target: G.rateList, on: "next", onlyIf: G.getRates, title: "Choose how to send it", text: "The cheapest is marked. Press the one you want.", missing: "Getting the prices. This can take a few seconds. If a message says something is missing, fill it in and press “Get rates” again." },
       { target: G.buyLabel, on: "press", onlyIf: G.getRates, title: "Buy the label", text: "This spends real money. The order becomes shipped and the customer gets the tracking number by email." },
       { target: G.openLabel, on: "next", onlyIf: G.getRates, title: "Open the label and print it", text: "Tape it on the box and hand the parcel over.", missing: "The label shows up here once it's bought. This can take a few seconds." },
       { target: G.trackingNumber, on: "next", unless: G.getRates, title: "Add the tracking number", text: "Buy postage at the post office, press this button and type the number from the receipt.", missing: "This order can't be sent right now. The box at the top says why. Go back and press another order." },
