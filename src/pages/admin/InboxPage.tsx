@@ -8,6 +8,7 @@ import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DetailSheet } from "@/components/admin/DetailSheet"
+import { StatusTabs } from "@/components/admin/StatusTabs"
 import { PersonAvatar } from "@/components/admin/people/PeopleBits"
 import { useTableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
@@ -25,6 +26,7 @@ import {
   type ContactStatus,
   type ContactSubject,
 } from "@/lib/admin/content"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { formatCount, parseApiDate, timeAgo } from "@/lib/format"
@@ -48,9 +50,9 @@ const STATUS_TONE: Record<ContactStatus, string> = {
   Closed: "bg-muted text-muted-foreground",
 }
 
-/** Contact inbox: messages from the contact form. Reply by email from here, then close what needs nothing more. */
+/** Customer messages: messages from the contact form. Reply by email from here, then close what needs nothing more. */
 export default function InboxPage() {
-  usePageMeta({ title: "Contact inbox", noindex: true })
+  usePageMeta({ title: "Customer messages", noindex: true })
   const params = useTableParams({ defaultSort: "-created_at", defaultSize: 25 })
   const [subjectsOpen, setSubjectsOpen] = useState(false)
   const view = params.filters.status ?? "New"
@@ -93,7 +95,7 @@ export default function InboxPage() {
   return (
     <>
       <AdminPageHeader
-        title="Contact inbox"
+        title="Customer messages"
         description="Messages from the contact form. Your reply is emailed to the customer; they answer by email."
         actions={
           canSubjects ? (
@@ -105,22 +107,7 @@ export default function InboxPage() {
       />
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <nav aria-label="Message status" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-          {VIEWS.map((v) => (
-            <button
-              key={v.key}
-              type="button"
-              onClick={() => params.setFilter("status", v.key === "New" ? null : v.key)}
-              aria-current={view === v.key ? "page" : undefined}
-              className={cn(
-                "h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
-                view === v.key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {v.label}
-            </button>
-          ))}
-        </nav>
+        <StatusTabs label="Message status" tabs={VIEWS} value={view} onChange={(key) => params.setFilter("status", key === "New" ? null : key)} className="mb-0 max-sm:mb-0" />
         <div className="flex flex-col gap-2 sm:flex-row">
           <SearchBox value={params.search} onChange={params.setSearch} />
           <select value={params.filters.subject ?? ""} onChange={(e) => params.setFilter("subject", e.target.value || null)} aria-label="Subject" className={selectClass}>
@@ -157,6 +144,7 @@ export default function InboxPage() {
                   <button
                     type="button"
                     onClick={() => open(m)}
+                    data-guide={G.messageRow}
                     aria-current={m.id === openId ? "true" : undefined}
                     className={cn("flex w-full gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50", m.id === openId && "bg-primary/6 hover:bg-primary/8")}
                   >
@@ -243,17 +231,17 @@ function Conversation({ message: m, onBack, onChanged, onDeleted }: { message: C
   const [text, setText] = useState("")
   const [deleting, setDeleting] = useState(false)
   const reply = useAdminMutation((body: string) => replyToMessage(m.id, body), {
-    invalidate: [INBOX_KEY, ["admin", "attention"]],
+    invalidate: [INBOX_KEY],
     onSuccess: (data) => {
       setText("")
       onChanged(data)
     },
   })
   const setStatus = useAdminMutation((status: ContactStatus) => setMessageStatus(m.id, status), {
-    invalidate: [INBOX_KEY, ["admin", "attention"]],
+    invalidate: [INBOX_KEY],
     onSuccess: (data) => onChanged(data),
   })
-  const remove = useAdminMutation(() => deleteMessage(m.id), { invalidate: [INBOX_KEY, ["admin", "attention"]], onSuccess: onDeleted })
+  const remove = useAdminMutation(() => deleteMessage(m.id), { invalidate: [INBOX_KEY], onSuccess: onDeleted })
 
   return (
     <article className="flex h-full flex-col" aria-label={`Message from ${m.full_name}`}>
@@ -327,6 +315,7 @@ function Conversation({ message: m, onBack, onChanged, onDeleted }: { message: C
           </label>
           <Textarea
             id={`reply-${m.id}`}
+            data-guide={G.messageReply}
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={4}
@@ -337,8 +326,8 @@ function Conversation({ message: m, onBack, onChanged, onDeleted }: { message: C
             }}
           />
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-muted-foreground">Sent from the store's email to {m.email}. Ctrl + Enter sends.</p>
-            <Button type="submit" size="lg" disabled={!text.trim() || reply.isPending}>
+            <p className="text-xs text-muted-foreground">Sent from the store's email to {m.email}.<span className="max-lg:hidden"> Ctrl + Enter sends.</span></p>
+            <Button type="submit" size="lg" data-guide={G.messageSend} disabled={!text.trim() || reply.isPending}>
               {reply.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Send data-icon="inline-start" />}
               Send reply
             </Button>
@@ -350,7 +339,7 @@ function Conversation({ message: m, onBack, onChanged, onDeleted }: { message: C
         open={deleting}
         onOpenChange={setDeleting}
         title="Delete this message?"
-        description="It's removed from the inbox with its replies. To keep it but clear it away, close it instead."
+        description="It's removed with its replies. To keep it but clear it away, close it instead."
         onConfirm={() => remove.mutateAsync(undefined)}
       />
     </article>

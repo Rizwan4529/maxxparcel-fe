@@ -1,13 +1,17 @@
 import { useEffect, useId, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useQuery, keepPreviousData } from "@tanstack/react-query"
-import { CornerDownLeft, Loader2, Package, Receipt, Search, User } from "lucide-react"
+import { CirclePlay, CornerDownLeft, Loader2, Package, Receipt, Search, User } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { adminSearch, type SearchResults } from "@/lib/admin/api"
+import { searchGuides } from "@/lib/admin/guides"
+import { orderStatusText } from "@/lib/admin/orders"
 import { formatPrice } from "@/lib/format"
+import { useAdminAuthStore } from "@/stores/admin-auth"
+import { useGuidePlayer } from "@/stores/guide-player"
 import { cn } from "@/lib/utils"
 
-type Hit = { key: string; group: string; title: string; detail: string; href: string; Icon: typeof Package }
+type Hit = { key: string; group: string; title: string; detail: string; Icon: typeof Package } & ({ href: string; guide?: undefined } | { guide: string; href?: undefined })
 
 function toHits(r: SearchResults | undefined): Hit[] {
   if (!r) return []
@@ -16,7 +20,7 @@ function toHits(r: SearchResults | undefined): Hit[] {
       key: `o${o.id}`,
       group: "Orders",
       title: o.order_number,
-      detail: [o.customer_email, o.status, formatPrice(Number(o.total_amount))].filter(Boolean).join(" · "),
+      detail: [o.customer_email, orderStatusText(o.status), formatPrice(Number(o.total_amount))].filter(Boolean).join(" · "),
       href: `/admin/orders/${o.id}`,
       Icon: Receipt,
     })),
@@ -99,13 +103,17 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
     enabled: term.length >= 2,
     placeholderData: keepPreviousData,
   })
-  const hits = term.length >= 2 ? toHits(results.data) : []
+  const permissions = useAdminAuthStore((s) => s.permissions)
+  const startGuide = useGuidePlayer((s) => s.start)
+  const guides: Hit[] = (term.length >= 2 ? searchGuides(term, permissions) : []).map((g) => ({ key: `g${g.id}`, group: "Show me how", title: g.title, detail: "Step by step, on the screen", guide: g.id, Icon: CirclePlay }))
+  const hits = term.length >= 2 ? [...guides, ...toHits(results.data)] : []
   const current = Math.min(active, Math.max(0, hits.length - 1))
 
   const go = (hit: Hit | undefined) => {
     if (!hit) return
     onClose()
-    navigate(hit.href)
+    if (hit.guide) startGuide(hit.guide)
+    else navigate(hit.href!)
   }
 
   return (

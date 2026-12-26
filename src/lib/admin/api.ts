@@ -62,7 +62,7 @@ export async function loadAdminProfile() {
 }
 
 /** Saves the staff member's own profile: JSON for fields (profile_image: null removes the photo), FormData for a new photo. */
-export async function updateAdminProfile(patch: Partial<Pick<AdminUser, "first_name" | "last_name" | "mobile" | "system_alerts" | "profile_image">> | FormData) {
+export async function updateAdminProfile(patch: Partial<Pick<AdminUser, "first_name" | "last_name" | "mobile" | "system_alerts" | "profile_image" | "simple_mode">> | FormData) {
   const { data, message } = await adminRequest<AdminProfile>("user/v1/profile/", { method: "PATCH", body: patch })
   const { permissions, ...rest } = data
   const user: AdminUser = { ...rest }
@@ -80,7 +80,7 @@ export const changeAdminPassword = (oldPassword: string, newPassword: string) =>
 /* ---------- Shell: badges, search, notifications ---------- */
 
 /** Only the counts the role can open are present. */
-export type Attention = { contact_new?: number; requests_open?: number; orders_to_ship?: number }
+export type Attention = { contact_new?: number; requests_open?: number; orders_to_ship?: number; services_to_start?: number; out_of_stock?: number }
 
 export const getAttention = () => adminApi<Attention>("analytics/v1/attention/admin/")
 

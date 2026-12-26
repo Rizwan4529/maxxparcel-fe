@@ -1,17 +1,20 @@
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { ArrowRight, ChevronDown, Printer, Receipt, Settings2, Truck } from "lucide-react"
+import { ArrowRight, ChevronDown, ChevronRight, Printer, Receipt, Settings2, Truck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DataTable } from "@/components/admin/DataTable"
+import { StatusTabs } from "@/components/admin/StatusTabs"
 import { ContentsTag, OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
 import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
-import { ORDERS_KEY, ORDER_STATUSES, TRACKING_LABELS, bulkStatus, getStoreConfig, listOrders, type OrderRow, type OrderStatus } from "@/lib/admin/orders"
+import { ORDERS_KEY, ORDER_STATUSES, TRACKING_LABELS, bulkStatus, getStoreConfig, listOrders, orderStatusText, type OrderRow, type OrderStatus } from "@/lib/admin/orders"
+import { G } from "@/lib/admin/guide-targets"
+import { nextStep } from "@/lib/admin/next-step"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
@@ -26,8 +29,8 @@ const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-d
 
 const VIEWS: { key: string; label: string; status?: OrderStatus }[] = [
   { key: "", label: "All" },
-  { key: "Pending", label: "Pending", status: "Pending" },
-  { key: "Processing", label: "To fulfil", status: "Processing" },
+  { key: "Pending", label: "Not paid yet", status: "Pending" },
+  { key: "Processing", label: "To do", status: "Processing" },
   { key: "Shipped", label: "Shipped", status: "Shipped" },
   { key: "Delivered", label: "Delivered", status: "Delivered" },
   { key: "Cancelled", label: "Cancelled", status: "Cancelled" },
@@ -110,7 +113,7 @@ export default function OrdersPage() {
     }),
     col.accessor("status", {
       header: "Status",
-      meta: { label: "Status", exportValue: (o) => o.status_label },
+      meta: { label: "Status", exportValue: (o) => orderStatusText(o.status, o.status_label) },
       cell: ({ row }) => (
         <div className="flex flex-col items-start gap-1">
           <OrderStatusPill status={row.original.status} label={row.original.status_label} />
@@ -144,10 +147,10 @@ export default function OrdersPage() {
     <>
       <AdminPageHeader
         title="Orders"
-        description="Every sale and auction order. Open one to change its status, refund it or buy a shipping label."
+        description="Open an order to see what to do next."
         actions={
           canShip ? (
-            <Button asChild size="xl" variant="outline">
+            <Button asChild size="xl" variant="outline" className="max-md:hidden">
               <Link to="/admin/shipping-labels">
                 <Printer data-icon="inline-start" /> Ship in bulk
               </Link>
@@ -157,22 +160,7 @@ export default function OrdersPage() {
       />
       <StoreCharges />
 
-      <nav aria-label="Order status" className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {VIEWS.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            onClick={() => params.setFilter("status", v.key || null)}
-            aria-current={status === v.key ? "page" : undefined}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
-              status === v.key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {v.label}
-          </button>
-        ))}
-      </nav>
+      <StatusTabs label="Order status" tabs={VIEWS} value={status} onChange={(key) => params.setFilter("status", key || null)} />
 
       <DataTable
         id="orders"
@@ -188,6 +176,9 @@ export default function OrdersPage() {
         searchPlaceholder="Search orders or customers"
         filters={<OrderFilters params={params} />}
         onRowClick={(o) => navigate(`/admin/orders/${o.id}`)}
+        mobileCard={(o) => <OrderCard order={o} />}
+        cardGuide={G.orderCard}
+        tabFilter="status"
         exportRows={async () => (await listOrders({ ...params.query, limit: 1000, offset: 0 })).data}
         bulkActions={
           canEdit
@@ -200,7 +191,7 @@ export default function OrdersPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
                     <DropdownMenuLabel className="text-xs text-muted-foreground">Move {selected.length === 1 ? "this order" : `${selected.length} orders`} to</DropdownMenuLabel>
-                    {ORDER_STATUSES.filter((s) => s !== "Pending").map((s) => (
+                    {bulkStatuses(selected).map((s) => (
                       <DropdownMenuItem key={s} onSelect={() => setBulk({ rows: selected, status: s, clear })}>
                         <OrderStatusPill status={s} />
                       </DropdownMenuItem>
@@ -220,13 +211,13 @@ export default function OrdersPage() {
       <ConfirmDialog
         open={bulk !== null}
         onOpenChange={(o) => !o && setBulk(null)}
-        title={bulk ? `Mark ${bulk.rows.length === 1 ? bulk.rows[0].order_number : `${bulk.rows.length} orders`} as ${bulk.status}?` : ""}
+        title={bulk ? `Mark ${bulk.rows.length === 1 ? bulk.rows[0].order_number : `${bulk.rows.length} orders`} as ${orderStatusText(bulk.status)}?` : ""}
         description={
           bulk?.status === "Cancelled"
-            ? "This only changes the status: no money goes back. To refund a paid order, open it and use Cancel & refund."
-            : "Each customer gets the usual status email. Orders that can't move to this status are left as they are and listed in the message."
+            ? "These orders aren't paid, so no money goes back. If one of them can't be cancelled, none of them change and the message says why."
+            : "Each customer gets the usual status email. If one of these orders can't move to this status, none of them change and the message says why."
         }
-        confirmLabel={bulk ? `Mark as ${bulk.status}` : "Update"}
+        confirmLabel={bulk ? `Mark as ${orderStatusText(bulk.status)}` : "Update"}
         destructive={bulk?.status === "Cancelled"}
         onConfirm={() =>
           setStatus.mutateAsync({ ids: bulk?.rows.map((o) => o.id) ?? [], status: bulk!.status }).then(() => {
@@ -235,6 +226,51 @@ export default function OrdersPage() {
         }
       />
     </>
+  )
+}
+
+/** The server refuses Returned (a refunded return sets it) and cancelling paid orders (that needs a refund) */
+const bulkStatuses = (rows: OrderRow[]) =>
+  ORDER_STATUSES.filter((s) => s !== "Pending" && s !== "Returned" && !(s === "Cancelled" && rows.some((o) => o.payment_state !== "Unpaid")))
+
+function OrderCard({ order: o }: { order: OrderRow }) {
+  const canEdit = useCan(P.updateOrder)
+  const first = o.items[0]
+  const step = nextStep(
+    { ...o, request: o.open_request, hasLabel: o.label?.state === "bought", tracking_number: o.label?.tracking_number ?? null },
+    { canEdit, canLabel: false, labelsReady: false },
+  )
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-3">
+        <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl border bg-muted">
+          {first?.thumbnail ? <img src={first.thumbnail} alt="" className="size-full object-cover" loading="lazy" /> : <Receipt className="size-5 text-muted-foreground" aria-hidden />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <p className="truncate font-semibold">{o.customer?.name ?? "Guest"}</p>
+            <p className="font-price">{formatPrice(Number(o.total_amount))}</p>
+          </div>
+          <p className="truncate text-sm">
+            {first ? first.title : "No items"}
+            {o.item_count > 1 && <span className="text-muted-foreground"> and {o.item_count - 1} more</span>}
+          </p>
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+            <Link to={`/admin/orders/${o.id}`} onClick={(e) => e.stopPropagation()}>
+              {o.order_number}
+            </Link>{" "}
+            · {dateFmt.format(parseApiDate(o.created_at))}
+          </p>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t pt-3">
+        <OrderStatusPill status={o.status} label={o.status_label} />
+        <span className={cn("flex min-w-0 items-center gap-1 text-right text-sm", step.tone === "do" ? "font-semibold text-primary" : "text-muted-foreground")}>
+          <span className="truncate">{step.short}</span>
+          <ChevronRight className="size-4 shrink-0" aria-hidden />
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -299,6 +335,7 @@ function OrderFilters({ params }: { params: TableParams }) {
               <option value="physical">Physical products only</option>
               <option value="services">Services only</option>
               <option value="mixed">Physical and services</option>
+              <option value="shippable">Anything to ship</option>
             </select>
           </Field>
           <Field label="Payment">
@@ -354,7 +391,7 @@ function StoreCharges() {
     ["Returns window", `${c.return_days} days`],
   ]
   return (
-    <section aria-label="Store charges" className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border bg-card px-4 py-3 text-sm shadow-soft">
+    <section aria-label="Store charges" className="mb-5 hidden md:flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl border bg-card px-4 py-3 text-sm shadow-soft">
       <h2 className="font-heading text-sm font-bold">Store charges</h2>
       <dl className="flex flex-wrap gap-x-5 gap-y-1">
         {items.map(([k, v]) => (

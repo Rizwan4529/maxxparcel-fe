@@ -288,6 +288,7 @@ export default function CampaignsPage() {
         title={`Stop "${cancelling?.name ?? "this campaign"}"?`}
         description="Nobody else gets it. Emails already sent stay sent. A cancelled campaign can't be restarted, but you can duplicate it."
         confirmLabel="Cancel sending"
+        cancelLabel="Keep sending"
         onConfirm={async () => cancelling && act.mutateAsync({ id: cancelling.id, action: "cancel" })}
       />
     </>

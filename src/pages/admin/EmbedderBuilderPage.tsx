@@ -297,6 +297,7 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
         title="Leave without saving?"
         description="Your changes to this HTML will be lost."
         confirmLabel="Leave"
+        cancelLabel="Keep editing"
         onConfirm={async () => blocker.state === "blocked" && blocker.proceed()}
       />
     </div>

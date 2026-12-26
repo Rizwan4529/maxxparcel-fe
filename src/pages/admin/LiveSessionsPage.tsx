@@ -35,7 +35,7 @@ export default function LiveSessionsPage() {
     <>
       <AdminPageHeader
         title="Live sessions"
-        description="Every lot of the running auction: current bid, leader, bids and watchers."
+        description="Every product in the running auction: current bid, leader, bids and watchers."
         actions={
           <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
             <span className={cn("size-2 rounded-full", live.isError ? "bg-error" : "animate-pulse bg-success")} aria-hidden />
@@ -151,17 +151,17 @@ function AuctionBoard({ auction, now, onEnd }: { auction: LiveAuction; now: numb
         </div>
         {soon && (
           <p className={cn("relative mt-4 rounded-xl px-3.5 py-2.5 text-sm font-medium", final ? "bg-error/10 text-error" : "bg-warning/10 text-warning-ink")}>
-            {final ? "Final minutes: every lot closes together." : "Ending within the hour. Lots with a recent bid are highlighted."}
+            {final ? "Final minutes: everything closes together." : "Ending within the hour. Products with a recent bid are highlighted."}
           </p>
         )}
       </div>
 
       <div className="overflow-hidden rounded-2xl border bg-card shadow-soft">
         <table className="w-full text-sm">
-          <caption className="sr-only">Lots of {auction.title}</caption>
+          <caption className="sr-only">Products in {auction.title}</caption>
           <thead className="hidden border-b bg-muted/40 text-xs whitespace-nowrap text-muted-foreground md:table-header-group">
             <tr>
-              <th scope="col" className="px-4 py-2.5 text-left font-semibold">Lot</th>
+              <th scope="col" className="px-4 py-2.5 text-left font-semibold">Product</th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">Current bid</th>
               <th scope="col" className="px-4 py-2.5 text-left font-semibold">Leader</th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">Bids</th>
@@ -202,7 +202,7 @@ function LotLine({ lot, index, now, highlight, auctionId }: { lot: LiveLot; inde
               Lot {index + 1} · starts at {formatPrice(lot.starting_bid)}
               {lot.reserve_met !== null && (
                 <span className={cn("ml-1.5 inline-block rounded-full px-1.5 py-px font-semibold whitespace-nowrap", lot.reserve_met ? "bg-success/12 text-success-ink" : "bg-warning/12 text-warning-ink")}>
-                  {lot.reserve_met ? "Reserve met" : `Reserve ${formatPrice(lot.reserve_price ?? 0)} not met`}
+                  {lot.reserve_met ? "Lowest price reached" : `Lowest price ${formatPrice(lot.reserve_price ?? 0)} not reached`}
                 </span>
               )}
             </p>

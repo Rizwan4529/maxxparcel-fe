@@ -448,3 +448,39 @@
     @apply mt-10 border-t pt-6 text-sm;
   }
 }
+
+/*
+ * The admin on a phone or tablet (html.admin-ui is set by AdminLayout, so dialogs and menus drawn outside the page are
+ * covered too): 16px text in every field, so iPhones don't zoom in while typing, and controls big enough for a thumb.
+ */
+@media (width < 64rem) {
+  html.admin-ui
+    :is(textarea, select, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"])) {
+    font-size: 1rem;
+  }
+  html.admin-ui [data-guide] {
+    scroll-margin-top: 5.5rem;
+  }
+  html.admin-ui :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .sr-only)) {
+    min-height: 2.75rem;
+  }
+  html.admin-ui :is([data-slot="button"], [data-slot$="-trigger"]):not([data-variant="link"]) {
+    min-height: 2.75rem;
+  }
+  html.admin-ui :is([data-slot="button"], [data-slot$="-trigger"])[data-size^="icon"] {
+    min-width: 2.75rem;
+  }
+  html.admin-ui :is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="select-item"]) {
+    min-height: 2.75rem;
+    font-size: 1rem;
+  }
+  /* A bigger touch area without a bigger box */
+  html.admin-ui :is([data-slot="checkbox"], [data-slot="switch"]) {
+    position: relative;
+  }
+  html.admin-ui :is([data-slot="checkbox"], [data-slot="switch"])::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem;
+  }
+}

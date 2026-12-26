@@ -16,6 +16,8 @@ export type AdminUser = {
   /** Email me system alerts (only matters when the role has receive_system_alerts) */
   system_alerts?: boolean
   receives_system_alerts?: boolean
+  /** The short menu (default); off shows every section the role can open */
+  simple_mode?: boolean
   role: { id: number; name: string; code_name?: string; access?: { area: string; actions: string[] }[] } | null
 }
 

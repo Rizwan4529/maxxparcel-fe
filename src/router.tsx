@@ -77,6 +77,7 @@ export const router = createBrowserRouter([
     ErrorBoundary: AdminErrorPage,
     children: [
       { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },
+      { path: "dashboard", lazy: page(() => import("@/pages/admin/DashboardPage")) },
       { path: "analytics", lazy: page(() => import("@/pages/admin/AnalyticsPage")) },
       { path: "profile", lazy: page(() => import("@/pages/admin/AdminProfilePage")) },
       // The editor opens over the list at /admin/products/:productId (or /new), so the list stays mounted

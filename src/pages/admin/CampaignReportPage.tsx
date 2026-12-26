@@ -198,6 +198,7 @@ export default function CampaignReportPage() {
         title={`Stop "${c.name}"?`}
         description="Nobody else gets it. Emails already sent stay sent. A cancelled campaign can't be restarted, but you can duplicate it."
         confirmLabel="Cancel sending"
+        cancelLabel="Keep sending"
         onConfirm={() => act.mutateAsync({ action: "cancel" })}
       />
       <DetailSheet open={viewing} onOpenChange={setViewing} title={c.subject} description="The email as sent, for a reader called Alex" wide>

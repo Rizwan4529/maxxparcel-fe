@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useTable, type RowData, type RowSelectionState, type SortingState, type ColumnVisibilityState as VisibilityState } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Loader2, RotateCw, Search, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Loader2, RotateCw, Search, SlidersHorizontal, X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -13,8 +13,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { useMediaQuery } from "@/hooks/use-media-query"
 import { PAGE_SIZES, type TableParams } from "@/hooks/admin/use-table-params"
 import { adminTableFeatures, exportCsv, exportExcel, type AdminColumn, type ExportColumn } from "@/lib/admin/table"
+import { G } from "@/lib/admin/guide-targets"
 import { errorMessage } from "@/lib/api"
 import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -42,6 +45,12 @@ export type DataTableProps<T extends RowData> = {
   exportRows?: () => Promise<T[]>
   empty: { icon: ReactNode; title: string; text: string; action?: ReactNode }
   onRowClick?: (row: T) => void
+  /** On phones the list shows these cards instead of the table (which is wider than the screen) */
+  mobileCard?: (row: T) => ReactNode
+  /** Names the cards for the click-by-click guides */
+  cardGuide?: string
+  /** The filter the page's own tabs set, left out of the Filter button's count */
+  tabFilter?: string
 }
 
 function readHidden(id: string): VisibilityState {
@@ -58,7 +67,7 @@ function readHidden(id: string): VisibilityState {
  */
 export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   "use no memo"
-  const { id, columns, rows, count, loading, fetching, error, onRetry, params, getRowId, bulkActions, empty, onRowClick } = props
+  const { id, columns, rows, count, loading, fetching, error, onRetry, params, getRowId, bulkActions, empty, onRowClick, mobileCard, cardGuide } = props
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => readHidden(id))
   const sorting: SortingState = params.sort ? [params.sort] : []
@@ -124,6 +133,66 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   const pages = Math.max(1, Math.ceil(count / params.pageSize))
   const visibleColumns = table.getAllLeafColumns().filter((c) => c.getIsVisible())
   const hasFilters = Boolean(params.search) || Object.keys(params.filters).length > 0
+  const phone = useMediaQuery("(width < 48rem)")
+
+  const failed = (
+    <>
+      <p className="text-sm text-muted-foreground">{errorMessage(error) || "This list couldn't be loaded."}</p>
+      {onRetry && (
+        <Button variant="outline" size="lg" className="mt-4" onClick={onRetry}>
+          <RotateCw data-icon="inline-start" /> Try again
+        </Button>
+      )}
+    </>
+  )
+  const nothing = (
+    <div className="mx-auto max-w-sm text-center">
+      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-secondary text-primary">{empty.icon}</span>
+      <p className="mt-3 font-heading text-base font-bold">{hasFilters ? "Nothing matches these filters" : empty.title}</p>
+      <p className="mt-1 text-sm text-muted-foreground">{hasFilters ? "Try another search, or clear the filters." : empty.text}</p>
+      <div className="mt-4 flex justify-center">
+        {hasFilters ? (
+          <Button variant="outline" size="lg" onClick={params.clearFilters}>
+            Clear filters
+          </Button>
+        ) : (
+          empty.action
+        )}
+      </div>
+    </div>
+  )
+
+  if (phone && mobileCard)
+    return (
+      <div className="space-y-3">
+        <Toolbar {...props} table={table} visibleColumns={visibleColumns} hasFilters={hasFilters} />
+        {loading ? (
+          <ul className="space-y-3" aria-label="Loading">
+            {[0, 1, 2, 3].map((i) => (
+              <li key={i} className="h-32 animate-pulse rounded-2xl border bg-muted" />
+            ))}
+          </ul>
+        ) : error && !rows?.length ? (
+          <div className="rounded-2xl border bg-card px-6 py-12 text-center shadow-soft">{failed}</div>
+        ) : !rows?.length ? (
+          <div className="rounded-2xl border bg-card px-6 py-12 shadow-soft">{nothing}</div>
+        ) : (
+          <ul className={cn("space-y-3 transition-opacity", fetching && "opacity-70")} aria-busy={fetching}>
+            {rows.map((row) => (
+              <li
+                key={getRowId(row)}
+                data-guide={cardGuide}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={cn("rounded-2xl border bg-card p-4 shadow-soft", onRowClick && "cursor-pointer active:bg-muted/50")}
+              >
+                {mobileCard(row)}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Pager params={params} count={count} pages={pages} />
+      </div>
+    )
 
   return (
     <div className="space-y-3">
@@ -197,37 +266,20 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
               ) : error && !rows?.length ? (
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-14 text-center">
-                    <p className="text-sm text-muted-foreground">{errorMessage(error) || "This list couldn't be loaded."}</p>
-                    {onRetry && (
-                      <Button variant="outline" size="lg" className="mt-4" onClick={onRetry}>
-                        <RotateCw data-icon="inline-start" /> Try again
-                      </Button>
-                    )}
+                    {failed}
                   </td>
                 </tr>
               ) : !rows?.length ? (
                 <tr>
                   <td colSpan={visibleColumns.length} className="px-6 py-14">
-                    <div className="mx-auto max-w-sm text-center">
-                      <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-secondary text-primary">{empty.icon}</span>
-                      <p className="mt-3 font-heading text-base font-bold">{hasFilters ? "Nothing matches these filters" : empty.title}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">{hasFilters ? "Try another search, or clear the filters." : empty.text}</p>
-                      <div className="mt-4 flex justify-center">
-                        {hasFilters ? (
-                          <Button variant="outline" size="lg" onClick={params.clearFilters}>
-                            Clear filters
-                          </Button>
-                        ) : (
-                          empty.action
-                        )}
-                      </div>
-                    </div>
+                    {nothing}
                   </td>
                 </tr>
               ) : (
                 table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
+                    data-guide={cardGuide}
                     data-state={row.getIsSelected() ? "selected" : undefined}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     className={cn(
@@ -283,7 +335,7 @@ function SearchBox({ params, placeholder }: { params: TableParams; placeholder: 
           type="button"
           onClick={() => setValue("")}
           aria-label="Clear search"
-          className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted"
+          className="absolute top-1/2 right-2 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground hover:bg-muted"
         >
           <X className="size-3.5" />
         </button>
@@ -302,12 +354,16 @@ function Toolbar<T extends RowData>({
   table,
   visibleColumns,
   hasFilters,
+  tabFilter,
 }: DataTableProps<T> & {
   table: ReturnType<typeof useTable<typeof adminTableFeatures, T>>
   visibleColumns: ReturnType<ReturnType<typeof useTable<typeof adminTableFeatures, T>>["getAllLeafColumns"]>
   hasFilters: boolean
 }) {
   const [exporting, setExporting] = useState(false)
+  const [filtering, setFiltering] = useState(false)
+  const phone = useMediaQuery("(width < 48rem)")
+  const used = Object.keys(params.filters).filter((k) => k !== tabFilter).length
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
 
   const runExport = async (kind: "csv" | "xlsx") => {
@@ -342,8 +398,38 @@ function Toolbar<T extends RowData>({
     }
   }
 
+  if (phone)
+    return (
+      <div className="flex items-center gap-2" data-guide={G.listSearch}>
+        <SearchBox params={params} placeholder={searchPlaceholder} />
+        {filters && (
+          <>
+            <Button variant="outline" className={cn("h-11 rounded-xl bg-card px-3.5", used > 0 && "border-primary text-primary")} onClick={() => setFiltering(true)} aria-haspopup="dialog">
+              <SlidersHorizontal data-icon="inline-start" /> Filter
+              {used > 0 && <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">{used}</span>}
+            </Button>
+            <Sheet open={filtering} onOpenChange={setFiltering}>
+              <SheetContent side="bottom" className="max-h-[85dvh] gap-0 rounded-t-3xl p-0">
+                <SheetTitle className="px-5 pt-5 pb-3 text-xl">Filter</SheetTitle>
+                <SheetDescription className="sr-only">Show only part of this list</SheetDescription>
+                <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pb-4 [&>select]:h-12 [&>select]:w-full [&>button]:h-12 [&>button]:w-full">{filters}</div>
+                <div className="flex gap-2 border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+                  <Button variant="outline" size="xl" className="flex-1" disabled={!hasFilters} onClick={params.clearFilters}>
+                    Clear
+                  </Button>
+                  <Button size="xl" className="flex-1" onClick={() => setFiltering(false)}>
+                    Show results
+                  </Button>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </>
+        )}
+      </div>
+    )
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2" data-guide={G.listSearch}>
       <SearchBox params={params} placeholder={searchPlaceholder} />
       {filters}
       {hasFilters && (
@@ -398,7 +484,7 @@ function Pager({ params, count, pages }: { params: TableParams; count: number; p
         {count === 0 ? "No results" : `${formatCount(from)}–${formatCount(to)} of ${formatCount(count)}`}
       </p>
       <div className="flex items-center gap-3">
-        <label className="flex items-center gap-2 text-muted-foreground">
+        <label className="flex items-center gap-2 text-muted-foreground max-md:hidden">
           Rows
           <select
             value={params.pageSize}
@@ -424,7 +510,7 @@ function Pager({ params, count, pages }: { params: TableParams; count: number; p
                 onClick={() => params.setPage(p)}
                 aria-current={p === params.page ? "page" : undefined}
                 className={cn(
-                  "grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm font-medium tabular-nums transition-colors",
+                  "grid h-11 min-w-9 place-items-center rounded-lg px-2 lg:h-8 lg:min-w-8 text-sm font-medium tabular-nums transition-colors",
                   p === params.page ? "bg-primary text-primary-foreground" : "hover:bg-muted",
                 )}
               >

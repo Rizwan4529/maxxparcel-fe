@@ -17,6 +17,7 @@ import {
   Loader2,
   Plus,
   Receipt,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Truck,
@@ -27,6 +28,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { FieldShell, inputClass, SelectField, TextField } from "@/components/checkout/Fields"
+import { LeaveGuard } from "@/components/admin/LeaveGuard"
 import { ImageDropzone } from "@/components/admin/ImageDropzone"
 import { RichTextEditor } from "@/components/admin/RichTextEditor"
 import { ProductStatePill } from "@/components/admin/catalogue/ProductStatePill"
@@ -46,6 +48,8 @@ import {
   type Product,
 } from "@/lib/admin/catalogue"
 import { BADGES, DELIVERY_PRESETS, emptyProduct, formToPayload, productSchema, productToForm, slugify, type ProductFormValues } from "@/lib/admin/product-form"
+import { useMenuMode } from "@/hooks/admin/use-admin-nav"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { historyHref } from "@/lib/admin/audit"
 import { errorMessage } from "@/lib/api"
@@ -58,7 +62,7 @@ import { cn } from "@/lib/utils"
  * the rest sits in sections below, and the fields change with the product's type (shipping for physical goods,
  * delivery for services) and category (coin details and spin photos).
  */
-export function ProductFormSheet({ productId, onClose }: { productId: number | "new" | null; onClose: () => void }) {
+export function ProductFormSheet({ productId, onClose }: { productId: number | "new" | null; onClose: (saved?: boolean) => void }) {
   const open = productId !== null
   const editingId = typeof productId === "number" ? productId : null
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: ({ signal }) => listCategories(signal), enabled: open })
@@ -108,7 +112,7 @@ export function ProductFormSheet({ productId, onClose }: { productId: number | "
   )
 }
 
-function ProductForm({ product, categories, onDone }: { product: Product | null; categories: Category[]; onDone: () => void }) {
+function ProductForm({ product, categories, onDone }: { product: Product | null; categories: Category[]; onDone: (saved?: boolean) => void }) {
   const queryClient = useQueryClient()
   const canReadAuctions = useCan(P.readAuction)
   const canReadLog = useCan(P.readAudit)
@@ -120,6 +124,8 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
   })
   const [slugTouched, setSlugTouched] = useState(!!product)
   const [formError, setFormError] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const { simple } = useMenuMode()
 
   const {
     register,
@@ -129,7 +135,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
     setValue,
     setFocus,
     getValues,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
     defaultValues: product ? productToForm(product, categories) : emptyProduct(),
@@ -146,7 +152,8 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
   const inAuction = !!product && product.status === "Auction"
 
   useEffect(() => {
-    if (!product) setFocus("title")
+    // On a phone the keyboard would cover the photos, which come first
+    if (!product && window.matchMedia("(pointer: fine)").matches) setFocus("title")
   }, [product, setFocus])
 
   const onSubmit = handleSubmit(async (values, event) => {
@@ -162,7 +169,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
         setSlugTouched(false)
         setFocus("title")
       } else {
-        onDone()
+        onDone(true)
       }
     } catch (e) {
       const text = errorMessage(e) || "The product couldn't be saved."
@@ -176,8 +183,416 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
   const tree = categoryTree(categories)
   const has = (...keys: (keyof ProductFormValues)[]) => keys.some((k) => !!errors[k])
 
+  // Each field once; the simple form and the full one below only arrange them differently
+  const photosField = (
+    <div data-guide={G.formPhotos}>
+      <Controller
+        control={control}
+        name="gallery"
+        render={({ field }) => (
+          <ImageDropzone<Photo>
+            value={field.value}
+            onChange={field.onChange}
+            upload={uploadProductPhoto}
+            urlOf={(p) => p.image}
+            keyOf={(p) => p.id}
+            max={12}
+            label="Photos"
+                onBusyChange={setUploading}
+            renderCaption={(p, i) => (
+              <input
+                value={p.alt}
+                onChange={(e) => field.onChange(field.value.map((x, idx) => (idx === i ? { ...x, alt: e.target.value } : x)))}
+                placeholder="Describe it"
+                aria-label={`Description of photo ${i + 1}`}
+                maxLength={200}
+                className="h-8 w-full rounded-md border bg-card px-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              />
+            )}
+          />
+        )}
+      />
+      {errors.gallery?.message && (
+        <p role="alert" className="mt-2 text-[0.8rem] text-destructive">
+          {coin ? "Add a front photo or at least one gallery photo." : errors.gallery.message}
+        </p>
+      )}
+    </div>
+  )
+  const titleField = (
+    <TextField
+      label="Title"
+      data-guide={G.formTitle}
+      placeholder="e.g. Corsair K70 RGB Keyboard"
+      error={errors.title?.message}
+      {...register("title", {
+        onChange: (e) => {
+          if (!slugTouched) setValue("slug", slugify(e.target.value))
+        },
+      })}
+    />
+  )
+  const brandField = (
+    <TextField label="Brand" optional placeholder="e.g. Corsair" {...register("brand")} />
+  )
+  const linkField = (
+    <FieldShell label="Link" error={errors.slug?.message} hint={!slugTouched ? "Made from the title. Edit it to choose your own." : undefined}>
+      {({ id, describedBy, invalid }) => (
+        <div className={cn(inputClass, "flex items-center gap-0 px-0 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15")}>
+          <span className="pl-3.5 text-sm whitespace-nowrap text-muted-foreground">/product/</span>
+          <input
+            id={id}
+            aria-describedby={describedBy}
+            aria-invalid={invalid}
+            placeholder={slugify(title) || "product-name"}
+            className="h-full min-w-0 flex-1 bg-transparent pr-3.5 outline-none"
+            {...register("slug", { onChange: () => setSlugTouched(true), setValueAs: (v: string) => v.trim().toLowerCase() })}
+          />
+        </div>
+      )}
+    </FieldShell>
+  )
+  const categoryField = (
+    <SelectField
+      label="Category"
+      data-guide={G.formCategory}
+      error={errors.category?.message}
+      options={[
+        { code: "", name: "Choose a category" },
+        ...tree.flatMap((c) => [{ code: String(c.id), name: c.name }, ...c.children.map((s) => ({ code: String(s.id), name: `— ${s.name}` }))]),
+      ]}
+      {...register("category", {
+        onChange: (e) => {
+          const picked = categories.find((c) => String(c.id) === e.target.value)
+          if (picked && !product) {
+            setValue("productType", picked.product_type)
+            if (picked.product_type === "Service" && !getValues("deliveryTime")) setValue("deliveryTime", "7 days")
+          }
+        },
+      })}
+    />
+  )
+  const typeField = (
+    <FieldShell label="Type">
+      {() => (
+        <Controller
+          control={control}
+          name="productType"
+          render={({ field }) => (
+            <Segmented
+              label="Product type"
+              value={field.value}
+              onChange={field.onChange}
+              options={[
+                { value: "Physical", label: "Physical" },
+                { value: "Service", label: "Service" },
+                { value: "Digital", label: "Digital" },
+              ]}
+            />
+          )}
+        />
+      )}
+    </FieldShell>
+  )
+  const summaryField = (
+    <TextField
+      label="Summary"
+      optional
+      placeholder="One line shown on product cards"
+      error={errors.shortDescription?.message}
+      {...register("shortDescription")}
+    />
+  )
+  const descriptionField = (
+    <div data-guide={G.formDescription}>
+      <RichField label="Description">
+        <Controller
+          control={control}
+          name="description"
+          render={({ field }) => (
+            <RichTextEditor label="Description" value={field.value} onChange={field.onChange} placeholder="Everything a shopper should know: features, condition, what's in the box…" />
+          )}
+        />
+      </RichField>
+    </div>
+  )
+  const labelFields = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium text-foreground/85">Badges</legend>
+        <Controller control={control} name="badges" render={({ field }) => <BadgePicker value={field.value} onChange={field.onChange} />} />
+      </fieldset>
+      <SelectField
+        label="Tag"
+        options={[{ code: "", name: tags.isPending ? "Loading tags…" : "No tag" }, ...(tags.data ?? []).map((t) => ({ code: String(t.id), name: t.name }))]}
+        {...register("tag")}
+      />
+    </div>
+  )
+  const auctionNotice = inAuction && (
+    <Notice icon={<Gavel />}>
+      {product.auction ? (
+        <>
+          In the auction <strong>“{product.auction.auction_name}”</strong>. The price below is its starting bid; manage bidding from Auctions.
+        </>
+      ) : (
+        "Waiting for the next automatic auction. The price below is its starting bid."
+      )}
+    </Notice>
+  )
+  const saleModeFields = !product && (
+    <>
+      <FieldShell label="How it's sold">
+        {() => (
+          <Controller
+            control={control}
+            name="saleMode"
+            render={({ field }) => (
+              <Segmented
+                label="How it's sold"
+                value={field.value}
+                onChange={field.onChange}
+                options={[
+                  { value: "Sale", label: "Buy It Now" },
+                  { value: "Auction", label: "Auction" },
+                ]}
+              />
+            )}
+          />
+        )}
+      </FieldShell>
+      {saleMode === "Auction" && (
+        <div className="space-y-3 rounded-xl border border-primary/20 bg-secondary/50 p-4">
+          {canReadAuctions && (
+            <SelectField
+              label="Auction"
+              options={[
+                { code: "", name: auctions.isPending ? "Loading auctions…" : "Not in an auction yet" },
+                ...(auctions.data ?? []).map((a) => ({ code: String(a.id), name: a.title })),
+              ]}
+              {...register("auction")}
+            />
+          )}
+          <Controller
+            control={control}
+            name="auctionQueue"
+            render={({ field }) => (
+              <ToggleRow
+                label="Add to the next automatic auction"
+                hint="If no auction is picked, the product waits here until the next one is created."
+                checked={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+        </div>
+      )}
+    </>
+  )
+  const priceField = (
+    <TextField
+      label={saleMode === "Auction" ? "Starting bid (USD)" : "Price (USD)"}
+      data-guide={G.formPrice}
+      inputMode="decimal"
+      placeholder="0.00"
+      error={errors.price?.message}
+      {...register("price")}
+    />
+  )
+  const costField = (
+    <TextField
+      label="Cost (USD)"
+      optional
+      inputMode="decimal"
+      placeholder="What you paid"
+      error={errors.cost?.message}
+      hint={margin !== null ? `Private. Margin ${formatPrice(Math.round(margin * 100) / 100)} per sale.` : "Private, used for profit reports."}
+      {...register("cost")}
+    />
+  )
+  const salePriceFields = saleMode === "Sale" && (
+    <div className="space-y-3 rounded-xl border bg-card p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-accent/10 text-brand-accent-ink">
+          <Sparkles className="size-4" aria-hidden />
+        </span>
+        <div className="text-sm">
+          <p className="font-semibold">Sale price</p>
+          <p className="text-muted-foreground">10% off or more puts it in the homepage's Flash deals.</p>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Discount (%)" optional inputMode="numeric" placeholder="e.g. 15" error={errors.discount?.message} {...register("discount")} />
+        <TextField label="Sale ends" type="datetime-local" hint="Needed with a discount." error={errors.discountEnd?.message} {...register("discountEnd")} />
+      </div>
+      {salePrice !== null && (
+        <p className="text-sm">
+          Shoppers pay <strong className="tabular-nums">{formatPrice(Math.round(salePrice * 100) / 100)}</strong>{" "}
+          <s className="text-muted-foreground tabular-nums">{formatPrice(Number(price))}</s>
+        </p>
+      )}
+    </div>
+  )
+  const codeFields = physical && (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <TextField
+        label="Barcode (GTIN)"
+        optional
+        inputMode="numeric"
+        placeholder="e.g. 0812674026123"
+        hint="The UPC or EAN under the box's barcode. Helps the product show up in Google Shopping."
+        error={errors.gtin?.message}
+        {...register("gtin")}
+      />
+      <TextField
+        label="Maker's part number (MPN)"
+        optional
+        placeholder="e.g. 900-1G136-2530-000"
+        hint="The manufacturer's model or part number."
+        {...register("mpn")}
+      />
+    </div>
+  )
+  const orderFields = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <TextField label="SKU" optional placeholder="e.g. COR-K70-RGB" {...register("sku")} />
+      <TextField
+        label="Most per order"
+        optional
+        inputMode="numeric"
+        placeholder="No limit"
+        error={errors.maxPerOrder?.message}
+        {...register("maxPerOrder")}
+      />
+    </div>
+  )
+  const trackStockField = (
+    <Controller
+      control={control}
+      name="trackStock"
+      render={({ field }) => (
+        <ToggleRow label="Count stock" hint="Off for made-to-order items: they never sell out." checked={field.value} onChange={field.onChange} />
+      )}
+    />
+  )
+  const stockField = (
+    <div data-guide={G.formStock}>
+      <StockField register={register} control={control} errors={errors} />
+    </div>
+  )
+  const weightField = (label: string, hint?: string) => (
+    <TextField label={label} hint={hint} data-guide={G.formWeight} inputMode="decimal" error={errors.shipWeight?.message} {...register("shipWeight")} />
+  )
+  const sizeFields = (
+    <>
+      <TextField label="Length (in)" inputMode="decimal" error={errors.shipLength?.message} {...register("shipLength")} />
+      <TextField label="Width (in)" inputMode="decimal" error={errors.shipWidth?.message} {...register("shipWidth")} />
+      <TextField label="Height (in)" inputMode="decimal" error={errors.shipHeight?.message} {...register("shipHeight")} />
+    </>
+  )
+  const packingField = (
+    <TextField label="Packing notes" optional placeholder="e.g. Ships from the Dallas warehouse, fragile" {...register("shipNotes")} />
+  )
+  const deliveryFields = (part: "time" | "extra" | "all") => (
+    <DeliveryFields
+      part={part}
+      register={register}
+      control={control}
+      errors={errors}
+      setValue={(v) => setValue("deliveryTime", v, { shouldValidate: true })}
+      required={productType === "Service"}
+    />
+  )
+  const specFields = (
+    <SpecRows control={control} register={register} errors={errors} />
+  )
+  const coinSection = coin && (
+    <Section icon={<Coins />} title="Coin details" summary="Year, metal, history and the spin photos" defaultOpen invalid={has("year", "weight")}>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <TextField label="Year" optional inputMode="numeric" error={errors.year?.message} {...register("year")} />
+        <TextField label="Metal" optional placeholder="e.g. Silver .999" {...register("metal")} />
+        <TextField label="Weight (g)" optional inputMode="decimal" error={errors.weight?.message} {...register("weight")} />
+      </div>
+      <div>
+        <p className="text-sm font-medium text-foreground/85">Spin viewer photos</p>
+        <p className="mb-3 text-[0.8rem] text-muted-foreground">Straight-on, centred photos on a plain background. The edge photo is optional.</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {([["front", "Front"], ["back", "Back"], ["side", "Edge"]] as const).map(([faceName, faceLabel]) => (
+            <Controller
+              key={faceName}
+              control={control}
+              name={faceName}
+              render={({ field }) => (
+                <div>
+                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground uppercase">{faceLabel}</p>
+                  <ImageDropzone<Photo>
+                    value={field.value ? [field.value] : []}
+                    onChange={(list) => field.onChange(list[0] ?? null)}
+                    upload={uploadProductPhoto}
+                    urlOf={(p) => p.image}
+                    keyOf={(p) => p.id}
+                    max={1}
+                    showMain={false}
+                    label={`${faceLabel.toLowerCase()} photo`}
+                  />
+                </div>
+              )}
+            />
+          ))}
+        </div>
+      </div>
+      <RichField label="Historical significance">
+        <Controller
+          control={control}
+          name="history"
+          render={({ field }) => <RichTextEditor label="Historical significance" value={field.value} onChange={field.onChange} placeholder="Where it comes from and why it matters" />}
+        />
+      </RichField>
+      <RichField label="Collector notes">
+        <Controller
+          control={control}
+          name="collectorNotes"
+          render={({ field }) => <RichTextEditor label="Collector notes" value={field.value} onChange={field.onChange} placeholder="Grade, mintage, condition notes" />}
+        />
+      </RichField>
+    </Section>
+  )
+  const publishedField = (
+    <div data-guide={G.formVisible}>
+      <Controller
+        control={control}
+        name="published"
+        render={({ field }) => (
+          <ToggleRow label="Show on the store" hint="Off keeps it as a draft: only the admin can see it." checked={field.value} onChange={field.onChange} />
+        )}
+      />
+    </div>
+  )
+  const homeFields = (
+    <>
+      <Controller
+        control={control}
+        name="isHome"
+        render={({ field }) => (
+          <ToggleRow label="Product of the week" hint="One product at a time; picking this one replaces the current pick." checked={field.value} onChange={field.onChange} />
+        )}
+      />
+      <Controller
+        control={control}
+        name="showInHero"
+        render={({ field }) => (
+          <div className="space-y-3">
+            <ToggleRow label="Show in the homepage hero" hint="Up to 10 products rotate in the hero, lowest order first." checked={field.value} onChange={field.onChange} />
+            {field.value && <TextField label="Hero order" inputMode="numeric" wrapperClassName="max-w-40" error={errors.heroOrder?.message} {...register("heroOrder")} />}
+          </div>
+        )}
+      />
+    </>
+  )
+
   return (
     <form onSubmit={onSubmit} noValidate className="flex h-full min-h-0 flex-col">
+      <LeaveGuard when={isDirty || uploading} />
       <SheetHeader className="border-b px-6 py-4 pr-14">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <SheetTitle className="font-heading text-xl font-extrabold">{product ? "Edit product" : "Add product"}</SheetTitle>
@@ -203,385 +618,127 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
       </SheetHeader>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 px-4 py-4 sm:px-6">
-        <Section icon={<ImageIcon />} title="Photos" summary="The first photo is the main one. Drag to reorder." defaultOpen invalid={has("gallery")}>
-          <Controller
-            control={control}
-            name="gallery"
-            render={({ field }) => (
-              <ImageDropzone<Photo>
-                value={field.value}
-                onChange={field.onChange}
-                upload={uploadProductPhoto}
-                urlOf={(p) => p.image}
-                keyOf={(p) => p.id}
-                max={12}
-                label="Photos"
-                renderCaption={(p, i) => (
-                  <input
-                    value={p.alt}
-                    onChange={(e) => field.onChange(field.value.map((x, idx) => (idx === i ? { ...x, alt: e.target.value } : x)))}
-                    placeholder="Describe it"
-                    aria-label={`Description of photo ${i + 1}`}
-                    maxLength={200}
-                    className="h-8 w-full rounded-md border bg-card px-2 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-                  />
-                )}
-              />
-            )}
-          />
-          {errors.gallery?.message && (
-            <p role="alert" className="mt-2 text-[0.8rem] text-destructive">
-              {coin ? "Add a front photo or at least one gallery photo." : errors.gallery.message}
-            </p>
-          )}
-        </Section>
-
-        <Section icon={<Box />} title="Basics" summary="Title, category, type and descriptions" defaultOpen invalid={has("title", "slug", "category", "shortDescription")}>
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <TextField
-              label="Title"
-              placeholder="e.g. Corsair K70 RGB Keyboard"
-              error={errors.title?.message}
-              {...register("title", {
-                onChange: (e) => {
-                  if (!slugTouched) setValue("slug", slugify(e.target.value))
-                },
-              })}
-            />
-            <TextField label="Brand" optional placeholder="e.g. Corsair" {...register("brand")} />
-          </div>
-          <FieldShell label="Link" error={errors.slug?.message} hint={!slugTouched ? "Made from the title. Edit it to choose your own." : undefined}>
-            {({ id, describedBy, invalid }) => (
-              <div className={cn(inputClass, "flex items-center gap-0 px-0 focus-within:border-primary focus-within:ring-4 focus-within:ring-primary/15")}>
-                <span className="pl-3.5 text-sm whitespace-nowrap text-muted-foreground">/product/</span>
-                <input
-                  id={id}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid}
-                  placeholder={slugify(title) || "product-name"}
-                  className="h-full min-w-0 flex-1 bg-transparent pr-3.5 outline-none"
-                  {...register("slug", { onChange: () => setSlugTouched(true), setValueAs: (v: string) => v.trim().toLowerCase() })}
-                />
-              </div>
-            )}
-          </FieldShell>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField
-              label="Category"
-              error={errors.category?.message}
-              options={[
-                { code: "", name: "Choose a category" },
-                ...tree.flatMap((c) => [{ code: String(c.id), name: c.name }, ...c.children.map((s) => ({ code: String(s.id), name: `— ${s.name}` }))]),
-              ]}
-              {...register("category", {
-                onChange: (e) => {
-                  const picked = categories.find((c) => String(c.id) === e.target.value)
-                  if (picked && !product) {
-                    setValue("productType", picked.product_type)
-                    if (picked.product_type === "Service" && !getValues("deliveryTime")) setValue("deliveryTime", "7 days")
-                  }
-                },
-              })}
-            />
-            <FieldShell label="Type">
-              {() => (
-                <Controller
-                  control={control}
-                  name="productType"
-                  render={({ field }) => (
-                    <Segmented
-                      label="Product type"
-                      value={field.value}
-                      onChange={field.onChange}
-                      options={[
-                        { value: "Physical", label: "Physical" },
-                        { value: "Service", label: "Service" },
-                        { value: "Digital", label: "Digital" },
-                      ]}
-                    />
-                  )}
-                />
+        {simple ? (
+          <>
+            <Card>{photosField}</Card>
+            <Card>
+              {titleField}
+              {categoryField}
+              {descriptionField}
+            </Card>
+            <Card>
+              {auctionNotice}
+              {priceField}
+              {physical ? (
+                <>
+                  {stockField}
+                  {weightField("Packed weight (oz)", "With the box and packing. 16 oz is 1 lb. Needed to buy a shipping label.")}
+                </>
+              ) : (
+                deliveryFields("time")
               )}
-            </FieldShell>
-          </div>
-          <TextField
-            label="Summary"
-            optional
-            placeholder="One line shown on product cards"
-            error={errors.shortDescription?.message}
-            {...register("shortDescription")}
-          />
-          <RichField label="Description">
-            <Controller
-              control={control}
-              name="description"
-              render={({ field }) => (
-                <RichTextEditor label="Description" value={field.value} onChange={field.onChange} placeholder="Everything a shopper should know: features, condition, what's in the box…" />
-              )}
-            />
-          </RichField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <fieldset>
-              <legend className="mb-2 text-sm font-medium text-foreground/85">Badges</legend>
-              <Controller control={control} name="badges" render={({ field }) => <BadgePicker value={field.value} onChange={field.onChange} />} />
-            </fieldset>
-            <SelectField
-              label="Tag"
-              options={[{ code: "", name: tags.isPending ? "Loading tags…" : "No tag" }, ...(tags.data ?? []).map((t) => ({ code: String(t.id), name: t.name }))]}
-              {...register("tag")}
-            />
-          </div>
-        </Section>
-
-        <Section icon={<Receipt />} title="Price and selling" summary={saleMode === "Auction" ? "Sold at auction" : "Buy It Now"} defaultOpen invalid={has("price", "cost", "discount", "discountEnd", "maxPerOrder")}>
-          {product ? (
-            inAuction && (
-              <Notice icon={<Gavel />}>
-                {product.auction ? (
-                  <>
-                    In the auction <strong>“{product.auction.auction_name}”</strong>. The price below is its starting bid; manage bidding from Auctions.
-                  </>
+              {publishedField}
+            </Card>
+            {coinSection}
+            <div data-guide={G.formMore}>
+              <Section
+                icon={<SlidersHorizontal />}
+                title="More options"
+                summary="Sale price, brand, parcel size, specs and more"
+                invalid={has("slug", "shortDescription", "cost", "discount", "discountEnd", "maxPerOrder", "gtin", "shipLength", "shipWidth", "shipHeight", "specs", "heroOrder")}
+              >
+                <Group title="How it's sold">
+                  {saleModeFields}
+                  {salePriceFields}
+                  {costField}
+                  {orderFields}
+                </Group>
+                <Group title="About the product">
+                  {typeField}
+                  {brandField}
+                  {summaryField}
+                  {labelFields}
+                  {linkField}
+                  {codeFields}
+                </Group>
+                {physical ? (
+                  <Group title="Stock and parcel">
+                    {trackStockField}
+                    <div className="grid grid-cols-3 gap-3">{sizeFields}</div>
+                    {packingField}
+                  </Group>
                 ) : (
-                  "Waiting for the next automatic auction. The price below is its starting bid."
+                  <Group title="Delivery">{deliveryFields("extra")}</Group>
                 )}
-              </Notice>
-            )
-          ) : (
-            <>
-              <FieldShell label="How it's sold">
-                {() => (
-                  <Controller
-                    control={control}
-                    name="saleMode"
-                    render={({ field }) => (
-                      <Segmented
-                        label="How it's sold"
-                        value={field.value}
-                        onChange={field.onChange}
-                        options={[
-                          { value: "Sale", label: "Buy It Now" },
-                          { value: "Auction", label: "Auction" },
-                        ]}
-                      />
-                    )}
-                  />
-                )}
-              </FieldShell>
-              {saleMode === "Auction" && (
-                <div className="space-y-3 rounded-xl border border-primary/20 bg-secondary/50 p-4">
-                  {canReadAuctions && (
-                    <SelectField
-                      label="Auction"
-                      options={[
-                        { code: "", name: auctions.isPending ? "Loading auctions…" : "Not in an auction yet" },
-                        ...(auctions.data ?? []).map((a) => ({ code: String(a.id), name: a.title })),
-                      ]}
-                      {...register("auction")}
-                    />
-                  )}
-                  <Controller
-                    control={control}
-                    name="auctionQueue"
-                    render={({ field }) => (
-                      <ToggleRow
-                        label="Add to the next automatic auction"
-                        hint="If no auction is picked, the product waits here until the next one is created."
-                        checked={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  />
-                </div>
-              )}
-            </>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
-              label={saleMode === "Auction" ? "Starting bid (USD)" : "Price (USD)"}
-              inputMode="decimal"
-              placeholder="0.00"
-              error={errors.price?.message}
-              {...register("price")}
-            />
-            <TextField
-              label="Cost (USD)"
-              optional
-              inputMode="decimal"
-              placeholder="What you paid"
-              error={errors.cost?.message}
-              hint={margin !== null ? `Private. Margin ${formatPrice(Math.round(margin * 100) / 100)} per sale.` : "Private, used for profit reports."}
-              {...register("cost")}
-            />
-          </div>
-
-          {saleMode === "Sale" && (
-            <div className="space-y-3 rounded-xl border bg-card p-4">
-              <div className="flex items-start gap-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-accent/10 text-brand-accent-ink">
-                  <Sparkles className="size-4" aria-hidden />
-                </span>
-                <div className="text-sm">
-                  <p className="font-semibold">Sale price</p>
-                  <p className="text-muted-foreground">10% off or more puts it in the homepage's Flash deals.</p>
-                </div>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField label="Discount (%)" optional inputMode="numeric" placeholder="e.g. 15" error={errors.discount?.message} {...register("discount")} />
-                <TextField label="Sale ends" type="datetime-local" hint="Needed with a discount." error={errors.discountEnd?.message} {...register("discountEnd")} />
-              </div>
-              {salePrice !== null && (
-                <p className="text-sm">
-                  Shoppers pay <strong className="tabular-nums">{formatPrice(Math.round(salePrice * 100) / 100)}</strong>{" "}
-                  <s className="text-muted-foreground tabular-nums">{formatPrice(Number(price))}</s>
-                </p>
-              )}
+                <Group title="Specs">{specFields}</Group>
+                <Group title="Homepage">{homeFields}</Group>
+              </Section>
             </div>
-          )}
-
-          {physical && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Barcode (GTIN)"
-                optional
-                inputMode="numeric"
-                placeholder="e.g. 0812674026123"
-                hint="The UPC or EAN under the box's barcode. Helps the product show up in Google Shopping."
-                error={errors.gtin?.message}
-                {...register("gtin")}
-              />
-              <TextField
-                label="Maker's part number (MPN)"
-                optional
-                placeholder="e.g. 900-1G136-2530-000"
-                hint="The manufacturer's model or part number."
-                {...register("mpn")}
-              />
-            </div>
-          )}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="SKU" optional placeholder="e.g. COR-K70-RGB" {...register("sku")} />
-            <TextField
-              label="Most per order"
-              optional
-              inputMode="numeric"
-              placeholder="No limit"
-              error={errors.maxPerOrder?.message}
-              {...register("maxPerOrder")}
-            />
-          </div>
-        </Section>
-
-        {physical ? (
-          <Section icon={<Truck />} title="Stock and shipping" summary="Units in stock, parcel size for labels" defaultOpen={!product} invalid={has("stock", "shipWeight", "shipLength", "shipWidth", "shipHeight")}>
-            <Controller
-              control={control}
-              name="trackStock"
-              render={({ field }) => (
-                <ToggleRow label="Count stock" hint="Off for made-to-order items: they never sell out." checked={field.value} onChange={field.onChange} />
-              )}
-            />
-            <StockField register={register} control={control} errors={errors} />
-            <div>
-              <p className="mb-2 text-sm font-medium text-foreground/85">Packed parcel (for shipping labels)</p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <TextField label="Weight (oz)" inputMode="decimal" error={errors.shipWeight?.message} {...register("shipWeight")} />
-                <TextField label="Length (in)" inputMode="decimal" error={errors.shipLength?.message} {...register("shipLength")} />
-                <TextField label="Width (in)" inputMode="decimal" error={errors.shipWidth?.message} {...register("shipWidth")} />
-                <TextField label="Height (in)" inputMode="decimal" error={errors.shipHeight?.message} {...register("shipHeight")} />
-              </div>
-            </div>
-            <TextField label="Packing notes" optional placeholder="e.g. Ships from the Dallas warehouse, fragile" {...register("shipNotes")} />
-          </Section>
+          </>
         ) : (
-          <Section icon={<ListChecks />} title="Delivery" summary="How long it takes and what's included" defaultOpen={!product} invalid={has("deliveryTime")}>
-            <DeliveryFields register={register} control={control} errors={errors} setValue={(v) => setValue("deliveryTime", v, { shouldValidate: true })} required={productType === "Service"} />
-          </Section>
-        )}
+          <>
+            <Section icon={<ImageIcon />} title="Photos" summary="The first photo is the main one. Drag to reorder." defaultOpen invalid={has("gallery")}>
+              {photosField}
+            </Section>
 
-        <Section icon={<ClipboardList />} title="Specs" summary="Key / value rows shown on the product page" invalid={has("specs")}>
-          <SpecRows control={control} register={register} errors={errors} />
-        </Section>
-
-        {coin && (
-          <Section icon={<Coins />} title="Coin details" summary="Year, metal, history and the spin photos" defaultOpen invalid={has("year", "weight")}>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <TextField label="Year" optional inputMode="numeric" error={errors.year?.message} {...register("year")} />
-              <TextField label="Metal" optional placeholder="e.g. Silver .999" {...register("metal")} />
-              <TextField label="Weight (g)" optional inputMode="decimal" error={errors.weight?.message} {...register("weight")} />
-            </div>
-            <div>
-              <p className="text-sm font-medium text-foreground/85">Spin viewer photos</p>
-              <p className="mb-3 text-[0.8rem] text-muted-foreground">Straight-on, centred photos on a plain background. The edge photo is optional.</p>
-              <div className="grid gap-3 sm:grid-cols-3">
-                {([["front", "Front"], ["back", "Back"], ["side", "Edge"]] as const).map(([faceName, faceLabel]) => (
-                  <Controller
-                    key={faceName}
-                    control={control}
-                    name={faceName}
-                    render={({ field }) => (
-                      <div>
-                        <p className="mb-1.5 text-xs font-semibold text-muted-foreground uppercase">{faceLabel}</p>
-                        <ImageDropzone<Photo>
-                          value={field.value ? [field.value] : []}
-                          onChange={(list) => field.onChange(list[0] ?? null)}
-                          upload={uploadProductPhoto}
-                          urlOf={(p) => p.image}
-                          keyOf={(p) => p.id}
-                          max={1}
-                          showMain={false}
-                          label={`${faceLabel.toLowerCase()} photo`}
-                        />
-                      </div>
-                    )}
-                  />
-                ))}
+            <Section icon={<Box />} title="Basics" summary="Title, category, type and descriptions" defaultOpen invalid={has("title", "slug", "category", "shortDescription")}>
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+                {titleField}
+                {brandField}
               </div>
-            </div>
-            <RichField label="Historical significance">
-              <Controller
-                control={control}
-                name="history"
-                render={({ field }) => <RichTextEditor label="Historical significance" value={field.value} onChange={field.onChange} placeholder="Where it comes from and why it matters" />}
-              />
-            </RichField>
-            <RichField label="Collector notes">
-              <Controller
-                control={control}
-                name="collectorNotes"
-                render={({ field }) => <RichTextEditor label="Collector notes" value={field.value} onChange={field.onChange} placeholder="Grade, mintage, condition notes" />}
-              />
-            </RichField>
-          </Section>
-        )}
-
-        <Section icon={<House />} title="Visibility and homepage" summary={published ? "Shown on the store" : "Hidden from the store"} invalid={has("heroOrder")}>
-          <Controller
-            control={control}
-            name="published"
-            render={({ field }) => (
-              <ToggleRow label="Show on the store" hint="Off keeps it as a draft: only the admin can see it." checked={field.value} onChange={field.onChange} />
-            )}
-          />
-          <Controller
-            control={control}
-            name="isHome"
-            render={({ field }) => (
-              <ToggleRow label="Product of the week" hint="One product at a time; picking this one replaces the current pick." checked={field.value} onChange={field.onChange} />
-            )}
-          />
-          <Controller
-            control={control}
-            name="showInHero"
-            render={({ field }) => (
-              <div className="space-y-3">
-                <ToggleRow label="Show in the homepage hero" hint="Up to 10 products rotate in the hero, lowest order first." checked={field.value} onChange={field.onChange} />
-                {field.value && <TextField label="Hero order" inputMode="numeric" wrapperClassName="max-w-40" error={errors.heroOrder?.message} {...register("heroOrder")} />}
+              {linkField}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {categoryField}
+                {typeField}
               </div>
+              {summaryField}
+              {descriptionField}
+              {labelFields}
+            </Section>
+
+            <Section icon={<Receipt />} title="Price and selling" summary={saleMode === "Auction" ? "Sold at auction" : "Buy It Now"} defaultOpen invalid={has("price", "cost", "discount", "discountEnd", "maxPerOrder", "gtin")}>
+              {auctionNotice}
+              {saleModeFields}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {priceField}
+                {costField}
+              </div>
+              {salePriceFields}
+              {codeFields}
+              {orderFields}
+            </Section>
+
+            {physical ? (
+              <Section icon={<Truck />} title="Stock and shipping" summary="Units in stock, parcel size for labels" defaultOpen={!product} invalid={has("stock", "shipWeight", "shipLength", "shipWidth", "shipHeight")}>
+                {trackStockField}
+                {stockField}
+                <div>
+                  <p className="mb-2 text-sm font-medium text-foreground/85">Packed parcel (for shipping labels)</p>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {weightField("Weight (oz)")}
+                    {sizeFields}
+                  </div>
+                </div>
+                {packingField}
+              </Section>
+            ) : (
+              <Section icon={<ListChecks />} title="Delivery" summary="How long it takes and what's included" defaultOpen={!product} invalid={has("deliveryTime")}>
+                {deliveryFields("all")}
+              </Section>
             )}
-          />
-        </Section>
+
+            <Section icon={<ClipboardList />} title="Specs" summary="Key / value rows shown on the product page" invalid={has("specs")}>
+              {specFields}
+            </Section>
+
+            {coinSection}
+
+            <Section icon={<House />} title="Visibility and homepage" summary={published ? "Shown on the store" : "Hidden from the store"} invalid={has("heroOrder")}>
+              {publishedField}
+              {homeFields}
+            </Section>
+          </>
+        )}
 
         {formError && (
           <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-error/30 bg-error/5 px-4 py-3 text-sm text-error">
@@ -593,17 +750,17 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-card px-6 py-4">
         {Object.keys(errors).length > 0 && <p className="mr-auto text-sm text-error">Check the highlighted fields.</p>}
-        <Button type="button" variant="ghost" className="h-11 px-4" onClick={onDone}>
+        <Button type="button" variant="ghost" className="h-11 px-4" onClick={() => onDone()}>
           Cancel
         </Button>
         {!product && (
-          <Button type="submit" data-intent="another" variant="outline" className="h-11 px-4" disabled={isSubmitting}>
+          <Button type="submit" data-intent="another" variant="outline" className={cn("h-11 px-4", simple && "max-sm:hidden")} disabled={isSubmitting || uploading}>
             Save and add another
           </Button>
         )}
-        <Button type="submit" size="xl" disabled={isSubmitting}>
-          {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {product ? "Save changes" : "Save product"}
+        <Button type="submit" size="xl" data-guide={G.formSave} disabled={isSubmitting || uploading}>
+          {(isSubmitting || uploading) && <Loader2 className="size-4 animate-spin" aria-hidden />}
+          {uploading ? "Adding photos…" : product ? "Save changes" : "Save product"}
         </Button>
       </div>
     </form>
@@ -654,6 +811,21 @@ function Section({
         {children}
       </div>
     </section>
+  )
+}
+
+/** A plain block of the simple form */
+function Card({ children }: { children: ReactNode }) {
+  return <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">{children}</div>
+}
+
+/** A titled group inside "More options" */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-4 border-t pt-5 first:border-t-0 first:pt-0">
+      <h4 className="font-heading text-sm font-bold">{title}</h4>
+      {children}
+    </div>
   )
 }
 
@@ -744,48 +916,54 @@ function StockField({ register, control, errors }: FieldsProps) {
   return <TextField label="Units in stock" inputMode="numeric" wrapperClassName="sm:max-w-[50%]" error={errors.stock?.message} {...register("stock")} />
 }
 
-function DeliveryFields({ register, control, errors, setValue, required }: FieldsProps & { setValue: (v: string) => void; required: boolean }) {
+function DeliveryFields({ part, register, control, errors, setValue, required }: FieldsProps & { part: "time" | "extra" | "all"; setValue: (v: string) => void; required: boolean }) {
   const deliveryTime = useWatch({ control, name: "deliveryTime" })
   const included = useFieldArray({ control, name: "included" })
   return (
     <>
-      <div className="space-y-2">
-        <TextField label="Delivery time" optional={!required} placeholder="e.g. 7 days" error={errors.deliveryTime?.message} {...register("deliveryTime")} />
-        <div className="flex flex-wrap gap-2" aria-label="Quick delivery times">
-          {DELIVERY_PRESETS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setValue(d)}
-              className={cn("h-8 rounded-full border px-3 text-sm transition-colors", deliveryTime === d ? "border-primary bg-secondary text-secondary-foreground" : "hover:border-primary/50")}
-            >
-              {d}
-            </button>
-          ))}
+      {part !== "extra" && (
+        <div className="space-y-2">
+          <TextField label="Delivery time" optional={!required} placeholder="e.g. 7 days" error={errors.deliveryTime?.message} {...register("deliveryTime")} />
+          <div className="flex flex-wrap gap-2" aria-label="Quick delivery times">
+            {DELIVERY_PRESETS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setValue(d)}
+                className={cn("h-8 rounded-full border px-3 text-sm transition-colors", deliveryTime === d ? "border-primary bg-secondary text-secondary-foreground" : "hover:border-primary/50")}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-      <fieldset>
-        <legend className="mb-2 text-sm font-medium text-foreground/85">What's included</legend>
-        <ul className="space-y-2">
-          {included.fields.map((f, i) => (
-            <li key={f.id} className="flex gap-2">
-              <label className="sr-only" htmlFor={`included-${f.id}`}>
-                Included item {i + 1}
-              </label>
-              <input id={`included-${f.id}`} placeholder="e.g. 5 pages" className={cn(inputClass, "flex-1")} {...register(`included.${i}.value`)} />
-              <Button type="button" variant="ghost" size="icon-xl" onClick={() => included.remove(i)} aria-label={`Remove included item ${i + 1}`}>
-                <Trash2 />
-              </Button>
-            </li>
-          ))}
-        </ul>
-        <Button type="button" variant="ghost" className="mt-1 h-9 gap-1.5 text-primary" onClick={() => included.append({ value: "" })}>
-          <Plus className="size-4" aria-hidden /> Add item
-        </Button>
-      </fieldset>
-      <FieldShell label="Kick-off notes" optional hint="Shown to the team after an order: what to ask the customer, when to call.">
-        {({ id, describedBy }) => <textarea id={id} aria-describedby={describedBy} rows={3} className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} {...register("kickoffNotes")} />}
-      </FieldShell>
+      )}
+      {part !== "time" && (
+        <>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-foreground/85">What's included</legend>
+            <ul className="space-y-2">
+              {included.fields.map((f, i) => (
+                <li key={f.id} className="flex gap-2">
+                  <label className="sr-only" htmlFor={`included-${f.id}`}>
+                    Included item {i + 1}
+                  </label>
+                  <input id={`included-${f.id}`} placeholder="e.g. 5 pages" className={cn(inputClass, "flex-1")} {...register(`included.${i}.value`)} />
+                  <Button type="button" variant="ghost" size="icon-xl" onClick={() => included.remove(i)} aria-label={`Remove included item ${i + 1}`}>
+                    <Trash2 />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <Button type="button" variant="ghost" className="mt-1 h-9 gap-1.5 text-primary" onClick={() => included.append({ value: "" })}>
+              <Plus className="size-4" aria-hidden /> Add item
+            </Button>
+          </fieldset>
+          <FieldShell label="Kick-off notes" optional hint="Shown to the team after an order: what to ask the customer, when to call.">
+            {({ id, describedBy }) => <textarea id={id} aria-describedby={describedBy} rows={3} className={cn(inputClass, "h-auto py-2.5 leading-relaxed")} {...register("kickoffNotes")} />}
+          </FieldShell>
+        </>
+      )}
     </>
   )
 }

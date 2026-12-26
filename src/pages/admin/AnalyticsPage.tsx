@@ -38,7 +38,7 @@ const dayDateText = (iso: string) => {
   return endFmt.format(new Date(y, m - 1, d))
 }
 
-/** Analytics: sales by type and category, auction results, promo codes and newsletter growth over a date range. */
+/** Analytics: sales by type and category, auction results, discount codes and newsletter growth over a date range. */
 export default function AnalyticsPage() {
   usePageMeta({ title: "Analytics", noindex: true })
   const { preset, range, setPreset, setCustom } = useDateRange("30d")
@@ -66,7 +66,7 @@ export default function AnalyticsPage() {
     <>
       <AdminPageHeader
         title="Analytics"
-        description={data ? <>Sales, auctions, promo codes and the newsletter for <span className="font-medium text-foreground">{rangeText(data.range)}</span>.</> : "Sales, auctions, promo codes and the newsletter over any date range."}
+        description={data ? <>Sales, auctions, discount codes and the newsletter for <span className="font-medium text-foreground">{rangeText(data.range)}</span>.</> : "Sales, auctions, discount codes and the newsletter over any date range."}
         actions={
           <>
             <RangePicker preset={preset} range={range} onPreset={setPreset} onCustom={setCustom} presets={["7d", "30d", "90d"]} />
@@ -167,7 +167,7 @@ function AuctionResults({ data }: { data: Insights }) {
   const start = toNumber(totals.average_start)
   const lift = totals.average_hammer && start ? Math.round(((hammer - start) / start) * 1000) / 10 : null
   const series: Series[] = [
-    { key: "average_hammer", label: "Average hammer price", color: "var(--viz-1)" },
+    { key: "average_hammer", label: "Average winning bid", color: "var(--viz-1)" },
     { key: "average_start", label: "Average starting bid", color: "var(--viz-2)" },
   ]
   const charted = [...rows].reverse().filter((r) => r.sold > 0)
@@ -193,29 +193,29 @@ function AuctionResults({ data }: { data: Insights }) {
         <>
           <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Tile label="Sell-through" value={pct(totals.sell_through)} note={`${count(totals.sold)} of ${count(totals.lots)} lots sold`} />
-            <Tile label="Average hammer price" value={totals.average_hammer ? money(totals.average_hammer) : "–"} note={totals.average_start ? `Starting bids averaged ${money(totals.average_start)}` : "No lot sold"} />
+            <Tile label="Average winning bid" value={totals.average_hammer ? money(totals.average_hammer) : "–"} note={totals.average_start ? `Starting bids averaged ${money(totals.average_start)}` : "No lot sold"} />
             <Tile
               label="Above the starting bid"
               value={lift === null ? "–" : `${lift > 0 ? "+" : ""}${pct(lift)}`}
-              note="Hammer against opening price, sold lots"
+              note="Winning bid against opening price, products sold"
               tone={lift === null ? undefined : lift >= 0 ? "good" : "bad"}
             />
-            <Tile label="Bidders per lot" value={ratio(totals.bidders_per_lot)} note="Different people bidding, on average" />
+            <Tile label="Bidders per product" value={ratio(totals.bidders_per_lot)} note="Different people bidding, on average" />
           </dl>
 
           {charted.length > 0 && (
             <ChartPanel
               className="mt-5 border-0 p-0 shadow-none sm:p-0"
-              title="Hammer price against starting bid"
-              sub="Averages for the lots that sold, per auction"
+              title="Winning bid against starting bid"
+              sub="Averages for the products that sold, per auction"
               legend={series}
               height="h-64"
-              caption="Average hammer price and average starting bid per auction"
+              caption="Average winning bid and average starting bid per auction"
               chart={<PairedBars data={charted} series={series} labelKey="title" format={money} axisFormat={axisMoney} />}
               rows={charted}
               columns={[
                 { header: "Auction", value: (r) => r.title },
-                { header: "Average hammer", value: (r) => money(r.average_hammer), align: "right" },
+                { header: "Average winning bid", value: (r) => money(r.average_hammer), align: "right" },
                 { header: "Average start", value: (r) => money(r.average_start), align: "right" },
               ]}
             />
@@ -229,9 +229,9 @@ function AuctionResults({ data }: { data: Insights }) {
                   <th scope="col" className="px-4 py-2.5 font-medium">Auction</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">Ended</th>
                   <th scope="col" className="px-4 py-2.5 font-medium">Sell-through</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Hammer total</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Winning bids total</th>
                   <th scope="col" className="px-4 py-2.5 text-right font-medium">Bids</th>
-                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Bidders / lot</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-medium">Bidders / product</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -277,7 +277,7 @@ function Tile({ label, value, note, tone }: { label: string; value: string; note
   )
 }
 
-/* Promo codes */
+/* Discount codes */
 
 function Promos({ data }: { data: Insights }) {
   const promos = data.promos
@@ -287,7 +287,7 @@ function Promos({ data }: { data: Insights }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="promo-usage" className="text-lg">
-            Promo codes
+            Discount codes
           </h2>
           <p className="mt-1 font-price text-2xl">{money(discount)}</p>
           <p className="text-xs text-muted-foreground">Discount given on {count(promos.reduce((s, p) => s + p.orders, 0))} paid orders</p>
@@ -297,11 +297,11 @@ function Promos({ data }: { data: Insights }) {
         </Button>
       </div>
       {promos.length === 0 ? (
-        <NoData icon={<TicketPercent />} text="No promo code was used on a paid order in this period." className="py-12" />
+        <NoData icon={<TicketPercent />} text="No discount code was used on a paid order in this period." className="py-12" />
       ) : (
         <div className="mt-4 overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[480px] text-sm">
-            <caption className="sr-only">Promo codes used in this period</caption>
+            <caption className="sr-only">Discount codes used in this period</caption>
             <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-medium">Code</th>
@@ -399,11 +399,11 @@ function workbook(data: Insights) {
     },
     {
       name: "Auctions",
-      columns: ["Auction", "Ended", "Lots", "Sold", "Sell-through %", "Average hammer", "Average starting bid", "Hammer total", "Bids", "Bidders per lot"],
+      columns: ["Auction", "Ended", "Products", "Sold", "Sell-through %", "Average winning bid", "Average starting bid", "Winning bids total", "Bids", "Bidders per product"],
       rows: data.auctions.rows.map((r) => [r.title, r.end_date, r.lots, r.sold, r.sell_through, n(r.average_hammer), n(r.average_start), n(r.hammer_total), r.bids, r.bidders_per_lot]),
     },
     {
-      name: "Promo codes",
+      name: "Discount codes",
       columns: ["Code", "Percent off", "Orders", "Discount", "Order totals", "Times used (all time)", "Use limit"],
       rows: data.promos.map((p) => [p.code, p.percent, p.orders, n(p.discount), n(p.revenue), p.used_count, p.max_uses]),
     },

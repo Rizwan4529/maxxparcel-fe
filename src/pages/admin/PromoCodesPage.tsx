@@ -18,6 +18,7 @@ import { useNow } from "@/hooks/admin/use-now"
 import { useTableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { PROMOS_KEY, deletePromos, listPromos, savePromo, type PromoCode } from "@/lib/admin/orders"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
@@ -46,9 +47,9 @@ function promoState(p: PromoCode, now: number): PromoState {
   return "Live"
 }
 
-/** Promo codes: percent-off codes for checkout, with dates, a minimum order and a usage limit. */
+/** Discount codes: percent-off codes for checkout, with dates, a minimum order and a usage limit. */
 export default function PromoCodesPage() {
-  usePageMeta({ title: "Promo codes", noindex: true })
+  usePageMeta({ title: "Discount codes", noindex: true })
   const params = useTableParams({ defaultSort: "-created_at" })
   const now = useNow(60_000)
   const canEdit = useCan(P.updatePromo)
@@ -65,6 +66,37 @@ export default function PromoCodesPage() {
       () => toast.success(`${code} copied`),
       () => toast.error("Couldn't copy the code"),
     )
+
+  const rowMenu = (p: PromoCode) =>
+    canEdit || canDelete ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.code}`} onClick={(e) => e.stopPropagation()}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          {canEdit && (
+            <>
+              <DropdownMenuItem onSelect={() => setEditing(p)}>
+                <Pencil aria-hidden /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => toggle.mutate({ id: p.id, on: !p.is_active })}>
+                {p.is_active ? "Turn off" : "Turn on"}
+              </DropdownMenuItem>
+            </>
+          )}
+          {canDelete && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([p])}>
+                <Trash2 aria-hidden /> Delete
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : null
 
   const columns = [
     col.accessor("code", {
@@ -128,54 +160,25 @@ export default function PromoCodesPage() {
       header: () => <span className="sr-only">Actions</span>,
       enableHiding: false,
       meta: { noExport: true, className: "w-12 text-right" },
-      cell: ({ row }) =>
-        canEdit || canDelete ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${row.original.code}`} onClick={(e) => e.stopPropagation()}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              {canEdit && (
-                <>
-                  <DropdownMenuItem onSelect={() => setEditing(row.original)}>
-                    <Pencil aria-hidden /> Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => toggle.mutate({ id: row.original.id, on: !row.original.is_active })}>
-                    {row.original.is_active ? "Turn off" : "Turn on"}
-                  </DropdownMenuItem>
-                </>
-              )}
-              {canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([row.original])}>
-                    <Trash2 aria-hidden /> Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : null,
+      cell: ({ row }) => rowMenu(row.original),
     }),
   ]
 
   return (
     <>
       <AdminPageHeader
-        title="Promo codes"
+        title="Discount codes"
         description="Percent-off codes customers type at checkout. One code per order; it never touches shipping."
         actions={
           <PermissionGate permission={P.createPromo} fallback={null}>
-            <Button size="xl" onClick={() => setEditing("new")}>
+            <Button size="xl" data-guide={G.discountNew} onClick={() => setEditing("new")}>
               <Plus data-icon="inline-start" /> New code
             </Button>
           </PermissionGate>
         }
       />
       <DataTable
-        id="promo-codes"
+        id="discount-codes"
         columns={columns}
         rows={result.data?.data}
         count={result.data?.count ?? 0}
@@ -187,6 +190,27 @@ export default function PromoCodesPage() {
         getRowId={(p) => String(p.id)}
         searchPlaceholder="Search codes"
         onRowClick={canEdit ? (p) => setEditing(p) : undefined}
+        mobileCard={(p) => {
+          const state = promoState(p, now)
+          return (
+            <div className="space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate font-mono text-lg font-bold text-primary">{p.code}</p>
+                  <p className="font-semibold">
+                    {p.percent}% off <span className="font-normal text-muted-foreground">{p.min_subtotal ? `orders over ${formatPrice(Number(p.min_subtotal))}` : "any order"}</span>
+                  </p>
+                </div>
+                <div className="-mt-1.5 -mr-2">{rowMenu(p)}</div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", STATE_TONES[state])}>{state}</span>
+                <span>{p.max_uses === null ? `Used ${p.used_count} times` : `Used ${p.used_count} of ${p.max_uses}`}</span>
+                {p.ends_at && <span>Until {fmtDate(p.ends_at)}</span>}
+              </div>
+            </div>
+          )
+        }}
         exportRows={async () => (await listPromos({ ...params.query, limit: 1000, offset: 0 })).data}
         filters={
           <select
@@ -211,7 +235,7 @@ export default function PromoCodesPage() {
         }
         empty={{
           icon: <TicketPercent className="size-6" aria-hidden />,
-          title: "No promo codes yet",
+          title: "No discount codes yet",
           text: "Create a code like WELCOME10 for newsletter sign-ups or a weekend sale.",
           action: (
             <PermissionGate permission={P.createPromo} fallback={null}>
@@ -290,7 +314,7 @@ function PromoSheet({ promo, onClose }: { promo: PromoCode | "new" | null; onClo
     <DetailSheet
       open={promo !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={editing ? `Edit ${editing.code}` : "New promo code"}
+      title={editing ? `Edit ${editing.code}` : "New discount code"}
       description={editing ? `Used ${editing.used_count} ${editing.used_count === 1 ? "time" : "times"} so far.` : "Customers type it at checkout for a percentage off the items."}
     >
       {promo !== null && <PromoForm key={editing?.id ?? "new"} promo={editing} onDone={onClose} />}
@@ -345,13 +369,13 @@ function PromoForm({ promo, onDone }: { promo: PromoCode | null; onDone: () => v
           {Number(min) > 0 && ` on orders over ${formatPrice(Number(min))}`}
         </p>
       </div>
-      <TextField label="Code" {...register("code")} error={errors.code?.message} placeholder="WELCOME10" className="font-mono uppercase" autoCapitalize="characters" />
+      <TextField label="Code" data-guide={G.discountCode} {...register("code")} error={errors.code?.message} placeholder="WELCOME10" className="font-mono uppercase" autoCapitalize="characters" />
       <TextField label="Description (staff only)" {...register("description")} error={errors.description?.message} placeholder="Newsletter welcome offer" />
       <div className="grid grid-cols-2 gap-3">
-        <TextField label="Percent off" type="number" inputMode="numeric" min={1} max={100} {...register("percent")} error={errors.percent?.message} />
+        <TextField label="Percent off" data-guide={G.discountPercent} type="number" inputMode="numeric" min={1} max={100} {...register("percent")} error={errors.percent?.message} />
         <TextField label="Minimum order ($)" type="number" inputMode="decimal" min={0} step="0.01" {...register("min_subtotal")} error={errors.min_subtotal?.message} placeholder="None" />
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid gap-3 sm:grid-cols-2" data-guide={G.discountLimits}>
         <TextField label="Starts" type="datetime-local" {...register("starts_at")} error={errors.starts_at?.message} />
         <TextField label="Ends" type="datetime-local" {...register("ends_at")} error={errors.ends_at?.message} />
       </div>
@@ -373,7 +397,7 @@ function PromoForm({ promo, onDone }: { promo: PromoCode | null; onDone: () => v
         <Button type="button" variant="outline" size="xl" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" size="xl" disabled={save.isPending}>
+        <Button type="submit" size="xl" data-guide={G.discountSave} disabled={save.isPending}>
           {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />}
           {promo ? "Save changes" : "Create code"}
         </Button>

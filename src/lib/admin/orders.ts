@@ -11,18 +11,24 @@ export const LABELS_KEY = ["admin", "labels"]
 
 export type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled" | "Returned"
 export const ORDER_STATUSES: OrderStatus[] = ["Pending", "Processing", "Shipped", "Delivered", "Cancelled", "Returned"]
-/** Forward-only, like the server (Pending > Processing > Shipped > Delivered; Cancelled / Returned are final) */
+/**
+ * Forward-only, like the server (Pending > Processing > Shipped > Delivered; Cancelled / Returned are final).
+ * Returned isn't offered: the server only sets it when a return is refunded.
+ */
 export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
   Pending: ["Processing", "Shipped", "Delivered", "Cancelled"],
   Processing: ["Shipped", "Delivered", "Cancelled"],
-  Shipped: ["Delivered", "Returned"],
-  Delivered: ["Returned"],
+  Shipped: ["Delivered"],
+  Delivered: [],
   Cancelled: [],
   Returned: [],
 }
 /** Service orders read as a work flow: no shipping step */
 export const SERVICE_LABELS: Partial<Record<OrderStatus, string>> = { Processing: "In progress", Delivered: "Completed" }
 
+const PLAIN_STATUS: Partial<Record<string, string>> = { Pending: "Not paid yet", Processing: "To do" }
+/** The status as the admin shows it. `label` is the server's own ("In progress" for service orders), kept when it differs. */
+export const orderStatusText = (status: string, label?: string) => (label && label !== status ? label : (PLAIN_STATUS[status] ?? status))
 
 /** Shippo's tracking codes in plain words */
 export const TRACKING_LABELS: Record<string, string> = {

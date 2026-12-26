@@ -29,7 +29,7 @@ export default function AdminErrorPage() {
             <RefreshCw data-icon="inline-start" /> Reload
           </Button>
           <Button size="xl" variant="outline" asChild>
-            <Link to="/admin">Go to the dashboard</Link>
+            <Link to="/admin">Go to Home</Link>
           </Button>
         </div>
       </section>

@@ -186,7 +186,7 @@ function Customer({ c }: { c: CustomerDetail }) {
       <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border shadow-soft sm:grid-cols-3 lg:grid-cols-5">
         <Stat label="Orders" value={String(c.all_orders_count)} />
         <Stat label="Spent" value={formatPrice(Number(c.total_spent))} note={Number(c.refunded_total) > 0 ? `${formatPrice(Number(c.refunded_total))} refunded` : undefined} />
-        <Stat label="Bids" value={String(c.bids.count)} note={c.bids.lots ? `on ${c.bids.lots} ${c.bids.lots === 1 ? "lot" : "lots"}` : undefined} />
+        <Stat label="Bids" value={String(c.bids.count)} note={c.bids.lots ? `on ${c.bids.lots} ${c.bids.lots === 1 ? "product" : "products"}` : undefined} />
         <Stat label="Auctions won" value={String(c.bids.won)} />
         <Stat label="Wishlist" value={String(c.wishlist_count)} note={c.wishlist_count === 1 ? "item saved" : "items saved"} className="col-span-2 sm:col-span-1" />
       </dl>
@@ -238,7 +238,7 @@ function Customer({ c }: { c: CustomerDetail }) {
                       {b.status === "Won" ? <Trophy className="size-4" aria-hidden /> : <Gavel className="size-4" aria-hidden />}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{b.product ?? "Removed lot"}</p>
+                      <p className="truncate text-sm font-medium">{b.product ?? "Removed product"}</p>
                       <p className="truncate text-xs text-muted-foreground">
                         <Link to={`/admin/auctions/${b.auction_id}/results`} className="hover:text-primary">
                           {b.auction ?? "Auction"}

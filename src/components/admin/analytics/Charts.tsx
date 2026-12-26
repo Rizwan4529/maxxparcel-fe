@@ -25,6 +25,7 @@ export function ChartPanel<T>({
   className,
   height = "h-72",
   fill = false,
+  guide,
 }: {
   title: string
   headline?: ReactNode
@@ -39,11 +40,13 @@ export function ChartPanel<T>({
   height?: string
   /** Grow the chart to the card's height (when it sits next to a taller column) */
   fill?: boolean
+  /** Name for the click-by-click guides */
+  guide?: string
 }) {
   const [view, setView] = useState<"chart" | "table">("chart")
   const id = useId()
   return (
-    <section aria-labelledby={id} className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-soft sm:p-5", className)}>
+    <section data-guide={guide} aria-labelledby={id} className={cn("flex min-w-0 flex-col rounded-2xl border bg-card p-4 shadow-soft sm:p-5", className)}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={id} className="text-lg">

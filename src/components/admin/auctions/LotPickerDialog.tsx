@@ -4,6 +4,7 @@ import { Check, ImageOff, Loader2, PackageSearch, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { listPickable, type PickableProduct } from "@/lib/admin/auctions"
+import { G } from "@/lib/admin/guide-targets"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -51,7 +52,7 @@ export function LotPickerDialog({
       <DialogContent className="gap-0 p-0 sm:max-w-xl">
         <DialogHeader className="border-b p-5 pb-4">
           <DialogTitle>Add products</DialogTitle>
-          <DialogDescription>Published products in stock that aren't in another auction. Physical, service and digital products can all be lots.</DialogDescription>
+          <DialogDescription>Products that are in stock, on the store and not in another auction.</DialogDescription>
           <div className="relative mt-3">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
             <input
@@ -78,7 +79,7 @@ export function LotPickerDialog({
               </div>
             </div>
           ) : (
-            <ul className="space-y-1">
+            <ul className="space-y-1" data-guide={G.auctionPick}>
               {rows.map((p) => {
                 const on = picked.has(p.id)
                 return (
@@ -122,6 +123,7 @@ export function LotPickerDialog({
             Cancel
           </Button>
           <Button
+            data-guide={G.auctionPickAdd}
             disabled={!picked.size}
             onClick={() => {
               onAdd([...picked.values()])

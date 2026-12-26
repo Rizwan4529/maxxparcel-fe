@@ -10,6 +10,7 @@ import { RichText } from "@/components/content/RichText"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { POLICY_PAGES, type PolicyKind } from "@/data/policies"
 import { BUSINESS_KEY, getBusinessSettings, plainText, saveBusinessSettings, type PagesSettings } from "@/lib/admin/content"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { ANNOUNCEMENT_TONES, ANNOUNCEMENT_TONE_CLASS, type AnnouncementTone } from "@/lib/content"
@@ -124,7 +125,7 @@ function AnnouncementEditor({ settings, canEdit }: { settings: PagesSettings; ca
             <p className="text-sm text-muted-foreground">{enabled ? "Showing on every store page" : "Hidden from the store"}</p>
           </div>
         </div>
-        <label className="flex items-center gap-2.5 text-sm font-medium">
+        <label data-guide={G.announcementSwitch} className="flex items-center gap-2.5 text-sm font-medium">
           Show on the store
           <Switch checked={enabled} onCheckedChange={setEnabled} disabled={!canEdit} aria-label="Show the announcement bar on the store" />
         </label>
@@ -165,11 +166,12 @@ function AnnouncementEditor({ settings, canEdit }: { settings: PagesSettings; ca
         <div className="md:col-span-2">
           <TextField
             label="Message"
+            data-guide={G.announcementText}
             value={text}
             maxLength={MAX_TEXT}
             onChange={(e) => setText(e.target.value)}
             disabled={!canEdit}
-            placeholder="Free UK delivery on orders over £50 this week"
+            placeholder="Free delivery on orders over $50"
             error={textError}
             hint={`${text.length}/${MAX_TEXT}. Shoppers who close the strip see it again when the message changes.`}
           />
@@ -220,7 +222,7 @@ function AnnouncementEditor({ settings, canEdit }: { settings: PagesSettings; ca
                 Discard changes
               </Button>
             )}
-            <Button type="submit" size="lg" disabled={!dirty || save.isPending}>
+            <Button type="submit" size="lg" data-guide={G.announcementSave} disabled={!dirty || save.isPending}>
               {save.isPending && <Loader2 data-icon="inline-start" className="animate-spin" />}
               Save announcement
             </Button>

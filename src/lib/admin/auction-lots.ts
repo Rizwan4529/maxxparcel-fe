@@ -14,7 +14,7 @@ export type DraftLot = {
 export function lotError(lot: DraftLot) {
   const start = Number(lot.startingBid)
   if (!lot.startingBid || !Number.isInteger(start) || start < 1) return "Enter a starting bid of $1 or more"
-  if (lot.reserve && (!Number.isInteger(Number(lot.reserve)) || Number(lot.reserve) < start)) return "The reserve must be at least the starting bid"
+  if (lot.reserve && (!Number.isInteger(Number(lot.reserve)) || Number(lot.reserve) < start)) return "The lowest price you'll accept can't be under the starting bid"
   return null
 }
 

@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Truck,
   UserPlus,
+  Wrench,
   Boxes,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -42,17 +43,17 @@ import {
 import type { OrderStatus } from "@/lib/admin/orders"
 import { formatStore, storeToDate } from "@/lib/admin/store-time"
 import { parseApiDate, timeAgo } from "@/lib/format"
-import { useAdminUser } from "@/stores/admin-auth"
+import { G } from "@/lib/admin/guide-targets"
+import { usePageSpeech } from "@/stores/page-speech"
 import { cn } from "@/lib/utils"
 
 type Metric = "revenue" | "orders" | "types"
 
 const dateTime = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 
-/** Overview: how the store is doing over a date range, and what needs doing now. */
+/** Sales (/admin/dashboard): how the store is doing over a date range, and what needs doing now. */
 export default function DashboardPage() {
-  usePageMeta({ title: "Dashboard", noindex: true })
-  const user = useAdminUser()
+  usePageMeta({ title: "Sales", noindex: true })
   const { preset, range, setPreset, setCustom } = useDateRange("30d")
   const query = useQuery({
     queryKey: [...OVERVIEW_KEY, range.from, range.to],
@@ -62,13 +63,25 @@ export default function DashboardPage() {
   const data = query.data
 
   const days = data?.range.days ?? 0
+  const { revenue, orders, average_order: average } = data?.kpis ?? {}
+  usePageSpeech(
+    data
+      ? [
+          `For ${rangeText(data.range)}:`,
+          ...(revenue ? [`You sold ${money(revenue.current)}${changeWords(revenue.change)}.`] : []),
+          `You got ${count(orders!.current)} ${orders!.current === 1 ? "order" : "orders"}${revenue ? "" : changeWords(orders!.change)}.`,
+          ...(average && orders!.current ? [`An order is ${money(average.current)} on average.`] : []),
+          ...(data.top_products[0] ? [`Your best seller is ${data.top_products[0].title}.`] : []),
+        ]
+      : [],
+  )
   const compared = days === 1 ? "vs the day before" : `vs previous ${days} days`
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl">Good to see you{user?.first_name ? `, ${user.first_name}` : ""}</h1>
+          <h1 className="text-2xl sm:text-3xl">Sales</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {data ? (
               <>
@@ -80,12 +93,14 @@ export default function DashboardPage() {
             )}
           </p>
         </div>
-        <RangePicker preset={preset} range={range} onPreset={setPreset} onCustom={setCustom} presets={["today", "7d", "30d"]} />
+        <div data-guide={G.salesRange}>
+          <RangePicker preset={preset} range={range} onPreset={setPreset} onCustom={setCustom} presets={["today", "7d", "30d"]} />
+        </div>
       </div>
 
       {query.isError && !data ? (
         <div className="rounded-2xl border bg-card p-8 text-center shadow-soft">
-          <p className="font-semibold">The dashboard didn't load</p>
+          <p className="font-semibold">Your sales didn't load</p>
           <p className="mt-1 text-sm text-muted-foreground">{query.error instanceof Error ? query.error.message : "Please try again."}</p>
           <Button className="mt-4 rounded-btn" onClick={() => query.refetch()}>
             Try again
@@ -139,6 +154,9 @@ function DashboardSkeleton() {
   )
 }
 
+/** ", 12 percent more than before", for the Listen button */
+const changeWords = (change: number | null) => (change === null ? "" : Math.round(change) === 0 ? ", about the same as before" : `, ${Math.abs(Math.round(change))} percent ${change > 0 ? "more" : "less"} than before`)
+
 /* Stat cards */
 
 type Card = { label: string; value: string; kpi: Kpi<string | number>; Icon: ComponentType<{ className?: string }> }
@@ -154,7 +172,7 @@ function StatCards({ data, compared }: { data: Overview; compared: string }) {
   if (cards.length < 4) cards.push({ label: "Items sold", value: count(k.units.current), kpi: k.units, Icon: Boxes })
 
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+    <ul data-guide={G.salesCards} className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       {cards.slice(0, 4).map(({ label, value, kpi, Icon }) => (
         <li key={label} className="min-w-0 rounded-2xl border bg-card p-4 shadow-soft sm:p-5">
           <div className="flex items-center justify-between gap-2">
@@ -200,6 +218,7 @@ function SalesChart({ data, className }: { data: Overview; className?: string })
     <ChartPanel
       className={className}
       fill
+      guide={G.salesChart}
       title="Sales"
       headline={headline}
       sub={sub}
@@ -291,7 +310,8 @@ function TypeSplit({ data }: { data: Overview }) {
 
 function Attention({ data }: { data: Overview }) {
   const items: { label: string; value: number; to: string; Icon: ComponentType<{ className?: string }>; tone?: "warn" }[] = []
-  if (data.to_ship !== undefined) items.push({ label: "Paid orders to ship", value: data.to_ship, to: "/admin/orders?status=Processing", Icon: Truck })
+  if (data.to_ship !== undefined) items.push({ label: "Orders to ship", value: data.to_ship, to: "/admin/orders?status=Processing&contents=shippable", Icon: Truck })
+  if (data.services_to_start !== undefined) items.push({ label: "Services to start", value: data.services_to_start, to: "/admin/orders?status=Processing&contents=services", Icon: Wrench })
   if (data.open_requests !== undefined) items.push({ label: "Returns & cancellations waiting", value: data.open_requests, to: "/admin/requests", Icon: RotateCcw })
   if (data.low_stock) {
     items.push({ label: `Low stock (${data.low_stock.threshold} or fewer left)`, value: data.low_stock.count - data.low_stock.out, to: "/admin/products?stock_level=low", Icon: PackageOpen })
@@ -485,7 +505,7 @@ function LiveAuctions({ auctions }: { auctions: NonNullable<Overview["live_aucti
                   {[
                     ["Bids", a.bids],
                     ["Bidders", a.bidders],
-                    ["Lots with bids", `${a.lots_with_bids}/${a.lots}`],
+                    ["Products with bids", `${a.lots_with_bids}/${a.lots}`],
                   ].map(([label, value]) => (
                     <div key={String(label)} className="rounded-xl bg-muted/60 px-2 py-2">
                       <dt className="text-[11px] text-muted-foreground">{label}</dt>

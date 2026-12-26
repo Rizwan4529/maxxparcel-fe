@@ -35,6 +35,7 @@ export type Overview = {
   top_products: { id: number; title: string; slug: string; type: ProductType; units: number; sales?: string }[]
   top_categories: { id: number | null; name: string; units: number; sales?: string }[]
   to_ship?: number
+  services_to_start?: number
   open_requests?: number
   recent_orders?: {
     id: number
