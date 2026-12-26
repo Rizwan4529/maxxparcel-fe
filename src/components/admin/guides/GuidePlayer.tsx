@@ -164,6 +164,7 @@ function StepCard({ guide, step, index, onAdvance, onBack }: { guide: Guide; ste
   useEffect(() => {
     let frame = 0
     let el: HTMLElement | undefined
+    let area: HTMLElement | undefined
     let lookedAt = 0
     let missingSince = performance.now()
     let scrolled = false
@@ -172,6 +173,7 @@ function StepCard({ guide, step, index, onAdvance, onBack }: { guide: Guide; ste
       frame = requestAnimationFrame(tick)
       if (now - lookedAt > 150 || (el && !el.isConnected)) {
         el = findTarget(step.target)
+        area = el && step.area ? findTarget(step.area) : undefined
         lookedAt = now
       }
       if (el) {
@@ -195,7 +197,7 @@ function StepCard({ guide, step, index, onAdvance, onBack }: { guide: Guide; ste
 
       const dialog = openDialog()
       const covered = Boolean(dialog && el && !dialog.contains(el))
-      const r = el && !covered ? el.getBoundingClientRect() : null
+      const r = el && !covered ? (area ?? el).getBoundingClientRect() : null
       if (ring.current) {
         ring.current.style.opacity = r ? "1" : "0"
         if (r) {

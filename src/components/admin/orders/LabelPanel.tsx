@@ -49,7 +49,9 @@ export function LabelPanel({
   const canEdit = useCan(P.updateOrder)
   const live = order.shipments.find((s) => s.status === "purchased" || s.status === "void_requested")
   const voided = order.shipments.filter((s) => s.status === "voided")
-  const canBuy = canShip && !live && order.status === "Processing" && order.payment_state !== "Unpaid"
+  // The server refuses to ship an order the customer wants to cancel, so don't offer it
+  const cancelAsked = order.request?.type === "Cancellation" && order.request.status === "Pending"
+  const canBuy = canShip && !live && !cancelAsked && order.status === "Processing" && order.payment_state !== "Unpaid"
 
   return (
     <section id="order-shipping" data-guide={G.shipping} aria-labelledby="shipping-title" className="scroll-mt-20 rounded-2xl border bg-card shadow-soft">
@@ -69,14 +71,16 @@ export function LabelPanel({
         {canBuy && <BuyLabel order={order} />}
         {!live && !canBuy && !order.tracking_number && (
           <p className="text-sm text-muted-foreground">
-            {order.payment_state === "Unpaid"
+            {cancelAsked
+              ? "The customer asked to cancel. You can ship it once you've answered them."
+              : order.payment_state === "Unpaid"
               ? "A label can be bought once the order is paid."
               : order.status === "Pending" || order.status === "Processing"
                 ? "Nothing shipped yet."
                 : `No label was bought here for this order.`}
           </p>
         )}
-        {canEdit && !live && !order.tracking_number && ["Processing", "Shipped"].includes(order.status) && (
+        {canEdit && !live && !cancelAsked && !order.tracking_number && ["Processing", "Shipped"].includes(order.status) && (
           <ManualTracking order={order} open={addingTracking} setOpen={onAddingTracking} />
         )}
         {voided.length > 0 && (

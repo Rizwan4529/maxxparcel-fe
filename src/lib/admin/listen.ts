@@ -50,6 +50,9 @@ export function pageTalk(pathname: string): string[] {
   if (page === "profile") return OWN_PAGE
   if (page === "products" && record) return PRODUCT_FORM
   if (page === "auctions" && record) return AUCTION_FORM
+  // An open order says what it is by itself (its page adds that)
+  if (page === "orders" && record) return ["This is one order.", "The box at the top tells you what to do next."]
+  if (page === "customers" && record) return ["This is one customer, with their orders, bids and details."]
   return PAGE_TALK[page] ?? ["This page has no description yet."]
 }
 

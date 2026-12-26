@@ -112,7 +112,7 @@ function Order({ order }: { order: OrderDetail }) {
   )
   usePageSpeech(
     [
-      `This is order ${order.order_number}, from ${order.customer.full_name || order.customer.email}.`,
+      `Order ${order.order_number}, from ${order.customer.full_name || order.customer.email}.`,
       `It's ${money(order.total_amount)} in total.`,
       `They bought ${order.items.map((i) => i.product?.title ?? "a removed product").join(", ")}.`,
       step.text,

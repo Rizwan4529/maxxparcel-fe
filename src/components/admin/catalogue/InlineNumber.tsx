@@ -83,6 +83,7 @@ export function InlineNumber({
   if (field)
     return (
       <form
+        data-guide={G.inlineEdit}
         className="col-span-2 flex items-end gap-2"
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
@@ -131,7 +132,7 @@ export function InlineNumber({
   }
 
   return (
-    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+    <div className="flex items-center gap-1" data-guide={G.inlineEdit} onClick={(e) => e.stopPropagation()}>
       <input
         autoFocus
         inputMode={decimals ? "decimal" : "numeric"}

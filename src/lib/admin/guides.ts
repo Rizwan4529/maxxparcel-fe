@@ -12,6 +12,8 @@ import { hasPermission, type Permissions } from "@/stores/admin-auth"
 
 export type GuideStep = {
   target: GuideTarget
+  /** Light up this bigger area around the target, when more than the target matters */
+  area?: GuideTarget
   title: string
   text: string
   /**
@@ -72,7 +74,7 @@ export const GUIDES: Guide[] = [
       { target: G.homeEditProduct, on: "press", title: "Press “Change a price or stock”", text: "It opens your list of products." },
       { target: G.listSearch, on: "next", title: "Find the product", text: "Type a part of its name, or just scroll down the list." },
       { target: G.productPrice, on: "press", title: "Press the price", text: "To change how many you have, press the stock number next to it instead." },
-      { target: G.inlineSave, on: "gone", title: "Type the new number, then press Save", text: "The store changes right away.", missing: "Press the price or the stock number first." },
+      { target: G.inlineSave, area: G.inlineEdit, on: "gone", title: "Type the new number, then press Save", text: "The store changes right away.", missing: "Press the price or the stock number first." },
     ],
     done: { title: "That's it", text: "Shoppers see the new number now. You can change the next product the same way." },
   },
@@ -97,8 +99,8 @@ export const GUIDES: Guide[] = [
       { target: G.rateList, on: "next", onlyIf: G.getRates, title: "Choose how to send it", text: "The cheapest is marked. Press the one you want.", missing: "Getting the prices. This can take a few seconds." },
       { target: G.buyLabel, on: "press", onlyIf: G.getRates, title: "Buy the label", text: "This spends real money. The order becomes shipped and the customer gets the tracking number by email." },
       { target: G.openLabel, on: "next", onlyIf: G.getRates, title: "Open the label and print it", text: "Tape it on the box and hand the parcel over.", missing: "The label shows up here once it's bought. This can take a few seconds." },
-      { target: G.trackingNumber, on: "next", unless: G.getRates, title: "Add the tracking number", text: "Buy postage at the post office, press “Add tracking number” and type the number from the receipt." },
-      { target: G.trackingSave, on: "gone", unless: G.getRates, title: "Save it", text: "The order becomes shipped and the customer gets the number by email.", missing: "Press “Add tracking number” first." },
+      { target: G.trackingNumber, on: "next", unless: G.getRates, title: "Add the tracking number", text: "Buy postage at the post office, press this button and type the number from the receipt.", missing: "This order can't be sent right now. The box at the top says why. Go back and press another order." },
+      { target: G.trackingSave, on: "gone", unless: G.getRates, title: "Save it", text: "The order becomes shipped and the customer gets the number by email.", missing: "Press the button to add a tracking number first." },
     ],
     done: { title: "The order is on its way", text: "The box at the top of the order now says so. Nothing more to do." },
   },

@@ -31,6 +31,7 @@ export const G = {
   listSearch: "list-search",
   productPrice: "product-price",
   productStock: "product-stock",
+  inlineEdit: "inline-edit",
   inlineSave: "inline-save",
   formPhotos: "form-photos",
   formTitle: "form-title",

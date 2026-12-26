@@ -228,3 +228,11 @@ Waiting on Rizwi:
 - Bidalot bugs not carried over: the card shadow colour failed its own check, an odd number of products left an unclosed table row in the email, product text wasn't escaped, "normal" mode sent the HTML wrapper as plain text, and the suffix was added again on every send.
 - Files: src/lib/admin/embedder.ts, src/components/admin/embedder/*, src/pages/admin/Embedder{Page,SavedPage,BuilderPage}.tsx; `setFilters` in use-table-params; EmailFrame `desktop="full"`.
 - Tested in the browser against the local backend: HEIC, GIF and PNG uploads, cards built and recoloured, saved, renamed (leave warning shown), date filter, recipient chips with a bad address, email saved and deleted.
+
+## Easy admin (2026-12-26, branch `admin-easy-mode`, needs the backend branch of the same name)
+- Simple menu by default (Home, Orders, Returns & cancellations, Products, Auctions, Customer messages, Customers, Discount codes, Sales). "Show everything" brings all pages back; the choice is saved per staff account (`simple_mode`). Menu data: src/lib/admin/nav.ts. Phones get a bottom bar (AdminBottomBar) and a More sheet.
+- Home (AdminHomePage): what's waiting, then one button per job. Lists are cards on phones (`mobileCard` in DataTable). src/lib/admin/next-step.ts decides the "Next step" box and the line on order cards.
+- Show me how: src/lib/admin/guides.ts holds the 10 guides, src/lib/admin/guide-targets.ts the `data-guide` names they point at. Keep `data-guide` on a control when you move it. Player: src/components/admin/guides.
+- Listen: src/lib/admin/listen.ts holds every spoken text, src/stores/speech.ts plays them with the device's own voice (Web Speech, free). A page adds live numbers with `usePageSpeech(facts, next)`.
+- LeaveGuard asks before a half-filled form is left; a save navigates with state `{ saved: true }` to pass it.
+- An order with a cancellation request waiting offers no label or tracking number: the server refuses to ship it.
