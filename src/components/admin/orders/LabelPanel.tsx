@@ -295,7 +295,9 @@ function LabelForm({
       },
     },
   )
-  const buy = useAdminMutation(() => buyLabel(shipment!.id, rateId!), { invalidate: [ORDERS_KEY, LABELS_KEY], onSuccess: (s) => openLabel(s.label_url) })
+  // The ids come in with the press: the React Compiler reads what this function captures on every render,
+  // and there is no shipment until the rates are back
+  const buy = useAdminMutation((v: { shipmentId: number; rateId: string }) => buyLabel(v.shipmentId, v.rateId), { invalidate: [ORDERS_KEY, LABELS_KEY], onSuccess: (s) => openLabel(s.label_url) })
   const reset = () => {
     setShipment(null)
     setRateId(null)
@@ -477,7 +479,7 @@ function LabelForm({
             </div>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => buy.mutate(undefined)} disabled={!rateId || buy.isPending}>
+            <Button onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
               {buy.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Printer data-icon="inline-start" />} Buy and print label
             </Button>
             <Button variant="ghost" onClick={reset}>
