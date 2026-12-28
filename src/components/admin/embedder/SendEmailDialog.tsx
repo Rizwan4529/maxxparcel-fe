@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TextField } from "@/components/checkout/Fields"
 import { HtmlWorkbench } from "@/components/admin/embedder/HtmlWorkbench"
+import { ProductList } from "@/components/admin/embedder/ProductList"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
-import { IMAGES_KEY, SAVED_KEY, buildEmailHtml, saveHtml, sendEmbedderEmail, type EmailMode, type EmbedderImage } from "@/lib/admin/embedder"
+import { IMAGES_KEY, SAVED_KEY, buildEmailHtml, linksOf, saveHtml, sendEmbedderEmail, withLinks, type EmailMode, type EmbedderImage } from "@/lib/admin/embedder"
 import { cn } from "@/lib/utils"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -52,8 +53,9 @@ export function SendEmailDialog({
   )
 }
 
-function SendEmailForm({ images, saved, onDone }: { images: EmbedderImage[]; saved?: { name: string; subject: string; html: string }; onDone: () => void }) {
+function SendEmailForm({ images: chosen, saved, onDone }: { images: EmbedderImage[]; saved?: { name: string; subject: string; html: string }; onDone: () => void }) {
   const navigate = useNavigate()
+  const [images, setImages] = useState(() => withLinks(chosen))
   const [emails, setEmails] = useState<string[]>([])
   const [draft, setDraft] = useState("")
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -107,7 +109,7 @@ function SendEmailForm({ images, saved, onDone }: { images: EmbedderImage[]; sav
     { invalidate: [IMAGES_KEY], onSuccess: onDone },
   )
   const keep = useAdminMutation(
-    () => saveHtml({ name: subject.trim() || "Email", kind: "Email", html, subject: subject.trim(), images: images.map((i) => i.id) }),
+    () => saveHtml({ name: subject.trim() || "Email", kind: "Email", html, subject: subject.trim(), images: images.map((i) => i.id), links: linksOf(images) }),
     { invalidate: [SAVED_KEY], onSuccess: (data) => (onDone(), navigate(`/admin/embedder/saved/${data.id}`)) },
   )
 
@@ -197,6 +199,14 @@ function SendEmailForm({ images, saved, onDone }: { images: EmbedderImage[]; sav
               className="w-full rounded-lg border border-input bg-card px-3.5 py-2.5 text-[0.95rem] outline-none placeholder:text-muted-foreground/70 focus:border-primary focus:ring-4 focus:ring-primary/15"
             />
             {edited !== null && mode === "both" && <p className="text-xs text-warning-ink">Changing the message rebuilds the email and replaces your code edits.</p>}
+          </div>
+        )}
+
+        {showsHtml && !saved && (
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-foreground/85">Products</p>
+            <ProductList images={images} onChange={(list) => (setImages(list), setEdited(null))} />
+            {edited !== null && <p className="text-xs text-warning-ink">Changing the products rebuilds the email and replaces your code edits.</p>}
           </div>
         )}
 

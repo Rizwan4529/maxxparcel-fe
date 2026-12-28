@@ -229,6 +229,12 @@ Waiting on Rizwi:
 - Files: src/lib/admin/embedder.ts, src/components/admin/embedder/*, src/pages/admin/Embedder{Page,SavedPage,BuilderPage}.tsx; `setFilters` in use-table-params; EmailFrame `desktop="full"`.
 - Tested in the browser against the local backend: HEIC, GIF and PNG uploads, cards built and recoloured, saved, renamed (leave warning shown), date filter, recipient chips with a bad address, email saved and deleted.
 
+## Embedder order and links (2026-12-28, needs backend migration misc 0007)
+- Generate code and Send email list the chosen products first: drag the handle or use the arrows to change their order, leave some out, and add a link to each picture (one for all if wanted). The code and preview follow right away.
+- Link: any https page ("ebay.com/itm/1" gets its https://; http:// and other schemes are refused, here and on the server). A link that isn't to eBay shows a note, because eBay may remove listings that link elsewhere. Picture and name become `<a target="_blank" rel="noopener">`.
+- An image can have its own link (Upload / Edit image), used as the start for new code and in its own HTML code. Saved HTML keeps the order and its own links (`links` by image id, "" for none).
+- Files: src/components/admin/embedder/ProductList.tsx; `readLink`, `withLinks`, `moveItem` in src/lib/admin/embedder.ts (the phone app has a copy).
+
 ## Easy admin (2026-12-26, branch `admin-easy-mode`, needs the backend branch of the same name)
 - Simple menu by default (Home, Orders, Returns & cancellations, Products, Auctions, Customer messages, Customers, Discount codes, Sales). "Show everything" brings all pages back; the choice is saved per staff account (`simple_mode`). Menu data: src/lib/admin/nav.ts. Phones get a bottom bar (AdminBottomBar) and a More sheet.
 - Home (AdminHomePage): what's waiting, then one button per job. Lists are cards on phones (`mobileCard` in DataTable). src/lib/admin/next-step.ts decides the "Next step" box and the line on order cards.

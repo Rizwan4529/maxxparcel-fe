@@ -19,6 +19,8 @@ export type EmbedderImage = {
   dimensions: string
   /** <img> code pointing at the hosted image */
   html_code: string | null
+  /** Where a click on the image goes; "" for nowhere */
+  link: string
   /** The hosted image's URL */
   image: string
   created_at: string
@@ -36,6 +38,8 @@ export type SavedHtml = {
   /** Embedder image ids it was made from (for rebuilding with other colours) */
   images: number[]
   styles: Partial<CardStyles>
+  /** Where each image's card goes, by image id; "" for nowhere */
+  links: Record<string, string>
   created_at: string
   updated_at: string
   created_by: string | null
@@ -61,7 +65,7 @@ export const listSaved = (query: Record<string, string | number>, signal?: Abort
 
 export const getSaved = (id: number, signal?: AbortSignal) => adminApi<SavedHtml>("misc/v1/hotlink/html/", { query: { id }, signal })
 
-export type SavedHtmlInput = Pick<SavedHtml, "name" | "kind" | "html"> & Partial<Pick<SavedHtml, "subject" | "images" | "styles">>
+export type SavedHtmlInput = Pick<SavedHtml, "name" | "kind" | "html"> & Partial<Pick<SavedHtml, "subject" | "images" | "styles" | "links">>
 
 export const saveHtml = (body: Partial<SavedHtmlInput>, id?: number) =>
   id
@@ -90,6 +94,38 @@ export function checkImageFile(file: File) {
   if (!okType) return "Use a JPG, PNG, WebP, GIF or HEIC image."
   if (file.size > MAX_IMAGE_MB * 1024 * 1024) return `Images up to ${MAX_IMAGE_MB} MB are supported.`
   return null
+}
+
+/* ---------- Links and order ---------- */
+
+/** What was typed as a full https link ("ebay.com/itm/1" gets its https://), or what's wrong with it. Empty means no link. */
+export function readLink(text: string): { link: string; error?: string } {
+  const typed = text.trim()
+  if (!typed) return { link: "" }
+  if (/^http:\/\//i.test(typed)) return { link: "", error: "Use a link that starts with https://, not http://" }
+  const link = /^https:\/\//i.test(typed) ? typed.replace(/^https/i, "https") : `https://${typed}`
+  if (/^https:\/\/([a-z0-9-]+\.)+[a-z][a-z0-9-]+(:\d+)?([/?#][^\s"<>]*)?$/i.test(link) && link.length <= 2000) return { link }
+  return { link: "", error: "That isn't a full link. Copy it from the browser's address bar, like https://www.ebay.com/itm/123" }
+}
+
+/** eBay's own sites (ebay.com, ebay.co.uk…): the only ones a listing's description may link to. */
+export const isEbayLink = (link: string) => /^https:\/\/([a-z0-9-]+\.)*ebay\.(com?\.[a-z]{2}|com|[a-z]{2})(:\d+)?([/?#]|$)/i.test(link)
+export const EBAY_NOTE = "Not for an eBay listing: eBay only allows links to eBay pages there and may remove a listing that links elsewhere."
+
+/** A link short enough for a row: no https:// or www. */
+export const shortLink = (link: string) => link.replace(/^https:\/\/(www\.)?/i, "").replace(/\/$/, "")
+
+/** The images with the links saved with their HTML; one that wasn't saved keeps the image's own link. */
+export const withLinks = (images: EmbedderImage[], links?: Record<string, string>) =>
+  images.map((i) => ({ ...i, link: links?.[i.id] ?? i.link ?? "" }))
+
+export const linksOf = (images: EmbedderImage[]) => Object.fromEntries(images.map((i) => [String(i.id), i.link]))
+
+export function moveItem<T>(list: T[], from: number, to: number) {
+  const next = [...list]
+  const [item] = next.splice(from, 1)
+  next.splice(to, 0, item)
+  return next
 }
 
 /* ---------- HTML ---------- */
@@ -166,7 +202,11 @@ export const withDefaults = (styles: Partial<CardStyles> | undefined): CardStyle
     (Object.keys(DEFAULT_CARD_STYLES) as (keyof CardStyles)[]).map((k) => [k, safeColor(styles?.[k], DEFAULT_CARD_STYLES[k])]),
   ) as CardStyles
 
-type CardItem = Pick<EmbedderImage, "name" | "description" | "tag" | "price" | "image">
+type CardItem = Pick<EmbedderImage, "name" | "description" | "tag" | "price" | "image" | "link">
+
+/** Wraps HTML in a link that opens in a new tab (eBay asks for that too), or leaves it as it is. */
+const linked = (link: string, html: string, style = "") =>
+  link ? `<a href="${escapeHtml(link)}" target="_blank" rel="noopener"${style && ` style="${style}"`}>${html}</a>` : html
 
 /** Product cards for a website: a responsive grid, its own styles inside (class names prefixed so they don't clash). */
 export function buildWebCards(items: CardItem[], styles: Partial<CardStyles>) {
@@ -179,11 +219,11 @@ export function buildWebCards(items: CardItem[], styles: Partial<CardStyles>) {
       return `
   <div class="mxp-card">
     <div class="mxp-card-media">
-      <img src="${escapeHtml(item.image)}" alt="${name}" class="mxp-card-image" loading="lazy">
+      ${linked(item.link, `<img src="${escapeHtml(item.image)}" alt="${name}" class="mxp-card-image" loading="lazy">`)}
       ${tag ? `<span class="mxp-card-tag">${tag}</span>` : ""}
     </div>
     <div class="mxp-card-body">
-      <h3 class="mxp-card-name">${name}</h3>
+      <h3 class="mxp-card-name">${linked(item.link, name)}</h3>
       ${description ? `<p class="mxp-card-description">${description}</p>` : ""}
       <div class="mxp-card-footer"><span class="mxp-card-price">${escapeHtml(formatEmbedPrice(item.price))}</span></div>
     </div>
@@ -203,6 +243,8 @@ export function buildWebCards(items: CardItem[], styles: Partial<CardStyles>) {
     .mxp-card-tag { position: absolute; top: 12px; right: 12px; padding: 5px 11px; border-radius: 999px; background: ${s.tagBackground}; color: ${s.tagText}; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
     .mxp-card-body { display: flex; flex-direction: column; flex-grow: 1; padding: 16px 18px 18px; }
     .mxp-card-name { margin: 0 0 6px; color: ${s.titleText}; font-size: 17px; font-weight: 700; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .mxp-card-name a { color: inherit; text-decoration: none; }
+    .mxp-card-name a:hover { text-decoration: underline; }
     .mxp-card-description { flex-grow: 1; margin: 0 0 14px; color: ${s.descriptionText}; font-size: 14px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .mxp-card-footer { margin-top: auto; }
     .mxp-card-price { color: ${s.priceText}; font-size: 22px; font-weight: 800; }
@@ -220,10 +262,10 @@ export function buildEmailHtml(items: CardItem[], message = "") {
     : ""
   const card = (item: CardItem) => `<td width="50%" valign="top" style="padding:8px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;border:1px solid #E9E3FF;border-radius:14px;">
-                <tr><td style="padding:14px 14px 6px;text-align:center;"><img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name || "Product")}" width="240" style="width:100%;max-width:240px;height:auto;border-radius:10px;display:block;margin:0 auto;"></td></tr>
+                <tr><td style="padding:14px 14px 6px;text-align:center;">${linked(item.link, `<img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.name || "Product")}" width="240" style="width:100%;max-width:240px;height:auto;border:0;border-radius:10px;display:block;margin:0 auto;">`)}</td></tr>
                 ${item.tag ? `<tr><td style="padding:4px 14px 0;"><span style="display:inline-block;background-color:#EC4899;color:#FFFFFF;padding:4px 10px;border-radius:999px;font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:bold;text-transform:uppercase;letter-spacing:.04em;">${escapeHtml(item.tag)}</span></td></tr>` : ""}
                 <tr><td style="padding:10px 14px 16px;">
-                  <h3 style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.35;color:#0B1020;">${escapeHtml(item.name || "Product")}</h3>
+                  <h3 style="margin:0 0 6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.35;color:#0B1020;">${linked(item.link, escapeHtml(item.name || "Product"), "color:#0B1020;text-decoration:none;")}</h3>
                   ${item.description ? `<p style="margin:0 0 10px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#4B5563;">${escapeHtml(item.description)}</p>` : ""}
                   <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:20px;font-weight:bold;color:#5B21B6;">${escapeHtml(formatEmbedPrice(item.price))}</p>
                 </td></tr>

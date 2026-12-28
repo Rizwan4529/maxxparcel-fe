@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { ImagePlus, Loader2, RefreshCw } from "lucide-react"
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/checkout/Fields"
 import { DetailSheet } from "@/components/admin/DetailSheet"
 import { useAdminMutation } from "@/lib/admin/query"
-import { ACCEPTED_IMAGES, IMAGES_KEY, MAX_IMAGE_MB, checkImageFile, isHeic, saveImage, type EmbedderImage } from "@/lib/admin/embedder"
+import { ACCEPTED_IMAGES, EBAY_NOTE, IMAGES_KEY, MAX_IMAGE_MB, checkImageFile, isEbayLink, isHeic, readLink, saveImage, type EmbedderImage } from "@/lib/admin/embedder"
 import { cn } from "@/lib/utils"
 
 const schema = z.object({
@@ -19,6 +19,10 @@ const schema = z.object({
     .refine((v) => /^\d{1,5}(\.\d{1,2})?$/.test(v), "Use a price like 99.99 (up to 99999.99)."),
   description: z.string().trim().max(255, "Keep it under 255 characters."),
   tag: z.string().trim().max(55, "Keep it under 55 characters."),
+  link: z.string().superRefine((v, ctx) => {
+    const { error } = readLink(v)
+    if (error) ctx.addIssue({ code: "custom", message: error })
+  }),
 })
 type Values = z.infer<typeof schema>
 
@@ -43,6 +47,7 @@ function ImageForm({ image, onDone }: { image: EmbedderImage | null; onDone: () 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -51,8 +56,10 @@ function ImageForm({ image, onDone }: { image: EmbedderImage | null; onDone: () 
       price: image ? String(Number(image.price).toFixed(2)) : "",
       description: image?.description ?? "",
       tag: image?.tag ?? "",
+      link: image?.link ?? "",
     },
   })
+  const { link } = readLink(useWatch({ control, name: "link" }))
   const save = useAdminMutation(
     (v: Values) => {
       const body = new FormData()
@@ -60,6 +67,7 @@ function ImageForm({ image, onDone }: { image: EmbedderImage | null; onDone: () 
       body.append("price", v.price)
       body.append("description", v.description)
       body.append("tag", v.tag)
+      body.append("link", readLink(v.link).link)
       if (file) body.append("image", file)
       return saveImage(body, image?.id)
     },
@@ -82,6 +90,17 @@ function ImageForm({ image, onDone }: { image: EmbedderImage | null; onDone: () 
         <TextField label="Price (USD)" inputMode="decimal" {...register("price")} error={errors.price?.message} placeholder="1999.00" />
         <TextField label="Tag" optional {...register("tag")} error={errors.tag?.message} placeholder="10% off, Last one" />
       </div>
+      <TextField
+        label="Link"
+        optional
+        inputMode="url"
+        autoCapitalize="none"
+        spellCheck={false}
+        {...register("link")}
+        error={errors.link?.message}
+        placeholder="https://www.ebay.com/itm/123"
+        hint={link && !isEbayLink(link) ? EBAY_NOTE : "Where people go when they click the image: an eBay listing, your store, any https page."}
+      />
       <div className="space-y-1.5">
         <label htmlFor="embed-description" className="flex items-baseline justify-between text-sm font-medium text-foreground/85">
           Description <span className="text-xs font-normal text-muted-foreground">Optional</span>
