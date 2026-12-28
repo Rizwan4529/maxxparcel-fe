@@ -160,7 +160,7 @@ export default function FaqPage() {
               <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
                 Try a shorter search, or send us a message and we'll answer it for you.
               </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <div className="mt-6 flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:action-row">
                 {words.length > 0 && (
                   <Button size="xl" variant="outline" className="bg-card" onClick={() => setQuery("")}>
                     Clear search

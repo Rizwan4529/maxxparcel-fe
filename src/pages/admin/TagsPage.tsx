@@ -316,7 +316,7 @@ function TagForm({ tag, onDone }: { tag: Tag | null; onDone: () => void }) {
           {name?.trim() || "Tag name"}
         </span>
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 max-sm:action-row-end pt-2">
         <Button type="button" variant="outline" size="xl" onClick={onDone}>
           Cancel
         </Button>

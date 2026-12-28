@@ -174,7 +174,7 @@ function ListenPanel({ onClose }: { onClose: () => void }) {
               ))}
             </p>
             {(chosen.talk.link || chosen.guideId) && (
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2 max-sm:action-row">
                 {chosen.guideId && (
                   <Button size="lg" onClick={() => go(() => startGuide(chosen.guideId!, true))}>
                     <CircleHelp data-icon="inline-start" /> Show me on the screen

@@ -111,7 +111,7 @@ export function AddressBook() {
                 {a.country ? countryName(a.country.iso2 ?? a.country.code) : ""}
                 {a.phone && <span className="block">{a.phone}</span>}
               </address>
-              <div className="mt-4 flex flex-wrap gap-2">
+              <div className="mt-4 flex flex-wrap gap-2 max-sm:action-row">
                 <Button variant="outline" size="lg" className="bg-card" onClick={() => setEditing(a)}>
                   <Pencil data-icon="inline-start" /> Edit
                 </Button>

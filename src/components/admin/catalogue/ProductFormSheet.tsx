@@ -748,7 +748,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-card px-6 py-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-card px-6 py-4 max-sm:action-row-end">
         {Object.keys(errors).length > 0 && <p className="mr-auto text-sm text-error">Check the highlighted fields.</p>}
         <Button type="button" variant="ghost" className="h-11 px-4" onClick={() => onDone()}>
           Cancel

@@ -24,7 +24,7 @@ export default function AdminErrorPage() {
         </span>
         <h1 className="mt-5 text-2xl sm:text-3xl">This page didn't load</h1>
         <p className="mt-2 text-sm text-muted-foreground">{message}</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2 max-sm:w-full max-sm:action-row">
           <Button size="xl" onClick={() => window.location.reload()}>
             <RefreshCw data-icon="inline-start" /> Reload
           </Button>

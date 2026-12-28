@@ -151,7 +151,7 @@ function Picker({ onClose, onInsert }: { onClose: () => void; onInsert: (layout:
         )}
       </div>
 
-      <DialogFooter className="flex-col gap-3 border-t px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+      <DialogFooter className="m-0 gap-3 border-t px-6 py-4 max-sm:flex-col! max-sm:flex-nowrap! sm:items-center sm:justify-between">
         <div className="inline-flex rounded-xl border p-0.5" role="radiogroup" aria-label="How they show">
           {(
             [
@@ -171,7 +171,7 @@ function Picker({ onClose, onInsert }: { onClose: () => void; onInsert: (layout:
             </button>
           ))}
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-sm:action-row-end">
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
