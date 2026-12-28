@@ -28,6 +28,16 @@
     <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <script>
+      // Add to Home Screen: admin pages install the admin (/admin), all other pages the shop. Browsers go by the
+      // manifest linked here, not by the page's address. src/main.tsx calls this again on every page change.
+      window.setHomeScreenApp = function (path) {
+        var link = document.querySelector('link[rel="manifest"]')
+        var href = /^\/admin(\/|$)/.test(path) ? "/staff.webmanifest" : "/site.webmanifest"
+        if (link.getAttribute("href") !== href) link.setAttribute("href", href)
+      }
+      window.setHomeScreenApp(location.pathname)
+    </script>
     <meta name="theme-color" content="#7c3aed" />
     <script>
       // Apply the saved theme before first paint (no flash of the wrong theme).

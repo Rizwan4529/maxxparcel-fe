@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Maxx Admin",
+  "short_name": "Maxx Admin",
+  "description": "Maxxparcel's staff admin: orders, products and customers.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#7c3aed",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/maxxparcel-app-icon-1024.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}

@@ -459,7 +459,15 @@
     font-size: 1rem;
   }
   html.admin-ui [data-guide] {
-    scroll-margin-top: 5.5rem;
+    scroll-margin-top: calc(5.5rem + env(safe-area-inset-top));
+  }
+  /* Full-height panels keep clear of the iPhone's status bar and home bar when the admin runs from the Home Screen */
+  html.admin-ui :is([data-slot="sheet-content"]:is([data-side="left"], [data-side="right"]), [data-slot="dialog-content"].h-\[100dvh\]) {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  html.admin-ui [data-slot="sheet-content"]:is([data-side="left"], [data-side="right"]) > [data-slot="sheet-close"] {
+    top: calc(0.75rem + env(safe-area-inset-top));
   }
   html.admin-ui :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], .sr-only)) {
     min-height: 2.75rem;

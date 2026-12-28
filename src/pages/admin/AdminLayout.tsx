@@ -121,7 +121,7 @@ function AdminShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-30 flex h-16 items-center gap-1.5 border-b px-4 sm:gap-3 sm:px-6">
+        <header className="glass sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-1.5 border-b px-4 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-6">
           <Link to="/admin" aria-label="Admin home" className="shrink-0 md:hidden">
             <Logo variant="icon" />
           </Link>
