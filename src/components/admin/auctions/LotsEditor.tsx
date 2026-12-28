@@ -3,13 +3,14 @@ import { Reorder, useDragControls } from "framer-motion"
 import { ArrowDown, ArrowUp, Gavel, GripVertical, ImageOff, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { LotPickerDialog } from "@/components/admin/auctions/LotPickerDialog"
+import { G } from "@/lib/admin/guide-targets"
 import { lotError, type DraftLot } from "@/lib/admin/auction-lots"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const money = "h-9 w-full rounded-lg border bg-card pl-6 pr-2 text-sm tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-invalid:border-destructive disabled:bg-muted/50 disabled:text-muted-foreground"
 
-/** The auction's lots: add from the catalogue, set the starting bid and reserve, drag (or arrows) to reorder. */
+/** The auction's products: add from the catalogue, set the starting bid and lowest price, drag (or arrows) to reorder. */
 export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: DraftLot[]; onChange: (lots: DraftLot[]) => void; editable: boolean; showErrors: boolean }) {
   const [picking, setPicking] = useState(false)
   const update = (id: number, patch: Partial<DraftLot>) => onChange(lots.map((l) => (l.product.id === id ? { ...l, ...patch } : l)))
@@ -28,10 +29,10 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
           <span className="mx-auto grid size-11 place-items-center rounded-xl bg-secondary text-primary">
             <Gavel className="size-5" aria-hidden />
           </span>
-          <p className="mt-3 font-semibold">No lots yet</p>
-          <p className="mx-auto max-w-sm text-sm text-muted-foreground">Add products from the catalogue. Each becomes a lot with its own starting bid and, if you like, a reserve.</p>
+          <p className="mt-3 font-semibold">No products yet</p>
+          <p className="mx-auto max-w-sm text-sm text-muted-foreground">Add products from the catalogue. Each gets its own starting bid and, if you like, the lowest price you'll accept.</p>
           {editable && (
-            <Button className="mt-4" onClick={() => setPicking(true)}>
+            <Button className="mt-4" data-guide={G.auctionAddProducts} onClick={() => setPicking(true)}>
               <Plus data-icon="inline-start" /> Add products
             </Button>
           )}
@@ -42,7 +43,7 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
             <span />
             <span>Product</span>
             <span>Starting bid</span>
-            <span>Reserve</span>
+            <span title="The lowest price you'll accept">Lowest price</span>
             <span className="text-right">Bids</span>
           </div>
           <Reorder.Group axis="y" values={lots.map((l) => l.product.id)} onReorder={(ids: number[]) => onChange(ids.map((id) => lots.find((l) => l.product.id === id)!))} className="space-y-2">
@@ -62,10 +63,10 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
           </Reorder.Group>
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <p className="text-sm text-muted-foreground">
-              {lots.length} {lots.length === 1 ? "lot" : "lots"} · opening bids add up to <span className="font-semibold text-foreground tabular-nums">{formatPrice(totalStart)}</span>
+              {lots.length} {lots.length === 1 ? "product" : "products"} · opening bids add up to <span className="font-semibold text-foreground tabular-nums">{formatPrice(totalStart)}</span>
             </p>
             {editable && (
-              <Button variant="outline" onClick={() => setPicking(true)}>
+              <Button variant="outline" data-guide={G.auctionAddProducts} onClick={() => setPicking(true)}>
                 <Plus data-icon="inline-start" /> Add products
               </Button>
             )}
@@ -147,7 +148,7 @@ function LotRowItem({
           <div className="min-w-0">
             <p className="line-clamp-1 text-sm font-semibold">{title}</p>
             <p className="text-xs text-muted-foreground">
-              Lot {index + 1} · {lot.product.product_type}
+              No. {index + 1} · {lot.product.product_type}
               {lot.product.product_type !== "Physical" && " · no shipping"}
             </p>
           </div>
@@ -164,9 +165,9 @@ function LotRowItem({
             </>
           )}
         </div>
-        <div className="col-span-3 grid grid-cols-2 gap-3 md:col-span-2 md:contents">
+        <div data-guide={G.auctionBids} className="col-span-3 grid grid-cols-2 items-end gap-3 md:col-span-2 md:contents">
           <MoneyInput label={`Starting bid for ${title}`} shortLabel="Starting bid" value={lot.startingBid} disabled={locked} invalid={!!error && !lot.reserve} onChange={(v) => onUpdate({ startingBid: v })} />
-          <MoneyInput label={`Reserve for ${title}`} shortLabel="Reserve" placeholder="None" value={lot.reserve} disabled={!editable} invalid={!!error && !!lot.reserve} onChange={(v) => onUpdate({ reserve: v })} />
+          <MoneyInput label={`Lowest price you'll accept for ${title}`} shortLabel="Lowest price you'll accept" placeholder="None" value={lot.reserve} disabled={!editable} invalid={!!error && !!lot.reserve} onChange={(v) => onUpdate({ reserve: v })} />
         </div>
         <div className="col-span-3 flex items-center justify-between gap-2 md:col-span-1 md:justify-end">
           <span className="text-sm text-muted-foreground tabular-nums md:hidden">{lot.totalBids} bids</span>

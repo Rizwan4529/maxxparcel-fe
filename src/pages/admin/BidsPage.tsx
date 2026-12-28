@@ -53,9 +53,9 @@ export default function BidsPage() {
     }),
     col.accessor((b) => b.product.title, {
       id: "lot",
-      header: "Lot",
+      header: "Product",
       enableSorting: false,
-      meta: { label: "Lot", exportValue: (b) => `${b.product.title} (${b.auction.title})` },
+      meta: { label: "Product", exportValue: (b) => `${b.product.title} (${b.auction.title})` },
       cell: ({ row }) => {
         const b = row.original
         return (
@@ -67,7 +67,7 @@ export default function BidsPage() {
                 params.setFilter("product", String(b.product.id))
               }}
               className="line-clamp-1 text-left font-medium hover:text-primary"
-              title="Only bids on this lot"
+              title="Only bids on this product"
             >
               {b.product.title}
             </button>
@@ -131,8 +131,8 @@ export default function BidsPage() {
       <AdminPageHeader title="Bidding history" description="Every bid placed, by whom, and where it stands now." />
       {params.filters.product && (
         <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-secondary py-1 pr-1 pl-3 text-sm text-secondary-foreground">
-          Lot: <span className="max-w-64 truncate font-semibold">{productTitle ?? `#${params.filters.product}`}</span>
-          <Button variant="ghost" size="icon-xs" className="rounded-full" aria-label="Show bids on every lot" onClick={() => params.setFilter("product", null)}>
+          Product: <span className="max-w-64 truncate font-semibold">{productTitle ?? `#${params.filters.product}`}</span>
+          <Button variant="ghost" size="icon-xs" className="rounded-full" aria-label="Show bids on every product" onClick={() => params.setFilter("product", null)}>
             <X />
           </Button>
         </p>
@@ -148,7 +148,7 @@ export default function BidsPage() {
         onRetry={() => void result.refetch()}
         params={params}
         getRowId={(b) => String(b.id)}
-        searchPlaceholder="Search customer or lot"
+        searchPlaceholder="Search customer or product"
         filters={<BidFilters params={params} auctions={auctions.data ?? []} />}
         exportRows={async () => (await listBids({ ...params.query, limit: 1000, offset: 0 })).data}
         empty={{

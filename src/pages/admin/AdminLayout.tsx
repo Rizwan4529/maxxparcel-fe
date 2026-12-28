@@ -1,10 +1,9 @@
 import { Suspense, useEffect, useState } from "react"
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom"
 import { QueryClientProvider } from "@tanstack/react-query"
-import { ChevronsLeft, ExternalLink, KeyRound, LogOut, Menu, UserRound } from "lucide-react"
+import { ChevronsLeft, CircleHelp, ExternalLink, KeyRound, LogOut, UserRound } from "lucide-react"
 import { Logo } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,14 +14,20 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
-import { AdminNav } from "@/components/admin/shell/AdminSidebar"
+import { AdminBottomBar } from "@/components/admin/shell/AdminBottomBar"
+import { AdminNav, MenuModeButton } from "@/components/admin/shell/AdminSidebar"
+import { GuidePlayer } from "@/components/admin/guides/GuidePlayer"
+import { GuideListSheet } from "@/components/admin/guides/GuideListSheet"
+import { ListenButton } from "@/components/admin/listen/ListenButton"
 import { AdminSearch } from "@/components/admin/shell/AdminSearch"
 import { AdminBell } from "@/components/admin/shell/AdminBell"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { adminLogout, loadAdminProfile } from "@/lib/admin/api"
 import { findAdminItem } from "@/lib/admin/nav"
+import { G } from "@/lib/admin/guide-targets"
 import { adminQueryClient } from "@/lib/admin/query"
 import { useAdminAuthStore, useAdminUser } from "@/stores/admin-auth"
+import { useGuidePlayer } from "@/stores/guide-player"
 import { cn } from "@/lib/utils"
 
 const COLLAPSED_KEY = "maxxparcel-admin-collapsed"
@@ -44,15 +49,25 @@ function AdminShell() {
   const location = useLocation()
   const navigate = useNavigate()
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === "1")
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const openHelp = useGuidePlayer((s) => s.openList)
   const current = findAdminItem(location.pathname)
   const own = location.pathname.startsWith("/admin/profile")
-  // The admin home checks for itself: without the dashboard it sends the role to its first section
-  const home = /^\/admin\/?$/.test(location.pathname)
 
   // The role's permissions are read again on every visit, so a change applies without signing in again
   useEffect(() => {
     void loadAdminProfile().catch(() => null)
+  }, [])
+
+  // Admin-only touch sizes (src/index.css), and the page may reach under the iPhone's home bar (the menu bar pads itself)
+  useEffect(() => {
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+    const before = viewport?.content
+    document.documentElement.classList.add("admin-ui")
+    if (viewport) viewport.content = `${before}, viewport-fit=cover`
+    return () => {
+      document.documentElement.classList.remove("admin-ui")
+      if (viewport && before) viewport.content = before
+    }
   }, [])
 
   const signOut = async () => {
@@ -69,7 +84,7 @@ function AdminShell() {
   }
 
   return (
-    <div className="flex min-h-dvh bg-background">
+    <div className="flex min-h-dvh bg-background pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <a
         href="#admin-main"
         className="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
@@ -90,7 +105,8 @@ function AdminShell() {
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
           <AdminNav collapsed={collapsed} />
         </div>
-        <div className="border-t p-3">
+        <div className="space-y-1 border-t p-3">
+          <MenuModeButton collapsed={collapsed} />
           <Button
             variant="ghost"
             className={cn("h-10 w-full justify-start gap-3 rounded-xl px-3 text-muted-foreground", collapsed && "justify-center px-0")}
@@ -104,25 +120,11 @@ function AdminShell() {
         </div>
       </aside>
 
-      {/* Mobile sidebar */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-72 gap-0 p-0">
-          <SheetTitle className="sr-only">Admin menu</SheetTitle>
-          <SheetDescription className="sr-only">Move between the admin's sections</SheetDescription>
-          <div className="flex h-16 shrink-0 items-center px-6">
-            <Logo />
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6">
-            <AdminNav onNavigate={() => setMobileOpen(false)} />
-          </div>
-        </SheetContent>
-      </Sheet>
-
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass sticky top-0 z-30 flex h-16 items-center gap-2 border-b px-4 sm:gap-3 sm:px-6">
-          <Button variant="ghost" size="icon-xl" className="-ml-2 lg:hidden" aria-label="Open admin menu" onClick={() => setMobileOpen(true)}>
-            <Menu />
-          </Button>
+        <header className="glass sticky top-0 z-30 flex h-16 items-center gap-1.5 border-b px-4 sm:gap-3 sm:px-6">
+          <Link to="/admin" aria-label="Admin home" className="shrink-0 md:hidden">
+            <Logo variant="icon" />
+          </Link>
           <nav aria-label="Breadcrumb" className="hidden min-w-0 text-sm md:block">
             <ol className="flex items-center gap-1.5">
               <li className="text-muted-foreground">Admin</li>
@@ -143,8 +145,20 @@ function AdminShell() {
                 View store <ExternalLink className="size-4" aria-hidden />
               </Link>
             </Button>
+            <ListenButton />
+            <button
+              type="button"
+              data-guide={G.help}
+              onClick={openHelp}
+              aria-label="Show me how"
+              title="Show me how"
+              className="grid size-10 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <CircleHelp className="size-5" aria-hidden />
+            </button>
             <AdminBell />
-            <ThemeToggle />
+            {/* On phones it's in the More menu, so the search keeps its room */}
+            <ThemeToggle className="max-sm:hidden" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
@@ -183,9 +197,9 @@ function AdminShell() {
           </div>
         </header>
 
-        <main id="admin-main" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="admin-main" className="min-w-0 flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">
           <Suspense fallback={<PageFallback />}>
-            {own || home || !current ? (
+            {own || !current ? (
               <Outlet />
             ) : (
               <PermissionGate permission={current.permission}>
@@ -195,6 +209,10 @@ function AdminShell() {
           </Suspense>
         </main>
       </div>
+
+      <AdminBottomBar onSignOut={() => void signOut()} />
+      <GuideListSheet />
+      <GuidePlayer />
     </div>
   )
 }

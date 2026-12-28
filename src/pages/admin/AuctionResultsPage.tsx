@@ -115,7 +115,7 @@ function Results({ data }: { data: AuctionResults }) {
 
       <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat label="Sold" value={`${summary.sold} of ${summary.lots}`} />
-        <Stat label="Hammer total" value={formatPrice(summary.total_hammer)} strong />
+        <Stat label="Winning bids total" value={formatPrice(summary.total_hammer)} strong />
         <Stat label="Charged" value={formatPrice(summary.charged)} />
         <Stat label="Failed charges" value={summary.failed_payments} tone={summary.failed_payments ? "error" : undefined} />
         <Stat label="Unsold" value={summary.unsold} tone={summary.unsold ? "warning" : undefined} className="col-span-2 lg:col-span-1" />
@@ -148,7 +148,7 @@ function Results({ data }: { data: AuctionResults }) {
 
       <div className="overflow-hidden rounded-2xl border bg-card shadow-soft">
         <table className="w-full text-sm">
-          <caption className="sr-only">Lots and what happened to each</caption>
+          <caption className="sr-only">Products and what happened to each</caption>
           <thead className="hidden border-b bg-muted/40 text-xs text-muted-foreground md:table-header-group">
             <tr>
               {canEdit && actionable.length > 0 && (
@@ -156,7 +156,7 @@ function Results({ data }: { data: AuctionResults }) {
                   <Checkbox checked={allOn} onCheckedChange={(v) => setSelected(v ? actionable.map((l) => l.auction_lot_id) : [])} aria-label="Select every unsold product" />
                 </th>
               )}
-              <th scope="col" className="px-4 py-2.5 text-left font-semibold">Lot</th>
+              <th scope="col" className="px-4 py-2.5 text-left font-semibold">Product</th>
               <th scope="col" className="px-4 py-2.5 text-left font-semibold">Result</th>
               <th scope="col" className="px-4 py-2.5 text-right font-semibold">Price</th>
               <th scope="col" className="px-4 py-2.5 text-left font-semibold">Winner</th>
@@ -221,7 +221,7 @@ function LotResult({ lot, selectable, checked, onCheck }: { lot: ResultLot; sele
               <p className="line-clamp-2 font-semibold md:line-clamp-1">{lot.product.title}</p>
               <p className="text-xs text-muted-foreground">
                 {lot.total_bids} {lot.total_bids === 1 ? "bid" : "bids"} · {lot.bidders} {lot.bidders === 1 ? "bidder" : "bidders"}
-                {lot.reserve_price ? ` · reserve ${formatPrice(lot.reserve_price)}` : ""}
+                {lot.reserve_price ? ` · lowest price ${formatPrice(lot.reserve_price)}` : ""}
               </p>
             </div>
           </div>
@@ -297,7 +297,7 @@ function Failures({ failures }: { failures: AuctionResults["failures"] }) {
     <section aria-labelledby="failures" className="mb-4 rounded-2xl border border-error/30 bg-error/5 p-4 sm:p-5">
       <h2 id="failures" className="flex items-center gap-2 text-sm font-semibold text-error">
         <CircleAlert className="size-4 shrink-0" aria-hidden />
-        {failures.length === 1 ? "A lot couldn't be settled" : `${failures.length} lots couldn't be settled`}
+        {failures.length === 1 ? "A product couldn't be charged" : `${failures.length} products couldn't be charged`}
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">Nobody was charged for these. Put them back on sale below, or contact the bidders.</p>
       <ul className="mt-3 space-y-1.5 text-sm">
@@ -371,7 +371,7 @@ function RelistDialog({ open, onOpenChange, count, busy, onPick }: { open: boole
         <DialogHeader>
           <DialogTitle>Add to another auction</DialogTitle>
           <DialogDescription>
-            {count} {count === 1 ? "product joins" : "products join"} a draft or scheduled auction with the same starting bid and reserve.
+            {count} {count === 1 ? "product joins" : "products join"} a draft or scheduled auction with the same starting bid and lowest price.
           </DialogDescription>
         </DialogHeader>
         {upcoming.isLoading ? (
@@ -391,7 +391,7 @@ function RelistDialog({ open, onOpenChange, count, busy, onPick }: { open: boole
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{a.title}</span>
                   <span className="block text-xs text-muted-foreground">
-                    {a.status} · {a.total_lots} lots · starts {a.starts_at ? formatStore(parseApiDate(a.starts_at)) : "when scheduled"}
+                    {a.status} · {a.total_lots} products · starts {a.starts_at ? formatStore(parseApiDate(a.starts_at)) : "when scheduled"}
                   </span>
                 </span>
               </label>

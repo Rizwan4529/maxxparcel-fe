@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { ArrowLeft, Loader2, Mail, Palette, RotateCcw, Save, Trash2, X } from "lucide-react"
+import { ArrowLeft, Loader2, Mail, Palette, RotateCcw, Save, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TextField } from "@/components/checkout/Fields"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { HtmlWorkbench } from "@/components/admin/embedder/HtmlWorkbench"
+import { ProductList } from "@/components/admin/embedder/ProductList"
 import { SendEmailDialog } from "@/components/admin/embedder/SendEmailDialog"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
@@ -18,9 +19,11 @@ import {
   deleteSaved,
   getImage,
   getSaved,
+  linksOf,
   safeColor,
   saveHtml,
   withDefaults,
+  withLinks,
   type CardStyles,
   type EmbedderImage,
   type SavedHtml,
@@ -81,7 +84,7 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
   const canCreate = useCan(P.createHotlink)
   const canUpdate = useCan(P.updateHotlink)
   const kind = saved?.kind ?? "Web"
-  const [images, setImages] = useState(initialImages)
+  const [images, setImages] = useState(() => withLinks(initialImages, saved?.links))
   const [styles, setStyles] = useState<CardStyles>(() => withDefaults(saved?.styles))
   const [name, setName] = useState(saved?.name ?? "")
   const [subject, setSubject] = useState(saved?.subject ?? "")
@@ -121,6 +124,7 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
           subject: kind === "Email" ? subject.trim() : "",
           images: images.length ? images.map((i) => i.id) : (saved?.images ?? []),
           styles: rebuildable ? styles : (saved?.styles ?? {}),
+          links: images.length ? linksOf(images) : (saved?.links ?? {}),
         },
         saved?.id,
       ),
@@ -192,8 +196,41 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
         </div>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="min-w-0 space-y-2">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        {/* First on a phone, so the products are put in order before the code; top right on a computer */}
+        <div className="space-y-4 lg:col-start-2">
+          {saved && (
+            <section className="space-y-3 rounded-2xl border bg-card p-4">
+              <h2 className="text-sm font-bold">Details</h2>
+              <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} disabled={!canSave} />
+              {kind === "Email" && <TextField label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={255} disabled={!canSave} />}
+            </section>
+          )}
+
+          {kind === "Web" && (
+            <section className="rounded-2xl border bg-card p-4">
+              <h2 className="text-sm font-bold">Products ({images.length})</h2>
+              {images.length === 0 ? (
+                <p className="mt-3 text-xs text-muted-foreground">The images this was made from were deleted, so only the code can be edited.</p>
+              ) : (
+                <>
+                  {canSave && <p className="mt-0.5 mb-3 text-xs text-muted-foreground">{images.length > 1 ? "Drag to change the order. Add a link to make a picture clickable." : "Add a link to make the picture clickable."}</p>}
+                  <ProductList
+                    images={images}
+                    disabled={!canSave}
+                    onChange={(list) => {
+                      setEdited(null)
+                      setTouched(true)
+                      setImages(list)
+                    }}
+                  />
+                </>
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-2 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           {edited !== null && rebuildable && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning/10 px-3.5 py-2 text-xs text-warning-ink">
               <span>{saved ? "This is the saved code." : "You've edited the code."} Changing a colour or the products builds the cards again and replaces it.</span>
@@ -207,15 +244,7 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
           <HtmlWorkbench html={html} onChange={canSave ? setEdited : undefined} kind={kind} title={name || (saved?.name ?? "Product cards")} />
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:self-start">
-          {saved && (
-            <section className="space-y-3 rounded-2xl border bg-card p-4">
-              <h2 className="text-sm font-bold">Details</h2>
-              <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} disabled={!canSave} />
-              {kind === "Email" && <TextField label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={255} disabled={!canSave} />}
-            </section>
-          )}
-
+        <aside className="lg:col-start-2">
           {rebuildable && (
             <section className="rounded-2xl border bg-card p-4">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -242,38 +271,6 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
               </div>
             </section>
           )}
-
-          {kind === "Web" && (
-            <section className="rounded-2xl border bg-card p-4">
-              <h2 className="mb-3 text-sm font-bold">Products ({images.length})</h2>
-              {images.length === 0 ? (
-                <p className="text-xs text-muted-foreground">The images this was made from were deleted, so only the code can be edited.</p>
-              ) : (
-                <ul className="space-y-2">
-                  {images.map((image) => (
-                    <li key={image.id} className="flex items-center gap-2.5">
-                      <img src={image.image} alt="" className="size-10 shrink-0 rounded-lg bg-lavender object-contain" />
-                      <span className="min-w-0 flex-1 truncate text-sm">{image.name || image.filename}</span>
-                      {images.length > 1 && canSave && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEdited(null)
-                            setTouched(true)
-                            setImages((list) => list.filter((i) => i.id !== image.id))
-                          }}
-                          aria-label={`Leave out ${image.name ?? image.filename}`}
-                          className="grid size-7 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-                        >
-                          <X className="size-3.5" aria-hidden />
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
         </aside>
       </div>
 
@@ -297,6 +294,7 @@ function Builder({ saved, images: initialImages }: { saved: SavedHtml | null; im
         title="Leave without saving?"
         description="Your changes to this HTML will be lost."
         confirmLabel="Leave"
+        cancelLabel="Keep editing"
         onConfirm={async () => blocker.state === "blocked" && blocker.proceed()}
       />
     </div>

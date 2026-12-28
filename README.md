@@ -56,7 +56,7 @@ npm run lint
 | `/admin/blog`, `/admin/blog/new`, `/admin/blog/:id` | Blog posts (drafts, scheduled, published), categories, and the post editor with cover, SEO and scheduling |
 | `/admin/faqs` | FAQs grouped by category, drag to reorder, show or hide |
 | `/admin/embedder`, `/admin/embedder/saved` | Embedder: product images hosted on our server (JPG, PNG, WebP, GIF, HEIC) with copy-ready code, and the Saved HTML tab (preview, edit, copy, send, delete; filter by type and date added) |
-| `/admin/embedder/build?images=`, `/admin/embedder/saved/:id` | Product-card builder (11 colours, code editor, preview, full screen) and the saved HTML editor |
+| `/admin/embedder/build?images=`, `/admin/embedder/saved/:id` | Product-card builder (order, a link per picture, 11 colours, code editor, preview, full screen) and the saved HTML editor |
 | `/admin/inbox` | Contact form messages: reply by email, close, reopen; contact subjects |
 | `/admin/pages` | Announcement bar with live preview, and the shipping, returns, terms and privacy pages |
 | `/admin/subscribers` | Newsletter subscribers: status, topics, source, consent history, resend confirmation, delete, consent CSV |

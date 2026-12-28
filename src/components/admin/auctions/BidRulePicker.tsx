@@ -18,7 +18,7 @@ const CHART: [number, number][] = [
 ]
 
 const CHOICES: { value: BidRule; title: string; hint: string; Icon: typeof Equal }[] = [
-  { value: "chart", title: "Increment chart", hint: "Steps grow with the price, like an auction house.", Icon: ChartNoAxesColumnIncreasing },
+  { value: "chart", title: "Standard steps (recommended)", hint: "Steps grow with the price, like an auction house.", Icon: ChartNoAxesColumnIncreasing },
   { value: "fixed", title: "Fixed steps", hint: "Every bid is the starting bid plus whole steps you choose.", Icon: Equal },
   { value: "free", title: "Any amount", hint: "Bidders can go $1 over the current bid.", Icon: InfinityIcon },
 ]
@@ -69,9 +69,10 @@ export function BidRulePicker({
       </div>
 
       {rule === "chart" && (
-        <div className="overflow-hidden rounded-xl border">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Bid increment chart</caption>
+        <details className="overflow-hidden rounded-xl border">
+          <summary className="cursor-pointer px-3.5 py-3 text-sm font-medium">See the steps</summary>
+          <table className="w-full border-t text-sm">
+            <caption className="sr-only">Standard bid steps</caption>
             <thead className="bg-muted/60 text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-semibold">Current bid</th>
@@ -90,7 +91,7 @@ export function BidRulePicker({
               })}
             </tbody>
           </table>
-        </div>
+        </details>
       )}
 
       {rule === "fixed" && (

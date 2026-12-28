@@ -1,4 +1,4 @@
-import type { OrderContents, OrderStatus, PaymentState, RequestStatus } from "@/lib/admin/orders"
+import { orderStatusText, type OrderContents, type OrderStatus, type PaymentState, type RequestStatus } from "@/lib/admin/orders"
 import { cn } from "@/lib/utils"
 
 const pill = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
@@ -12,13 +12,13 @@ const STATUS_TONES: Record<OrderStatus, { pill: string; dot: string }> = {
   Returned: { pill: "bg-warning/12 text-warning-ink", dot: "bg-warning" },
 }
 
-/** The order status; service orders say "In progress" / "Completed" (the label comes from the server). */
+/** The order status in plain words; service orders say "In progress" / "Completed" (the label comes from the server). */
 export function OrderStatusPill({ status, label, className }: { status: OrderStatus; label?: string; className?: string }) {
   const tone = STATUS_TONES[status] ?? STATUS_TONES.Pending
   return (
     <span className={cn(pill, tone.pill, className)}>
       <span className={cn("size-1.5 rounded-full", tone.dot)} aria-hidden />
-      {label || status}
+      {orderStatusText(status, label)}
     </span>
   )
 }

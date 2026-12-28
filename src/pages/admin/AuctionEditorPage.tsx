@@ -14,6 +14,7 @@ import { usePageMeta } from "@/hooks/use-page-meta"
 import { errorMessage } from "@/lib/api"
 import { lotError, toDraftLot, toLotInput, type DraftLot } from "@/lib/admin/auction-lots"
 import { AUCTIONS_KEY, getAuctionLots, saveAuction, saveAuctionLots, type AuctionRow, type BidRule } from "@/lib/admin/auctions"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { dateToStore, formatLocal, formatStore, runLength, storeToDate, visitorIsElsewhere } from "@/lib/admin/store-time"
 import { formatPrice } from "@/lib/format"
@@ -22,7 +23,7 @@ import { cn } from "@/lib/utils"
 
 type Loaded = { auction: AuctionRow | null; editable: boolean; lots: DraftLot[] }
 
-/** /admin/auctions/new and /admin/auctions/:id: details, schedule, bid rule and lots. */
+/** /admin/auctions/new and /admin/auctions/:id: details, schedule, bid rule and products (the API calls them lots). */
 export default function AuctionEditorPage() {
   const { auctionId } = useParams()
   const id = auctionId && /^\d+$/.test(auctionId) ? Number(auctionId) : null
@@ -82,7 +83,7 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
   const [endTime, setEndTime] = useState(auction?.end_time ?? window0.endTime)
   const [rule, setRule] = useState<BidRule>(auction?.bid_rule ?? "chart")
   const [step, setStep] = useState(auction?.bid_interval ? String(auction.bid_interval) : "")
-  const [target, setTarget] = useState<"Draft" | "Scheduled">(status === "Scheduled" ? "Scheduled" : "Draft")
+  const [target, setTarget] = useState<"Draft" | "Scheduled">(isNew || status === "Scheduled" ? "Scheduled" : "Draft")
   const [lots, setLots] = useState<DraftLot[]>(loaded.lots)
   const [lotsDirty, setLotsDirty] = useState(false)
   const [tried, setTried] = useState(false)
@@ -95,7 +96,11 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
     start: !start ? "Pick a start date and time" : undefined,
     end: !end ? "Pick an end date and time" : start && end <= start ? "The end must be after the start" : undefined,
     interval: rule === "fixed" && !(Number(step) >= 1) ? "Enter a step of $1 or more" : undefined,
-    lots: lots.some((l) => lotError(l)) ? "Fix the lots marked below" : undefined,
+    lots: lots.some((l) => lotError(l))
+      ? "Fix the products marked below"
+      : unstarted && target === "Scheduled" && !lots.length
+        ? "Add at least one product before you schedule it, or keep it as a draft"
+        : undefined,
   }
   const invalid = Object.values(errors).some(Boolean)
   const readOnly = !canSave
@@ -104,7 +109,8 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
   const save = async () => {
     setTried(true)
     if (invalid) {
-      toast.error("Check the highlighted fields")
+      const only = Object.values(errors).filter(Boolean)
+      toast.error(only.length === 1 ? only[0] : "Check the highlighted fields")
       return
     }
     setSaving(true)
@@ -138,11 +144,12 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
     }
   }
 
+  const saveLabel = isNew || (unstarted && target !== status) ? (target === "Scheduled" ? "Schedule auction" : isNew ? "Save draft" : "Back to draft") : "Save changes"
   const openingTotal = lots.reduce((s, l) => s + (Number(l.startingBid) || 0), 0)
   const days = start && end && end > start ? (end.getTime() - start.getTime()) / 86_400_000 : 0
 
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", !readOnly && "max-lg:pb-36")}>
       <div>
         <Link to="/admin/auctions" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-4" aria-hidden /> Auctions
@@ -156,7 +163,7 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <Panel icon={<Text />} title="Details" text="What bidders see at the top of the auction page.">
-            <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={tried ? errors.title : undefined} disabled={readOnly} placeholder="e.g. Winter Tech Auction" maxLength={100} />
+            <TextField label="Title" data-guide={G.auctionTitle} value={title} onChange={(e) => setTitle(e.target.value)} error={tried ? errors.title : undefined} disabled={readOnly} placeholder="e.g. Winter Tech Auction" maxLength={100} />
             <div className="space-y-1.5">
               <p className="flex items-baseline justify-between text-sm font-medium text-foreground/85">
                 Description <span className="text-xs font-normal text-muted-foreground">Optional</span>
@@ -167,7 +174,7 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
           </Panel>
 
           <Panel icon={<CalendarClock />} title="Schedule" text="Times are in the store's time zone (US Eastern), like the shop shows them.">
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-4 sm:grid-cols-2" data-guide={G.auctionDates}>
               <DateTimeField label="Starts" date={startDate} time={startTime} onDate={setStartDate} onTime={setStartTime} error={tried ? errors.start : undefined} disabled={readOnly || !unstarted} moment={start} />
               <DateTimeField label="Ends" date={endDate} time={endTime} onDate={setEndDate} onTime={setEndTime} error={tried ? errors.end : undefined} disabled={readOnly || datesLocked} moment={end} />
             </div>
@@ -183,8 +190,8 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
             <BidRulePicker rule={rule} interval={step} onRule={setRule} onInterval={setStep} intervalError={tried ? errors.interval : undefined} disabled={readOnly} />
           </Panel>
 
-          <Panel icon={<Gavel />} title="Lots" text={editable ? "Products in this auction, in the order bidders see them." : "Lots are locked once the auction has started."}>
-            {!editable && <Note icon={<Lock />}>Bids are in, so lots, starting bids and reserves stay as they are.</Note>}
+          <Panel icon={<Gavel />} title="Products in this auction" text={editable ? "In the order bidders see them." : "They're locked once the auction has started."}>
+            {!editable && <Note icon={<Lock />}>The auction has started, so products, starting bids and lowest prices stay as they are.</Note>}
             <LotsEditor
               lots={lots}
               onChange={(next) => {
@@ -194,13 +201,18 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
               editable={editable && !readOnly}
               showErrors={tried}
             />
+            {tried && errors.lots && (
+              <p role="alert" className="text-[0.8rem] text-destructive">
+                {errors.lots}
+              </p>
+            )}
           </Panel>
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-24">
           <div className="rounded-2xl border bg-card p-5 shadow-soft">
             {unstarted && !readOnly && (
-              <fieldset className="space-y-2">
+              <fieldset className="space-y-2 max-lg:hidden" data-guide={G.auctionWhen}>
                 <legend className="mb-2 text-sm font-semibold">When it's saved</legend>
                 {(
                   [
@@ -218,20 +230,20 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
                 ))}
               </fieldset>
             )}
-            <dl className={cn("space-y-2.5 text-sm", unstarted && !readOnly && "mt-5 border-t pt-4")}>
-              <Fact label="Lots">{lots.length}</Fact>
+            <dl className={cn("space-y-2.5 text-sm", unstarted && !readOnly && "lg:mt-5 lg:border-t lg:pt-4")}>
+              <Fact label="Products">{lots.length}</Fact>
               <Fact label="Opening bids">{formatPrice(openingTotal)}</Fact>
               <Fact label="Starts">{start ? formatStore(start) : "Not set"}</Fact>
               <Fact label="Ends">{end ? formatStore(end) : "Not set"}</Fact>
               {auction && <Fact label="Bids so far">{auction.total_bids}</Fact>}
             </dl>
             {!readOnly && (
-              <Button size="xl" variant="gradient" className="mt-5 w-full" onClick={save} disabled={saving}>
+              <Button size="xl" variant="gradient" className="mt-5 w-full max-lg:hidden" data-guide={G.auctionSave} onClick={save} disabled={saving}>
                 {saving && <Loader2 className="animate-spin" data-icon="inline-start" />}
-                {isNew ? (target === "Scheduled" ? "Schedule auction" : "Save draft") : "Save changes"}
+                {saveLabel}
               </Button>
             )}
-            {tried && invalid && <p className="mt-2 text-center text-[0.8rem] text-destructive">Some fields need attention.</p>}
+            {tried && invalid && <p className="mt-2 text-center text-[0.8rem] text-destructive max-lg:hidden">Some fields need attention.</p>}
           </div>
           {auction?.status === "Live" && (
             <Button asChild variant="outline" className="w-full">
@@ -249,6 +261,52 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
           )}
         </aside>
       </div>
+
+      {/* Phones: the choice and the save button stay in reach, right above the menu bar */}
+      {!readOnly && (
+        <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t bg-card/95 px-4 py-3 shadow-[0_-8px_24px_rgb(0_0_0/0.08)] backdrop-blur-xl lg:hidden">
+          <div className="mx-auto max-w-xl space-y-2.5">
+            {unstarted && (
+              <div role="radiogroup" aria-label="When it's saved" data-guide={G.auctionWhen} className="grid grid-cols-2 rounded-xl bg-muted p-1">
+                {(
+                  [
+                    ["Scheduled", "Schedule it"],
+                    ["Draft", "Keep as a draft"],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={target === value}
+                    onClick={() => setTarget(value)}
+                    className={cn("min-h-11 rounded-lg text-sm font-semibold text-muted-foreground", target === value && "bg-card text-foreground shadow-sm")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center gap-3">
+              <p className="min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
+                {!unstarted ? (
+                  end && `${status === "Ended" ? "Ended" : "Ends"} ${formatStore(end)}`
+                ) : target === "Draft" ? (
+                  "Hidden from the shop until you schedule it"
+                ) : (
+                  <>
+                    Goes live <span className="font-semibold text-foreground">{start ? formatStore(start) : "when you pick a start"}</span>
+                  </>
+                )}
+              </p>
+              <Button size="xl" variant="gradient" data-guide={G.auctionSave} onClick={save} disabled={saving}>
+                {saving && <Loader2 className="animate-spin" data-icon="inline-start" />}
+                {saveLabel}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

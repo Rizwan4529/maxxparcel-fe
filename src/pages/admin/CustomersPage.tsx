@@ -1,10 +1,11 @@
 import { Link, useNavigate } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { BadgeCheck, Settings2, Users } from "lucide-react"
+import { BadgeCheck, ChevronRight, Settings2, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { DataTable } from "@/components/admin/DataTable"
+import { StatusTabs } from "@/components/admin/StatusTabs"
 import { AccountStatePill, NewsletterText, PersonAvatar } from "@/components/admin/people/PeopleBits"
 import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
@@ -108,22 +109,7 @@ export default function CustomersPage() {
     <>
       <AdminPageHeader title="Customers" description="Everyone with a store account. Open a customer to see their orders, bids and account history." />
 
-      <nav aria-label="Account state" className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {VIEWS.map((v) => (
-          <button
-            key={v.key}
-            type="button"
-            onClick={() => params.setFilter("state", v.key || null)}
-            aria-current={state === v.key ? "page" : undefined}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
-              state === v.key ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            {v.label}
-          </button>
-        ))}
-      </nav>
+      <StatusTabs label="Account state" tabs={VIEWS} value={state} onChange={(key) => params.setFilter("state", key || null)} />
 
       <DataTable
         id="customers"
@@ -139,6 +125,28 @@ export default function CustomersPage() {
         searchPlaceholder="Search name, email or phone"
         filters={<CustomerFilters params={params} />}
         onRowClick={(c) => navigate(`/admin/customers/${c.id}`)}
+        tabFilter="state"
+        mobileCard={(c) => (
+          <div className="flex items-center gap-3">
+            <PersonAvatar name={c.full_name || c.email} src={c.profile_image} />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1 font-semibold">
+                <span className="truncate">{c.full_name || "No name"}</span>
+                {c.is_verified && <BadgeCheck className="size-3.5 shrink-0 text-primary" aria-label="Email verified" />}
+              </p>
+              <p className="truncate text-sm text-muted-foreground">{c.email}</p>
+              <p className="mt-1 text-sm tabular-nums">
+                {c.order_count === 0 ? <span className="text-muted-foreground">No orders yet</span> : `${c.order_count} ${c.order_count === 1 ? "order" : "orders"} · ${formatPrice(Number(c.total_spent))} spent`}
+              </p>
+              {c.state !== "Active" && (
+                <div className="mt-1.5">
+                  <AccountStatePill state={c.state} />
+                </div>
+              )}
+            </div>
+            <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+          </div>
+        )}
         exportRows={async () => (await listCustomers({ ...params.query, limit: 1000, offset: 0 })).data}
         empty={{
           icon: <Users className="size-6" aria-hidden />,

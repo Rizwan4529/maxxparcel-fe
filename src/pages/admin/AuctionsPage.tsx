@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DataTable } from "@/components/admin/DataTable"
+import { StatusTabs } from "@/components/admin/StatusTabs"
 import { EndAuctionDialog, StartAuctionDialog } from "@/components/admin/auctions/AuctionActionDialogs"
 import { AuctionStagePill } from "@/components/admin/auctions/AuctionPills"
 import { StoreTime } from "@/components/admin/auctions/StoreTime"
@@ -24,6 +25,7 @@ import {
   type AuctionRow,
   type AuctionStage,
 } from "@/lib/admin/auctions"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
@@ -57,6 +59,57 @@ export default function AuctionsPage() {
 
   const stage = (params.filters.stage ?? "") as AuctionStage | ""
   const open = (a: AuctionRow) => navigate(a.status === "Ended" ? `/admin/auctions/${a.id}/results` : `/admin/auctions/${a.id}`)
+
+  const rowMenu = (a: AuctionRow) => {
+    const unstarted = a.status === "Draft" || a.status === "Scheduled"
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${a.title}`} onClick={(e) => e.stopPropagation()}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuItem onSelect={() => navigate(`/admin/auctions/${a.id}`)}>
+            <Pencil aria-hidden /> {canEdit ? "Edit" : "View"}
+          </DropdownMenuItem>
+          {a.status === "Live" && (
+            <DropdownMenuItem onSelect={() => navigate("/admin/live")}>
+              <Radio aria-hidden /> Live view
+            </DropdownMenuItem>
+          )}
+          {a.status === "Ended" && (
+            <DropdownMenuItem onSelect={() => navigate(`/admin/auctions/${a.id}/results`)}>
+              <BarChart3 aria-hidden /> Results
+            </DropdownMenuItem>
+          )}
+          {canCreate && (
+            <DropdownMenuItem onSelect={() => duplicate.mutate(a.id)}>
+              <Copy aria-hidden /> Duplicate
+            </DropdownMenuItem>
+          )}
+          {canEdit && unstarted && (
+            <DropdownMenuItem onSelect={() => setStarting(a)}>
+              <Play aria-hidden /> Start now
+            </DropdownMenuItem>
+          )}
+          {canEdit && a.status !== "Ended" && a.status !== "Draft" && (
+            <DropdownMenuItem onSelect={() => setEnding(a)}>
+              <Square aria-hidden /> End now
+            </DropdownMenuItem>
+          )}
+          {canDelete && unstarted && a.total_bids === 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(a)}>
+                <Trash2 aria-hidden /> Delete
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    )
+  }
 
   const columns = [
     col.accessor("title", {
@@ -106,8 +159,8 @@ export default function AuctionsPage() {
       cell: ({ row }) => <StoreTime at={row.original.ends_at} />,
     }),
     col.accessor("total_lots", {
-      header: "Lots",
-      meta: { label: "Lots", className: "text-right" },
+      header: "Products",
+      meta: { label: "Products", className: "text-right" },
       cell: ({ row }) => (
         <span className="tabular-nums">
           {row.original.sold_lots !== null ? (
@@ -123,9 +176,9 @@ export default function AuctionsPage() {
     }),
     col.accessor("total_bids", { header: "Bids", meta: { label: "Bids", className: "text-right" }, cell: ({ getValue }) => <span className="tabular-nums">{getValue()}</span> }),
     col.accessor("total_hammer", {
-      header: "Hammer total",
+      header: "Winning bids",
       enableSorting: false,
-      meta: { label: "Hammer total", className: "text-right" },
+      meta: { label: "Winning bids", className: "text-right" },
       cell: ({ getValue }) => (getValue() ? <span className="font-semibold tabular-nums">{formatPrice(getValue())}</span> : <span className="text-muted-foreground">None</span>),
     }),
     col.display({
@@ -133,68 +186,52 @@ export default function AuctionsPage() {
       header: () => <span className="sr-only">Actions</span>,
       enableHiding: false,
       meta: { noExport: true, className: "w-12 text-right" },
-      cell: ({ row }) => {
-        const a = row.original
-        const unstarted = a.status === "Draft" || a.status === "Scheduled"
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${a.title}`} onClick={(e) => e.stopPropagation()}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              <DropdownMenuItem onSelect={() => navigate(`/admin/auctions/${a.id}`)}>
-                <Pencil aria-hidden /> {canEdit ? "Edit" : "View"}
-              </DropdownMenuItem>
-              {a.status === "Live" && (
-                <DropdownMenuItem onSelect={() => navigate("/admin/live")}>
-                  <Radio aria-hidden /> Live view
-                </DropdownMenuItem>
-              )}
-              {a.status === "Ended" && (
-                <DropdownMenuItem onSelect={() => navigate(`/admin/auctions/${a.id}/results`)}>
-                  <BarChart3 aria-hidden /> Results
-                </DropdownMenuItem>
-              )}
-              {canCreate && (
-                <DropdownMenuItem onSelect={() => duplicate.mutate(a.id)}>
-                  <Copy aria-hidden /> Duplicate
-                </DropdownMenuItem>
-              )}
-              {canEdit && unstarted && (
-                <DropdownMenuItem onSelect={() => setStarting(a)}>
-                  <Play aria-hidden /> Start now
-                </DropdownMenuItem>
-              )}
-              {canEdit && a.status !== "Ended" && a.status !== "Draft" && (
-                <DropdownMenuItem onSelect={() => setEnding(a)}>
-                  <Square aria-hidden /> End now
-                </DropdownMenuItem>
-              )}
-              {canDelete && unstarted && a.total_bids === 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(a)}>
-                    <Trash2 aria-hidden /> Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
+      cell: ({ row }) => rowMenu(row.original),
     }),
   ]
+
+  const card = (a: AuctionRow) => (
+    <div className="space-y-3">
+      <div className="flex items-start gap-3">
+        {a.image ? (
+          <img src={a.image} alt="" loading="lazy" className="size-14 shrink-0 rounded-xl border bg-muted object-cover" />
+        ) : (
+          <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-secondary text-primary">
+            <Gavel className="size-6" aria-hidden />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="line-clamp-2 leading-snug font-semibold">{a.title}</p>
+          <div className="mt-1.5">
+            <AuctionStagePill stage={a.stage} />
+          </div>
+        </div>
+        <div className="-mt-1.5 -mr-2">{rowMenu(a)}</div>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-sm">
+        <CardFact label={a.status === "Live" || a.status === "Ended" ? "Started" : "Starts"}>
+          <StoreTime at={a.starts_at} />
+        </CardFact>
+        <CardFact label={a.status === "Ended" ? "Ended" : "Ends"}>
+          <StoreTime at={a.ends_at} />
+        </CardFact>
+        <CardFact label="Products">{a.sold_lots !== null ? `${a.sold_lots} of ${a.total_lots} sold` : a.total_lots}</CardFact>
+        <CardFact label="Bids">
+          {a.total_bids}
+          {a.total_hammer ? ` · ${formatPrice(a.total_hammer)}` : ""}
+        </CardFact>
+      </dl>
+    </div>
+  )
 
   return (
     <>
       <AdminPageHeader
         title="Auctions"
-        description="Schedule auctions, pick their lots and follow them from first bid to settlement."
+        description="Pick products and dates, then follow the bids."
         actions={
           canCreate && (
-            <Button size="xl" variant="gradient" onClick={() => navigate("/admin/auctions/new")}>
+            <Button size="xl" variant="gradient" data-guide={G.auctionNew} onClick={() => navigate("/admin/auctions/new")}>
               <Plus data-icon="inline-start" /> New auction
             </Button>
           )
@@ -203,30 +240,12 @@ export default function AuctionsPage() {
 
       {overview.data && <OverviewCards data={overview.data} />}
 
-      <div role="tablist" aria-label="Auction stage" className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 pb-1">
-        {(["", ...AUCTION_STAGES] as const).map((s) => {
-          const active = stage === s
-          const count = s ? overview.data?.counts[s] : undefined
-          return (
-            <button
-              key={s || "all"}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => params.setFilter("stage", s || null)}
-              className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:ring-primary/15 focus-visible:outline-none",
-                active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {s ? STAGE_LABELS[s] : "All"}
-              {count !== undefined && (
-                <span className={cn("rounded-full px-1.5 text-xs tabular-nums", active ? "bg-background/20" : "bg-muted text-foreground")}>{count}</span>
-              )}
-            </button>
-          )
-        })}
-      </div>
+      <StatusTabs
+        label="Auction stage"
+        tabs={(["", ...AUCTION_STAGES] as const).map((s) => ({ key: s, label: s ? STAGE_LABELS[s] : "All", count: s ? overview.data?.counts[s] : undefined }))}
+        value={stage}
+        onChange={(key) => params.setFilter("stage", key || null)}
+      />
 
       <DataTable
         id="auctions"
@@ -241,11 +260,13 @@ export default function AuctionsPage() {
         getRowId={(a) => String(a.id)}
         searchPlaceholder="Search auctions"
         onRowClick={open}
+        mobileCard={card}
+        tabFilter="stage"
         exportRows={async () => (await listAuctions({ ...params.query, limit: 500, offset: 0 })).data}
         empty={{
           icon: <Gavel />,
           title: stage ? `No ${STAGE_LABELS[stage].toLowerCase()} auctions` : "No auctions yet",
-          text: "Create an auction, add products as lots and schedule it.",
+          text: "Create an auction, add products and schedule it.",
           action: canCreate ? (
             <Button onClick={() => navigate("/admin/auctions/new")}>
               <Plus data-icon="inline-start" /> New auction
@@ -267,6 +288,15 @@ export default function AuctionsPage() {
   )
 }
 
+function CardFact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="font-medium">{children}</dd>
+    </div>
+  )
+}
+
 function OverviewCards({ data }: { data: AuctionOverview }) {
   const { live, next, auto } = data
   const now = useNow(30_000)
@@ -284,7 +314,7 @@ function OverviewCards({ data }: { data: AuctionOverview }) {
               <>
                 <p className="mt-2 line-clamp-1 font-heading text-lg font-bold">{live.title}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {live.total_lots} lots · {live.total_bids} bids · ends in{" "}
+                  {live.total_lots} products · {live.total_bids} bids · ends in{" "}
                   <span className="font-semibold text-foreground tabular-nums">{live.ends_at ? timeLeft(parseApiDate(live.ends_at).getTime() - now) : "?"}</span>
                 </p>
               </>
@@ -316,7 +346,7 @@ function OverviewCards({ data }: { data: AuctionOverview }) {
                   </Link>
                 </p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                  <CalendarClock className="size-4" aria-hidden /> Starts <StoreTime at={next.starts_at} className="text-foreground" /> · {next.total_lots} lots
+                  <CalendarClock className="size-4" aria-hidden /> Starts <StoreTime at={next.starts_at} className="text-foreground" /> · {next.total_lots} products
                 </p>
               </>
             ) : (

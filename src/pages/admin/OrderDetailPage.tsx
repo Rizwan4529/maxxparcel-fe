@@ -21,34 +21,43 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { HistoryLink } from "@/components/admin/HistoryLink"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { LabelPanel } from "@/components/admin/orders/LabelPanel"
+import { NextStepBox } from "@/components/admin/orders/NextStepBox"
 import { ContentsTag, OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
+  LABELS_KEY,
   NEXT_STATUSES,
   ORDERS_KEY,
   SERVICE_LABELS,
   addNote,
   cancelOrder,
   deleteNote,
+  getLabelConfig,
   getOrder,
   getTimeline,
   listNotes,
+  orderStatusText,
   resendConfirmation,
   updateOrder,
   type Fault,
   type OrderDetail,
   type OrderStatus,
 } from "@/lib/admin/orders"
+import { G } from "@/lib/admin/guide-targets"
+import { nextStep, type NextStepAction } from "@/lib/admin/next-step"
+import { orderNextTalk } from "@/lib/admin/listen"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { formatPrice, parseApiDate } from "@/lib/format"
 import { useAdminAuthStore, useCan } from "@/stores/admin-auth"
+import { usePageSpeech } from "@/stores/page-speech"
 import { cn } from "@/lib/utils"
 
 const when = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
@@ -83,7 +92,10 @@ export default function OrderDetailPage() {
 
 function Order({ order }: { order: OrderDetail }) {
   const canEdit = useCan(P.updateOrder)
-  const [changing, setChanging] = useState(false)
+  const canLabel = useCan(P.shippingLabel)
+  /** Change status is open, with this status chosen (null = the first one) */
+  const [changing, setChanging] = useState<{ status: OrderStatus | null } | null>(null)
+  const [addingTracking, setAddingTracking] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [resending, setResending] = useState(false)
   const resend = useAdminMutation(() => resendConfirmation(order.id), { invalidate: [[...ORDERS_KEY, "timeline", String(order.id)]] })
@@ -91,6 +103,27 @@ function Order({ order }: { order: OrderDetail }) {
   const paid = order.payment_state !== "Unpaid"
   const next = NEXT_STATUSES[order.status].filter((s) => !(services && s === "Shipped") && !(paid && s === "Cancelled"))
   const canRefund = paid && order.status === "Processing" && !order.request
+  const openRequest = order.request && ["Pending", "Approved"].includes(order.request.status)
+
+  const config = useQuery({ queryKey: [...LABELS_KEY, "config"], queryFn: ({ signal }) => getLabelConfig(signal), staleTime: 60_000, enabled: canLabel && !services })
+  const step = nextStep(
+    { ...order, hasLabel: order.shipments.some((s) => s.status === "purchased") },
+    { canEdit, canLabel, labelsReady: Boolean(config.data?.configured && config.data.ship_from_ready) },
+  )
+  usePageSpeech(
+    [
+      `Order ${order.order_number}, from ${order.customer.full_name || order.customer.email}.`,
+      `It's ${money(order.total_amount)} in total.`,
+      `They bought ${order.items.map((i) => i.product?.title ?? "a removed product").join(", ")}.`,
+      step.text,
+    ],
+    orderNextTalk(step),
+  )
+  const doStep = (action: NextStepAction) => {
+    if (action.kind === "status") return setChanging({ status: action.status })
+    if (action.kind === "tracking") setAddingTracking(true)
+    document.getElementById("order-shipping")?.scrollIntoView({ behavior: "smooth", block: "start" })
+  }
 
   return (
     <>
@@ -110,12 +143,17 @@ function Order({ order }: { order: OrderDetail }) {
         }
         actions={
           <>
-            <HistoryLink type="order" id={order.id} />
+            <HistoryLink type="order" id={order.id} className="max-sm:hidden" />
             {canEdit ? (
             <>
               {next.length > 0 && (
-                <Button size="xl" onClick={() => setChanging(true)}>
+                <Button size="xl" variant="outline" onClick={() => setChanging({ status: null })}>
                   Change status
+                </Button>
+              )}
+              {canRefund && (
+                <Button size="xl" variant="outline" data-guide={G.cancelRefund} onClick={() => setCancelling(true)}>
+                  <Ban data-icon="inline-start" /> Cancel and refund
                 </Button>
               )}
               <DropdownMenu>
@@ -135,14 +173,6 @@ function Order({ order }: { order: OrderDetail }) {
                       </a>
                     </DropdownMenuItem>
                   )}
-                  {canRefund && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" onSelect={() => setCancelling(true)}>
-                        <Ban aria-hidden /> Cancel and refund
-                      </DropdownMenuItem>
-                    </>
-                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </>
@@ -151,7 +181,9 @@ function Order({ order }: { order: OrderDetail }) {
         }
       />
 
-      {order.request && (
+      {config.isLoading ? <Skeleton className="mb-5 h-28 rounded-2xl sm:h-20" /> : <NextStepBox step={step} onAction={doStep} />}
+
+      {order.request && !openRequest && (
         <Link
           to={`/admin/requests?open=${order.request.id}`}
           className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-ink hover:bg-warning/15"
@@ -166,11 +198,10 @@ function Order({ order }: { order: OrderDetail }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-5">
           <Items order={order} />
-          {!services && <LabelPanel order={order} />}
+          {!services && <LabelPanel order={order} addingTracking={addingTracking} onAddingTracking={setAddingTracking} />}
           {services && (
             <p className="rounded-2xl border bg-card px-5 py-4 text-sm text-muted-foreground shadow-soft">
-              Services only: nothing to ship. Move it to <strong className="text-foreground">In progress</strong> when work starts and{" "}
-              <strong className="text-foreground">Completed</strong> when it's delivered; the customer gets an email each time.
+              Services only: nothing to ship. Mark it as <strong className="text-foreground">Completed</strong> when the work is delivered; the customer gets an email.
             </p>
           )}
           <Timeline orderId={order.id} />
@@ -182,7 +213,7 @@ function Order({ order }: { order: OrderDetail }) {
         </aside>
       </div>
 
-      {changing && <StatusDialog order={order} options={next} onClose={() => setChanging(false)} />}
+      {changing && <StatusDialog order={order} options={next} initial={changing.status} onClose={() => setChanging(null)} />}
       {cancelling && <CancelDialog order={order} onClose={() => setCancelling(false)} />}
       <ConfirmDialog
         open={resending}
@@ -266,7 +297,7 @@ function Items({ order }: { order: OrderDetail }) {
       </ul>
       <dl className="space-y-1.5 border-t bg-muted/30 px-5 py-4 text-sm">
         <Row label="Subtotal" value={money(order.sub_total)} />
-        {discount > 0 && <Row label={order.promo_code ? `Promo ${order.promo_code}` : "Discount"} value={`−${money(discount)}`} tone="text-success-ink" />}
+        {discount > 0 && <Row label={order.promo_code ? `Code ${order.promo_code}` : "Discount"} value={`−${money(discount)}`} tone="text-success-ink" />}
         {order.contents !== "Services" && <Row label={`Shipping${order.shipping_method ? ` (${order.shipping_method})` : ""}`} value={Number(order.shipping_fee) ? money(order.shipping_fee) : "Free"} />}
         {Number(order.taxes) > 0 && <Row label="Tax" value={money(order.taxes)} />}
         <div className="flex items-baseline justify-between border-t pt-2 font-heading text-base font-bold">
@@ -496,16 +527,16 @@ function Timeline({ orderId }: { orderId: number }) {
   )
 }
 
-function StatusDialog({ order, options, onClose }: { order: OrderDetail; options: OrderStatus[]; onClose: () => void }) {
+function StatusDialog({ order, options, initial, onClose }: { order: OrderDetail; options: OrderStatus[]; initial: OrderStatus | null; onClose: () => void }) {
   const services = order.contents === "Services"
-  const [status, setStatus] = useState<OrderStatus>(options[0])
+  const [status, setStatus] = useState<OrderStatus>(initial && options.includes(initial) ? initial : options[0])
   const [note, setNote] = useState("")
-  const [tracking, setTracking] = useState("")
+  const [tracking, setTracking] = useState(order.tracking_number ?? "")
   const save = useAdminMutation(
     () => updateOrder(order.id, { status, ...(note.trim() ? { notes: note.trim() } : {}), ...(status === "Shipped" && tracking.trim() ? { tracking_number: tracking.trim() } : {}) }),
     { invalidate: [ORDERS_KEY], onSuccess: onClose },
   )
-  const label = (s: OrderStatus) => (services ? SERVICE_LABELS[s] ?? s : s)
+  const label = (s: OrderStatus) => orderStatusText(s, services ? SERVICE_LABELS[s] : undefined)
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -541,7 +572,7 @@ function StatusDialog({ order, options, onClose }: { order: OrderDetail; options
         </div>
         <DialogFooter>
           <Button variant="outline" size="lg" onClick={onClose}>
-            Keep {order.status_label}
+            Cancel
           </Button>
           <Button size="lg" disabled={save.isPending} onClick={() => save.mutate(undefined)}>
             {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} Mark as {label(status)}
@@ -636,7 +667,7 @@ function CancelDialog({ order, onClose }: { order: OrderDetail; onClose: () => v
           <Button variant="outline" size="lg" onClick={onClose}>
             Keep the order
           </Button>
-          <Button variant="destructive" size="lg" disabled={cancel.isPending || (partial && (!(Number(amount) > 0) || tooMuch))} onClick={() => cancel.mutate(undefined)}>
+          <Button variant="destructive" size="lg" data-guide={G.cancelConfirm} disabled={cancel.isPending || (partial && (!(Number(amount) > 0) || tooMuch))} onClick={() => cancel.mutate(undefined)}>
             {cancel.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} Cancel and refund
           </Button>
         </DialogFooter>

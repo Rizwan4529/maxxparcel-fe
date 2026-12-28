@@ -38,6 +38,7 @@ import {
   type ProductRow,
   type TagRef,
 } from "@/lib/admin/catalogue"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
@@ -64,7 +65,7 @@ export default function ProductsPage() {
 
   const editing = productId === "new" ? "new" : productId && /^\d+$/.test(productId) ? Number(productId) : null
   const openProduct = (id: number | "new") => navigate(`/admin/products/${id}${location.search}`)
-  const closeProduct = () => navigate(`/admin/products${location.search}`)
+  const closeProduct = (saved?: boolean) => navigate(`/admin/products${location.search}`, { state: saved ? { saved: true } : null })
 
   const result = useQuery({
     queryKey: [...PRODUCTS_KEY, params.query],
@@ -91,6 +92,41 @@ export default function ProductsPage() {
   const quickSave = useAdminMutation(({ id, body }: { id: number; body: Record<string, unknown> }) => saveProduct(id, body), { invalidate: [PRODUCTS_KEY] })
   const applyBulk = useAdminMutation(({ ids, change }: { ids: number[]; change: BulkChange }) => bulkUpdateProducts(ids, change), { invalidate: [PRODUCTS_KEY] })
   const remove = useAdminMutation((ids: number[]) => deleteProducts(ids), { invalidate: [PRODUCTS_KEY] })
+
+  const rowMenu = (p: ProductRow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.title}`} onClick={(e) => e.stopPropagation()}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+        {canEdit && (
+          <DropdownMenuItem onSelect={() => openProduct(p.id)}>
+            <Pencil aria-hidden /> Edit
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem asChild>
+          <Link to={`/product/${p.slug}`} target="_blank">
+            <ExternalLink aria-hidden /> View in store
+          </Link>
+        </DropdownMenuItem>
+        {canEdit && (
+          <DropdownMenuItem onSelect={() => applyBulk.mutate({ ids: [p.id], change: { is_published: !p.is_published } })}>
+            {p.is_published ? <EyeOff aria-hidden /> : <Eye aria-hidden />} {p.is_published ? "Hide from store" : "Show on store"}
+          </DropdownMenuItem>
+        )}
+        {canDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([p])}>
+              <Trash2 aria-hidden /> Delete
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 
   const columns = [
     col.accessor("title", {
@@ -142,6 +178,7 @@ export default function ProductsPage() {
         )
         return (
           <InlineNumber
+            guide={G.productPrice}
             value={p.starting_price}
             display={display}
             label={`Price of ${p.title}`}
@@ -164,6 +201,7 @@ export default function ProductsPage() {
         )
         return (
           <InlineNumber
+            guide={G.productStock}
             value={p.stock}
             decimals={0}
             display={display}
@@ -200,47 +238,74 @@ export default function ProductsPage() {
       header: () => <span className="sr-only">Actions</span>,
       enableHiding: false,
       meta: { noExport: true, className: "w-12 text-right" },
-      cell: ({ row }) => {
-        const p = row.original
-        return (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${p.title}`} onClick={(e) => e.stopPropagation()}>
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-              {canEdit && (
-                <DropdownMenuItem onSelect={() => openProduct(p.id)}>
-                  <Pencil aria-hidden /> Edit
-                </DropdownMenuItem>
-              )}
-              <DropdownMenuItem asChild>
-                <Link to={`/product/${p.slug}`} target="_blank">
-                  <ExternalLink aria-hidden /> View in store
-                </Link>
-              </DropdownMenuItem>
-              {canEdit && (
-                <DropdownMenuItem onSelect={() => applyBulk.mutate({ ids: [p.id], change: { is_published: !p.is_published } })}>
-                  {p.is_published ? <EyeOff aria-hidden /> : <Eye aria-hidden />} {p.is_published ? "Hide from store" : "Show on store"}
-                </DropdownMenuItem>
-              )}
-              {canDelete && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([p])}>
-                    <Trash2 aria-hidden /> Delete
-                  </DropdownMenuItem>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )
-      },
+      cell: ({ row }) => rowMenu(row.original),
     }),
   ]
 
   const total = result.data?.count ?? 0
+
+  /** Phones: the price and stock are buttons, so they can be changed without opening the product */
+  const card = (p: ProductRow) => {
+    const priceLocked = p.state === "In auction" ? "Set by its auction" : p.state === "Sold" ? "Already sold" : null
+    const price = <span className="font-price text-lg">{formatPrice(Number(p.price))}</span>
+    return (
+      <>
+        <div className="flex items-start gap-3">
+          {p.thumbnail ? (
+            <img src={p.thumbnail} alt="" loading="lazy" className="size-16 shrink-0 rounded-xl border bg-muted object-cover" />
+          ) : (
+            <span className="grid size-16 shrink-0 place-items-center rounded-xl border bg-muted text-muted-foreground">
+              <ImageOff className="size-5" aria-hidden />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className="line-clamp-2 leading-snug font-semibold">{p.title}</p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <ProductStatePill state={p.state} />
+              {p.category && <span className="truncate text-xs text-muted-foreground">{p.category.name}</span>}
+            </div>
+          </div>
+          <div className="-mt-1.5 -mr-2">{rowMenu(p)}</div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {canEdit && !priceLocked ? (
+            <InlineNumber
+              guide={G.productPrice}
+              field={{ name: p.on_sale ? "Price before the sale" : "Price" }}
+              value={p.starting_price}
+              display={p.on_sale ? <span className="font-price text-lg">{formatPrice(Number(p.starting_price))}</span> : price}
+              label={`Price of ${p.title}`}
+              onSave={(v) => quickSave.mutateAsync({ id: p.id, body: { starting_price: v } })}
+            />
+          ) : (
+            <PlainFact name="Price" note={priceLocked}>
+              {price}
+            </PlainFact>
+          )}
+          {!p.stock_tracked ? (
+            <PlainFact name={p.product_type === "Physical" ? "Stock" : "Delivery"} note={p.product_type === "Physical" ? "Never sells out" : null}>
+              {p.product_type === "Physical" ? "Not counted" : p.delivery_time || "Not set"}
+            </PlainFact>
+          ) : canEdit && p.state !== "Sold" ? (
+            <InlineNumber
+              guide={G.productStock}
+              field={{ name: "Stock" }}
+              value={p.stock}
+              decimals={0}
+              display={<span className={cn("font-semibold tabular-nums", p.stock === 0 ? "text-error" : p.stock <= 5 && "text-warning-ink")}>{p.stock === 0 ? "None left" : p.stock}</span>}
+              label={`Stock of ${p.title}`}
+              onSave={(v) => quickSave.mutateAsync({ id: p.id, body: { stock: Number(v) } })}
+            />
+          ) : (
+            <PlainFact name="Stock" note={p.state === "Sold" ? "Already sold" : null}>
+              {p.stock}
+            </PlainFact>
+          )}
+          {p.on_sale && <p className="col-span-2 text-xs text-muted-foreground">On sale: customers pay {formatPrice(Number(p.price))} now.</p>}
+        </div>
+      </>
+    )
+  }
 
   return (
     <>
@@ -257,7 +322,7 @@ export default function ProductsPage() {
         }
         actions={
           <PermissionGate permission={P.createProduct} fallback={null}>
-            <Button size="xl" variant="gradient" onClick={() => openProduct("new")}>
+            <Button size="xl" variant="gradient" data-guide={G.addProduct} onClick={() => openProduct("new")}>
               <Plus data-icon="inline-start" /> Add product
             </Button>
           </PermissionGate>
@@ -275,6 +340,7 @@ export default function ProductsPage() {
         params={params}
         getRowId={(p) => String(p.id)}
         searchPlaceholder="Search title, brand or SKU"
+        mobileCard={card}
         onRowClick={canEdit ? (p) => openProduct(p.id) : undefined}
         exportRows={async () => (await listProducts({ ...params.query, limit: 1000, offset: 0 })).data}
         filters={<ProductFilters params={params} categories={categories.data ?? []} tags={tags.data ?? []} />}
@@ -346,6 +412,17 @@ export default function ProductsPage() {
         onConfirm={() => remove.mutateAsync(deleting?.map((p) => p.id) ?? [])}
       />
     </>
+  )
+}
+
+/** A value on a product card that can't be changed there, and why */
+function PlainFact({ name, note, children }: { name: string; note?: string | null; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 rounded-xl bg-muted/50 px-3 py-2">
+      <p className="text-xs text-muted-foreground">{name}</p>
+      <p className="truncate font-medium">{children}</p>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    </div>
   )
 }
 
@@ -426,7 +503,7 @@ function ProductFilters({ params, categories, tags }: { params: TableParams; cat
             </select>
           </FilterField>
           {extra > 0 && (
-            <Button variant="ghost" size="sm" className="text-primary" onClick={() => MORE_FILTERS.forEach((k) => params.setFilter(k, null))}>
+            <Button variant="ghost" size="sm" className="text-primary" onClick={() => params.setFilters(Object.fromEntries(MORE_FILTERS.map((k) => [k, null])))}>
               Clear these filters
             </Button>
           )}

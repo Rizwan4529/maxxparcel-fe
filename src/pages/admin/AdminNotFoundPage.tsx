@@ -7,7 +7,7 @@ export default function AdminNotFoundPage() {
       <h1 className="text-2xl">Page not found</h1>
       <p className="mt-2 text-sm text-muted-foreground">This admin page doesn't exist. Use the menu to find what you need.</p>
       <Button className="mt-6 h-10 px-5" asChild>
-        <Link to="/admin">Go to dashboard</Link>
+        <Link to="/admin">Go to Home</Link>
       </Button>
     </div>
   )

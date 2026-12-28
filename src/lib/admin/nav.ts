@@ -9,6 +9,7 @@ import {
   Gavel,
   HelpCircle,
   History,
+  House,
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
@@ -31,16 +32,18 @@ import {
 } from "lucide-react"
 import { P } from "@/lib/admin/permissions"
 import type { Attention } from "@/lib/admin/api"
+import { G, type GuideTarget } from "@/lib/admin/guide-targets"
 
 export type AdminNavItem = {
-  /** Path under /admin ("" = the dashboard) */
+  /** Path under /admin ("" = the home page) */
   path: string
   label: string
   Icon: LucideIcon
   /** Needed to see the item and open the page (null = every staff member) */
   permission: string | null
-  /** Sidebar badge from the attention counts */
-  badge?: keyof Attention
+  /** Badge from the attention counts (added together) */
+  badge?: (keyof Attention)[]
+  guide?: GuideTarget
 }
 
 export type AdminNavGroup = { id: string; label: string; items: AdminNavItem[] }
@@ -51,7 +54,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     id: "overview",
     label: "Overview",
     items: [
-      { path: "", label: "Dashboard", Icon: LayoutDashboard, permission: P.dashboard },
+      { path: "", label: "Home", Icon: House, permission: null, guide: G.navHome },
+      { path: "dashboard", label: "Sales", Icon: LayoutDashboard, permission: P.dashboard },
       { path: "analytics", label: "Analytics", Icon: BarChart3, permission: P.profit },
     ],
   },
@@ -59,7 +63,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     id: "catalogue",
     label: "Catalogue",
     items: [
-      { path: "products", label: "Products", Icon: Package, permission: P.readProduct },
+      { path: "products", label: "Products", Icon: Package, permission: P.readProduct, guide: G.navProducts },
       { path: "categories", label: "Categories", Icon: FolderTree, permission: P.readCategory },
       { path: "tags", label: "Tags", Icon: Tags, permission: P.readTag },
     ],
@@ -75,12 +79,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
   {
     id: "sales",
-    label: "Sales",
+    label: "Selling",
     items: [
-      { path: "orders", label: "Orders", Icon: Receipt, permission: P.readOrder, badge: "orders_to_ship" },
-      { path: "requests", label: "Returns & cancellations", Icon: RotateCcw, permission: P.readOrder, badge: "requests_open" },
+      { path: "orders", label: "Orders", Icon: Receipt, permission: P.readOrder, badge: ["orders_to_ship", "services_to_start"], guide: G.navOrders },
+      { path: "requests", label: "Returns & cancellations", Icon: RotateCcw, permission: P.readOrder, badge: ["requests_open"] },
       { path: "shipping-labels", label: "Shipping labels", Icon: Truck, permission: P.shippingLabel },
-      { path: "promo-codes", label: "Promo codes", Icon: Percent, permission: P.readPromo },
+      { path: "promo-codes", label: "Discount codes", Icon: Percent, permission: P.readPromo },
     ],
   },
   {
@@ -108,7 +112,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { path: "blog", label: "Blog", Icon: Newspaper, permission: P.readNews },
       { path: "faqs", label: "FAQs", Icon: HelpCircle, permission: P.readFaq },
       { path: "embedder", label: "Embedder", Icon: CodeXml, permission: P.readHotlink },
-      { path: "inbox", label: "Contact inbox", Icon: Inbox, permission: P.readContact, badge: "contact_new" },
+      { path: "inbox", label: "Customer messages", Icon: Inbox, permission: P.readContact, badge: ["contact_new"], guide: G.navMessages },
       { path: "pages", label: "Pages & announcement bar", Icon: LayoutTemplate, permission: P.readBusiness },
     ],
   },
@@ -132,6 +136,12 @@ export const ADMIN_NAV: AdminNavGroup[] = [
 ]
 
 export const ADMIN_ITEMS = ADMIN_NAV.flatMap((g) => g.items)
+
+/** The simple menu, in this order. Everything else is only hidden from the menu: links, search and addresses still work. */
+export const SIMPLE_PATHS = ["", "orders", "requests", "products", "auctions", "inbox", "customers", "promo-codes", "dashboard"]
+
+export const badgeCount = (item: AdminNavItem, attention: Attention | undefined) =>
+  (item.badge ?? []).reduce((sum, key) => sum + (attention?.[key] ?? 0), 0)
 
 export const adminHref = (path: string) => (path ? `/admin/${path}` : "/admin")
 

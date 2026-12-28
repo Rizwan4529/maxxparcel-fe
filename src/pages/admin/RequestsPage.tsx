@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { Check, ExternalLink, ImageIcon, Loader2, PackageOpen, RotateCcw, Store, X } from "lucide-react"
+import { Check, ChevronRight, ExternalLink, ImageIcon, Loader2, PackageOpen, RotateCcw, Store, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
@@ -33,6 +33,8 @@ import { adminColumnHelper } from "@/lib/admin/table"
 import { formatPrice, parseApiDate } from "@/lib/format"
 import { useCan } from "@/stores/admin-auth"
 import { cn } from "@/lib/utils"
+import { G } from "@/lib/admin/guide-targets"
+import { StatusTabs } from "@/components/admin/StatusTabs"
 
 const col = adminColumnHelper<OrderRequestRow>()
 const retCol = adminColumnHelper<ReturnedProduct>()
@@ -76,36 +78,12 @@ export default function RequestsPage() {
   return (
     <>
       <AdminPageHeader title="Returns & cancellations" description="Decide what customers asked for, refund returns once they're back, and put returned products on sale again." />
-      <nav aria-label="Request stages" className="-mx-1 mb-4 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-        {TABS.map((t) => {
-          const n = counts.data?.[t.count] ?? 0
-          const active = tab === t.key
-          return (
-            <button
-              key={t.key}
-              type="button"
-              aria-current={active ? "page" : undefined}
-              onClick={() => params.setFilter("tab", t.key === "pending" ? null : t.key)}
-              className={cn(
-                "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors",
-                active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              {t.label}
-              {n > 0 && (
-                <span
-                  className={cn(
-                    "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tabular-nums",
-                    active ? "bg-background/20" : t.urgent ? "bg-brand-accent text-white" : "bg-muted text-foreground",
-                  )}
-                >
-                  {n}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </nav>
+      <StatusTabs
+        label="Request stages"
+        tabs={TABS.map(({ key, label, count, urgent }) => ({ key, label, urgent, count: counts.data?.[count] || undefined }))}
+        value={tab}
+        onChange={(key) => params.setFilter("tab", key === "pending" ? null : key)}
+      />
       {tab === "returned" ? <ReturnedProducts params={params} /> : <RequestTable params={params} query={query} tab={tab} onOpen={(id) => setOpen(String(id))} />}
       <RequestSheet id={openId} onClose={() => setOpen(null)} />
     </>
@@ -209,6 +187,9 @@ function RequestTable({ params, query, tab, onOpen }: { params: ReturnType<typeo
       getRowId={(r) => String(r.id)}
       searchPlaceholder="Search order number or customer"
       onRowClick={(r) => onOpen(r.id)}
+      mobileCard={(r) => <RequestCard r={r} />}
+      cardGuide={G.requestCard}
+      tabFilter="tab"
       exportRows={async () => (await listRequests({ ...query, limit: 1000, offset: 0 })).data}
       filters={
         <select value={params.filters.type ?? ""} onChange={(e) => params.setFilter("type", e.target.value || null)} aria-label="Request type" className={selectClass}>
@@ -219,6 +200,30 @@ function RequestTable({ params, query, tab, onOpen }: { params: ReturnType<typeo
       }
       empty={{ icon: <RotateCcw className="size-6" aria-hidden />, title: "All clear", text: empty[tab] }}
     />
+  )
+}
+
+function RequestCard({ r }: { r: OrderRequestRow }) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="font-semibold">{r.type}</p>
+          <p className="font-price">{r.refund_amount ? <span className="text-success-ink">−{money(r.refund_amount)}</span> : money(r.order_total)}</p>
+        </div>
+        <p className="truncate text-sm">
+          {r.customer.full_name} <span className="text-muted-foreground tabular-nums">· {r.order_number}</span>
+        </p>
+        <p className="mt-1 text-sm text-muted-foreground">{r.reason_label}</p>
+      </div>
+      <div className="flex items-center justify-between gap-3 border-t pt-3">
+        <RequestStatusPill status={r.status} overdue={r.overdue} />
+        <span className={cn("flex items-center gap-1 text-sm", r.status === "Pending" ? "font-semibold text-primary" : "text-muted-foreground")}>
+          {r.status === "Pending" ? "Decide" : r.return_deadline && r.status === "Approved" ? `Due ${dateFmt.format(parseApiDate(r.return_deadline))}` : dateFmt.format(parseApiDate(r.created_at))}
+          <ChevronRight className="size-4" aria-hidden />
+        </span>
+      </div>
+    </div>
   )
 }
 
@@ -294,6 +299,30 @@ function ReturnedProducts({ params }: { params: ReturnType<typeof useTableParams
       onRetry={() => void result.refetch()}
       params={params}
       getRowId={(p) => String(p.id)}
+      tabFilter="tab"
+      mobileCard={(p) => (
+        <div className="space-y-3">
+          <div className="flex items-start gap-3">
+            <span className="size-14 shrink-0 overflow-hidden rounded-xl border bg-muted">{p.front_image && <img src={p.front_image} alt="" className="size-full object-cover" loading="lazy" />}</span>
+            <div className="min-w-0 flex-1">
+              <Link to={`/admin/products/${p.id}`} className="line-clamp-2 leading-snug font-semibold">
+                {p.title}
+              </Link>
+              <p className="font-price">{money(p.starting_price)}</p>
+              {p.request && (
+                <p className="text-xs text-muted-foreground">
+                  Came back from {p.request.customer}: {p.request.reason_label}
+                </p>
+              )}
+            </div>
+          </div>
+          {canEdit && (
+            <Button size="xl" variant="outline" className="w-full" disabled={relist.isPending} onClick={() => relist.mutate(p.id)}>
+              <Store data-icon="inline-start" /> Put back on sale
+            </Button>
+          )}
+        </div>
+      )}
       empty={{ icon: <PackageOpen className="size-6" aria-hidden />, title: "Nothing waiting", text: "Products from refunded returns wait here until you check them and put them back on sale." }}
     />
   )
@@ -452,7 +481,7 @@ function Decide({ r, onDone }: { r: OrderRequestRow; onDone: () => void }) {
   return (
     <Panel title={pending ? "Decide" : "The return arrived?"}>
       {pending && (
-        <fieldset className="mb-4">
+        <fieldset className="mb-4" data-guide={G.requestFault}>
           <legend className="mb-1.5 text-xs font-semibold text-muted-foreground">Whose fault is it?</legend>
           <div className="grid grid-cols-2 gap-2">
             {(["Store", "Customer"] as const).map((f) => {
@@ -528,16 +557,16 @@ function Decide({ r, onDone }: { r: OrderRequestRow; onDone: () => void }) {
       <div className="flex flex-wrap gap-2">
         {pending ? (
           <>
-            <Button size="lg" disabled={act.isPending} onClick={() => setConfirm("approve")}>
+            <Button size="lg" data-guide={G.requestApprove} disabled={act.isPending} onClick={() => setConfirm("approve")}>
               <Check data-icon="inline-start" /> {isReturn ? "Approve return" : "Approve and refund"}
             </Button>
-            <Button size="lg" variant="outline" className="text-error hover:text-error" disabled={act.isPending} onClick={() => setConfirm("reject")}>
+            <Button size="lg" variant="outline" data-guide={G.requestDecline} className="text-error hover:text-error" disabled={act.isPending} onClick={() => setConfirm("reject")}>
               <X data-icon="inline-start" /> Decline
             </Button>
           </>
         ) : (
           <>
-            <Button size="lg" disabled={act.isPending} onClick={() => setConfirm("refund")}>
+            <Button size="lg" data-guide={G.requestRefund} disabled={act.isPending} onClick={() => setConfirm("refund")}>
               <Check data-icon="inline-start" /> Received, refund it
             </Button>
             <Button size="lg" variant="outline" className="text-error hover:text-error" disabled={act.isPending || !reason.trim()} onClick={() => setConfirm("reject_return")}>

@@ -2,6 +2,9 @@ import { QueryClient, useMutation, useQueryClient, type QueryKey } from "@tansta
 import { toast } from "sonner"
 import { errorMessage, type ApiEnvelope } from "@/lib/api"
 
+/** The counts on the menu and the home page: any change can move them */
+export const ATTENTION_KEY = ["admin", "attention"]
+
 /** One cache for the admin (the storefront keeps its own fetching). */
 export const adminQueryClient = new QueryClient({
   defaultOptions: {
@@ -22,7 +25,7 @@ export function useAdminMutation<TVars, TData = unknown>(
     mutationFn: run,
     onSuccess: async ({ message, data }, vars) => {
       if (message) toast.success(message)
-      await Promise.all(invalidate.map((queryKey) => client.invalidateQueries({ queryKey })))
+      await Promise.all([...invalidate, ATTENTION_KEY].map((queryKey) => client.invalidateQueries({ queryKey })))
       onSuccess?.(data, vars)
     },
     onError: (error) => {

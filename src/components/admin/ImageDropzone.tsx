@@ -20,6 +20,8 @@ type ImageDropzoneProps<T> = {
   /** "Main" marks the first image; off for single-photo slots */
   showMain?: boolean
   label?: string
+  /** Told while photos are still uploading, so a form can wait for them */
+  onBusyChange?: (busy: boolean) => void
   /** Hint under the drop area */
   hint?: string
 }
@@ -40,6 +42,7 @@ export function ImageDropzone<T = string>({
   renderCaption,
   showMain = true,
   label = "Photos",
+  onBusyChange,
   hint,
 }: ImageDropzoneProps<T>) {
   const inputId = useId()
@@ -53,6 +56,11 @@ export function ImageDropzone<T = string>({
   useEffect(() => {
     latest.current = value
   }, [value])
+
+  const busy = uploading > 0
+  useEffect(() => {
+    onBusyChange?.(busy)
+  }, [busy, onBusyChange])
 
   const addFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -169,7 +177,12 @@ export function ImageDropzone<T = string>({
                 {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ImagePlus className="size-5" aria-hidden />}
               </span>
               <span className="text-sm font-semibold">{uploading ? "Uploading…" : `Add ${label.toLowerCase()}`}</span>
-              <span className="text-xs text-muted-foreground">{hint ?? "Drop it here or browse"}</span>
+              <span className="text-xs text-muted-foreground">{hint ?? (
+                  <>
+                    <span className="pointer-coarse:hidden">Drop it here or browse</span>
+                    <span className="hidden pointer-coarse:inline">Take or choose a photo</span>
+                  </>
+                )}</span>
               {fileInput}
             </label>
           )}
@@ -197,7 +210,14 @@ export function ImageDropzone<T = string>({
         <span className="grid size-11 place-items-center rounded-xl bg-secondary text-primary">
           {uploading ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <ImagePlus className="size-5" aria-hidden />}
         </span>
-        <span className="text-sm font-semibold">{uploading ? `Uploading ${uploading}…` : `Drop ${label.toLowerCase()} here or browse`}</span>
+        <span className="text-sm font-semibold">{uploading ? (
+            `Uploading ${uploading}…`
+          ) : (
+            <>
+              <span className="lg:hidden pointer-coarse:inline">Add {label.toLowerCase()}</span>
+              <span className="hidden lg:inline pointer-coarse:hidden">Drop {label.toLowerCase()} here or browse</span>
+            </>
+          )}</span>
         <span className="text-xs text-muted-foreground">
           {hint ?? `JPG, PNG or WebP, up to ${MAX_MB} MB`} · {value.length}/{max}
         </span>
@@ -207,7 +227,7 @@ export function ImageDropzone<T = string>({
       {errorLine}
 
       {value.length > 0 && (
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4" aria-label={`${label}, in order`}>
+        <ul className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:grid-cols-4" aria-label={`${label}, in order`}>
           {value.map((item, i) => (
             <li
               key={keyOf ? keyOf(item) : `${urlOf(item)}-${i}`}
@@ -240,17 +260,17 @@ export function ImageDropzone<T = string>({
                 type="button"
                 onClick={() => remove(i)}
                 aria-label={`Remove image ${i + 1}`}
-                className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:size-9 pointer-coarse:opacity-100"
               >
                 <X className="size-3.5" />
               </button>
-              <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+              <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                 <button
                   type="button"
                   onClick={() => move(i, i - 1)}
                   disabled={i === 0}
                   aria-label={`Move image ${i + 1} earlier`}
-                  className="grid size-7 place-items-center rounded-full bg-black/60 text-white disabled:invisible"
+                  className="grid size-7 place-items-center rounded-full bg-black/60 text-white disabled:invisible pointer-coarse:size-9"
                 >
                   <ChevronLeft className="size-4" />
                 </button>
@@ -258,7 +278,7 @@ export function ImageDropzone<T = string>({
                   <button
                     type="button"
                     onClick={() => move(i, 0)}
-                    className="rounded-full bg-black/60 px-2 text-[11px] font-semibold text-white"
+                    className="rounded-full bg-black/60 px-2 text-[11px] pointer-coarse:px-2.5 font-semibold text-white"
                   >
                     Make main
                   </button>
@@ -268,7 +288,7 @@ export function ImageDropzone<T = string>({
                   onClick={() => move(i, i + 1)}
                   disabled={i === value.length - 1}
                   aria-label={`Move image ${i + 1} later`}
-                  className="grid size-7 place-items-center rounded-full bg-black/60 text-white disabled:invisible"
+                  className="grid size-7 place-items-center rounded-full bg-black/60 text-white disabled:invisible pointer-coarse:size-9"
                 >
                   <ChevronRight className="size-4" />
                 </button>

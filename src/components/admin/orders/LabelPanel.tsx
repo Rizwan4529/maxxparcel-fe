@@ -16,6 +16,7 @@ import {
   refreshTracking,
   reprintLabel,
   saveTracking,
+  updateOrder,
   validateAddress,
   voidLabel,
   type AddressCheck,
@@ -23,6 +24,7 @@ import {
   type OrderDetail,
   type Shipment,
 } from "@/lib/admin/orders"
+import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { useAdminMutation } from "@/lib/admin/query"
 import { formatPrice, parseApiDate } from "@/lib/format"
@@ -32,20 +34,27 @@ import { cn } from "@/lib/utils"
 const inputClass = "h-10 w-full min-w-0 rounded-xl border bg-card px-3 text-sm tabular-nums"
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 
-const openLabel = (url: string | null) => {
-  if (url) window.open(url, "_blank", "noopener")
-}
-
 /** Shipping for a physical order: the bought label (print, reprint, void), tracking, or buying a new label. */
-export function LabelPanel({ order }: { order: OrderDetail }) {
+export function LabelPanel({
+  order,
+  addingTracking,
+  onAddingTracking,
+}: {
+  order: OrderDetail
+  /** The tracking number form is open (the Next step button opens it too) */
+  addingTracking: boolean
+  onAddingTracking: (open: boolean) => void
+}) {
   const canShip = useCan(P.shippingLabel)
   const canEdit = useCan(P.updateOrder)
   const live = order.shipments.find((s) => s.status === "purchased" || s.status === "void_requested")
   const voided = order.shipments.filter((s) => s.status === "voided")
-  const canBuy = canShip && !live && order.status === "Processing" && order.payment_state !== "Unpaid"
+  // The server refuses to ship an order the customer wants to cancel, so don't offer it
+  const cancelAsked = order.request?.type === "Cancellation" && order.request.status === "Pending"
+  const canBuy = canShip && !live && !cancelAsked && order.status === "Processing" && order.payment_state !== "Unpaid"
 
   return (
-    <section aria-labelledby="shipping-title" className="rounded-2xl border bg-card shadow-soft">
+    <section id="order-shipping" data-guide={G.shipping} aria-labelledby="shipping-title" className="scroll-mt-20 rounded-2xl border bg-card shadow-soft">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-4">
         <h2 id="shipping-title" className="flex items-center gap-2 font-heading text-base font-bold">
           <Truck className="size-4 text-primary" aria-hidden /> Shipping
@@ -62,14 +71,18 @@ export function LabelPanel({ order }: { order: OrderDetail }) {
         {canBuy && <BuyLabel order={order} />}
         {!live && !canBuy && !order.tracking_number && (
           <p className="text-sm text-muted-foreground">
-            {order.payment_state === "Unpaid"
+            {cancelAsked
+              ? "The customer asked to cancel. You can ship it once you've answered them."
+              : order.payment_state === "Unpaid"
               ? "A label can be bought once the order is paid."
               : order.status === "Pending" || order.status === "Processing"
                 ? "Nothing shipped yet."
                 : `No label was bought here for this order.`}
           </p>
         )}
-        {canEdit && !live && !order.tracking_number && ["Processing", "Shipped"].includes(order.status) && <ManualTracking order={order} />}
+        {canEdit && !live && !cancelAsked && !order.tracking_number && ["Processing", "Shipped"].includes(order.status) && (
+          <ManualTracking order={order} open={addingTracking} setOpen={onAddingTracking} />
+        )}
         {voided.length > 0 && (
           <p className="text-xs text-muted-foreground">
             {voided.length === 1 ? "1 earlier label was voided" : `${voided.length} earlier labels were voided`} (postage refunded by the carrier).
@@ -82,7 +95,7 @@ export function LabelPanel({ order }: { order: OrderDetail }) {
 
 function BoughtLabel({ shipment, canShip }: { shipment: Shipment; canShip: boolean }) {
   const [voiding, setVoiding] = useState(false)
-  const reprint = useAdminMutation((id: number) => reprintLabel(id), { invalidate: [ORDERS_KEY], onSuccess: (s) => openLabel(s.label_url) })
+  const reprint = useAdminMutation((id: number) => reprintLabel(id), { invalidate: [ORDERS_KEY] })
   const doVoid = useAdminMutation((id: number) => voidLabel(id), { invalidate: [ORDERS_KEY, LABELS_KEY] })
   const pending = shipment.status === "void_requested"
   return (
@@ -112,20 +125,34 @@ function BoughtLabel({ shipment, canShip }: { shipment: Shipment; canShip: boole
             </p>
           )}
         </div>
-        {canShip && !pending && (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => (shipment.label_url ? openLabel(shipment.label_url) : reprint.mutate(shipment.id))}>
-              <Printer data-icon="inline-start" /> Print
-            </Button>
+      </div>
+      {canShip && !pending && (
+        <div className="mt-4 border-t pt-4">
+          {/* A real link, opened by the tap itself: phones block a page that opens after waiting for the server */}
+          {shipment.label_url && (
+            <>
+              <p className="mb-2 text-sm font-semibold" role="status">
+                {reprint.isSuccess ? "A fresh copy is ready" : "Label ready"}
+              </p>
+              <Button asChild size="xl" className="w-full sm:w-auto">
+                <a href={shipment.label_url} target="_blank" rel="noreferrer" data-guide={G.openLabel}>
+                  <Printer data-icon="inline-start" /> Open label
+                </a>
+              </Button>
+              <p className="mt-2 text-sm text-muted-foreground">Print it from there and stick it on the parcel.</p>
+            </>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="outline" disabled={reprint.isPending} onClick={() => reprint.mutate(shipment.id)}>
-              {reprint.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />} Reprint
+              {reprint.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}{" "}
+              {shipment.label_url ? "It won't open? Get it again" : "Get the label"}
             </Button>
             <Button size="sm" variant="ghost" className="text-error hover:text-error" onClick={() => setVoiding(true)}>
               <Undo2 data-icon="inline-start" /> Void
             </Button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
       <ConfirmDialog
         open={voiding}
         onOpenChange={setVoiding}
@@ -193,37 +220,41 @@ function Tracking({ order, canRefresh }: { order: OrderDetail; canRefresh: boole
   )
 }
 
-function ManualTracking({ order }: { order: OrderDetail }) {
-  const [open, setOpen] = useState(false)
+/** For parcels sent without a label from here. Saving it on an order that hasn't shipped also marks it as shipped. */
+function ManualTracking({ order, open, setOpen }: { order: OrderDetail; open: boolean; setOpen: (open: boolean) => void }) {
   const [number, setNumber] = useState("")
-  const save = useAdminMutation((n: string) => saveTracking(order.id, { tracking_number: n }), {
-    invalidate: [ORDERS_KEY],
-    onSuccess: () => setOpen(false),
-  })
+  const shipped = order.status === "Shipped"
+  const save = useAdminMutation(
+    (tracking_number: string) => (shipped ? saveTracking(order.id, { tracking_number }) : updateOrder(order.id, { status: "Shipped", tracking_number })),
+    { invalidate: [ORDERS_KEY], onSuccess: () => setOpen(false) },
+  )
   if (!open)
     return (
-      <button type="button" className="text-sm font-medium text-primary hover:underline" onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" data-guide={G.trackingNumber} className="h-auto min-h-11 w-full whitespace-normal sm:w-auto" onClick={() => setOpen(true)}>
         Shipped another way? Add a tracking number
-      </button>
+      </Button>
     )
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="space-y-3 rounded-xl border bg-muted/30 p-4"
       onSubmit={(e) => {
         e.preventDefault()
-        save.mutate(number)
+        if (number.trim()) save.mutate(number.trim())
       }}
     >
-      <label className="min-w-48 flex-1">
-        <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">USPS tracking number</span>
-        <input value={number} onChange={(e) => setNumber(e.target.value)} className={cn(inputClass, "font-mono")} autoFocus />
+      <label className="block" data-guide={G.trackingNumber}>
+        <span className="mb-1.5 block text-sm font-semibold">USPS tracking number</span>
+        <input value={number} onChange={(e) => setNumber(e.target.value)} className={cn(inputClass, "font-mono")} placeholder="On the post office receipt" autoFocus />
       </label>
-      <Button type="submit" disabled={!number.trim() || save.isPending}>
-        {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} Save tracking
-      </Button>
-      <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-        Cancel
-      </Button>
+      <p className="text-sm text-muted-foreground">{shipped ? "The customer gets an email with the tracking number." : "This marks the order as shipped and emails the customer the tracking number."}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" size="xl" data-guide={G.trackingSave} disabled={!number.trim() || save.isPending}>
+          {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} {shipped ? "Save tracking number" : "Save and mark as shipped"}
+        </Button>
+        <Button type="button" size="xl" variant="ghost" onClick={() => setOpen(false)}>
+          Cancel
+        </Button>
+      </div>
     </form>
   )
 }
@@ -297,7 +328,8 @@ function LabelForm({
   )
   // The ids come in with the press: the React Compiler reads what this function captures on every render,
   // and there is no shipment until the rates are back
-  const buy = useAdminMutation((v: { shipmentId: number; rateId: string }) => buyLabel(v.shipmentId, v.rateId), { invalidate: [ORDERS_KEY, LABELS_KEY], onSuccess: (s) => openLabel(s.label_url) })
+  const buy = useAdminMutation((v: { shipmentId: number; rateId: string }) => buyLabel(v.shipmentId, v.rateId), { invalidate: [ORDERS_KEY, LABELS_KEY] })
+  const chosen = shipment?.rates.find((r) => r.rate_id === rateId)
   const reset = () => {
     setShipment(null)
     setRateId(null)
@@ -318,18 +350,18 @@ function LabelForm({
           <span className="flex items-center gap-1.5">
             <MapPin className="size-4 text-primary" aria-hidden /> Ship to
           </span>
-          <Button type="button" size="xs" variant="outline" disabled={validate.isPending} onClick={() => validate.mutate(undefined)}>
+          <Button type="button" size="xs" variant="outline" data-guide={G.addressCheck} disabled={validate.isPending} onClick={() => validate.mutate(undefined)}>
             {validate.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <BadgeCheck data-icon="inline-start" />} Check address
           </Button>
         </legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
-          <input aria-label="Name" value={address.name} onChange={set("name")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
+          <input aria-label="Name" placeholder="Name" value={address.name} onChange={set("name")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
           <input aria-label="Phone" value={address.phone} onChange={set("phone")} placeholder="Phone" className={cn(inputClass, "col-span-2 sm:col-span-3")} />
-          <input aria-label="Street" value={address.street1} onChange={set("street1")} className={cn(inputClass, "col-span-2 sm:col-span-4")} />
+          <input aria-label="Street" placeholder="Street" value={address.street1} onChange={set("street1")} className={cn(inputClass, "col-span-2 sm:col-span-4")} />
           <input aria-label="Apartment, suite" value={address.street2} onChange={set("street2")} placeholder="Apt, suite" className={cn(inputClass, "col-span-2")} />
-          <input aria-label="City" value={address.city} onChange={set("city")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
-          <input aria-label="State" value={address.state} onChange={set("state")} className={cn(inputClass, "sm:col-span-1")} />
-          <input aria-label="ZIP code" value={address.zip} onChange={set("zip")} className={cn(inputClass, "sm:col-span-2")} />
+          <input aria-label="City" placeholder="City" value={address.city} onChange={set("city")} className={cn(inputClass, "col-span-2 sm:col-span-3")} />
+          <input aria-label="State" placeholder="State" value={address.state} onChange={set("state")} className={cn(inputClass, "sm:col-span-1")} />
+          <input aria-label="ZIP code" placeholder="ZIP code" value={address.zip} onChange={set("zip")} className={cn(inputClass, "sm:col-span-2")} />
         </div>
         {check && (
           <div className={cn("mt-2 rounded-xl px-3 py-2 text-sm", check.valid ? "bg-success/10 text-success-ink" : "bg-warning/10 text-warning-ink")} role="status">
@@ -376,7 +408,7 @@ function LabelForm({
         </fieldset>
       )}
 
-      <fieldset>
+      <fieldset data-guide={G.labelPackage}>
         <legend className="mb-2 text-sm font-semibold">Package</legend>
         <select
           aria-label="Package size"
@@ -447,7 +479,7 @@ function LabelForm({
       </fieldset>
 
       {!shipment ? (
-        <Button onClick={() => rates.mutate(undefined)} disabled={rates.isPending || !customOk}>
+        <Button size="xl" className="w-full sm:w-auto" data-guide={G.getRates} onClick={() => rates.mutate(undefined)} disabled={rates.isPending || !customOk}>
           {rates.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} Get rates
         </Button>
       ) : (
@@ -456,7 +488,7 @@ function LabelForm({
           {shipment.rates.length === 0 ? (
             <p className="text-sm text-muted-foreground">No services came back for this parcel. Check the address and size.</p>
           ) : (
-            <div className="grid gap-2" role="radiogroup">
+            <div className="grid gap-2" role="radiogroup" data-guide={G.rateList}>
               {shipment.rates.map((r) => (
                 <label
                   key={r.rate_id}
@@ -478,11 +510,16 @@ function LabelForm({
               ))}
             </div>
           )}
+          {chosen && (
+            <p className="mt-3 rounded-xl bg-warning/10 px-3.5 py-2.5 text-sm text-warning-ink">
+              This spends <strong className="tabular-nums">{formatPrice(Number(chosen.price))}</strong> on postage, marks the order as shipped and emails the customer the tracking number.
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
-              {buy.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Printer data-icon="inline-start" />} Buy and print label
+            <Button size="xl" className="max-sm:w-full" data-guide={G.buyLabel} onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
+              {buy.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <PackageCheck data-icon="inline-start" />} Buy label
             </Button>
-            <Button variant="ghost" onClick={reset}>
+            <Button size="xl" variant="ghost" className="max-sm:w-full" onClick={reset}>
               Change package
             </Button>
           </div>

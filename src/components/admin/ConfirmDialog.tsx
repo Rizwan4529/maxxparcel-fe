@@ -13,6 +13,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Delete",
+  cancelLabel = /delete/i.test(confirmLabel) ? "Keep it" : "Cancel",
   destructive = true,
   onConfirm,
   children,
@@ -22,6 +23,8 @@ export function ConfirmDialog({
   title: string
   description: ReactNode
   confirmLabel?: string
+  /** "Keep it" for deletes, "Cancel" for everything else, unless given */
+  cancelLabel?: string
   destructive?: boolean
   /** Resolve to close the dialog; reject (or throw) to keep it open */
   onConfirm: () => Promise<unknown>
@@ -59,7 +62,7 @@ export function ConfirmDialog({
         {children && <div className={destructive ? "sm:pl-14" : undefined}>{children}</div>}
         <DialogFooter className="mt-2 gap-2 sm:gap-2">
           <Button variant="outline" size="lg" onClick={() => onOpenChange(false)} disabled={busy}>
-            Keep it
+            {cancelLabel}
           </Button>
           <Button variant={destructive ? "destructive" : "default"} size="lg" className={destructive ? "bg-error text-white hover:bg-error/90 dark:bg-error dark:hover:bg-error/90" : undefined} onClick={() => void confirm()} disabled={busy}>
             {busy && <Loader2 className="animate-spin" data-icon="inline-start" />}

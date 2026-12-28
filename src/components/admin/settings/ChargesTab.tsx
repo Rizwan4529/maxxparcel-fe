@@ -110,7 +110,7 @@ export function ChargesTab({ settings, canEdit }: { settings: BusinessSettings; 
           </div>
         </SettingsCard>
 
-        <SettingsCard icon={<BadgePercent />} title="Sales tax" description="Added to the items after any promo discount. Shipping is not taxed.">
+        <SettingsCard icon={<BadgePercent />} title="Sales tax" description="Added to the items after any discount code. Shipping is not taxed.">
           <TextField
             label="Tax rate"
             inputMode="decimal"

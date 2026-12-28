@@ -25,7 +25,7 @@ export function AccessDenied() {
         Your role can't open this page. If you need it for your work, ask an admin to add the permission to your role.
       </p>
       <Button size="xl" className="mt-6" asChild>
-        <Link to="/admin">Back to the admin</Link>
+        <Link to="/admin">Back to Home</Link>
       </Button>
     </div>
   )
