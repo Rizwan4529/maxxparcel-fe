@@ -16,7 +16,7 @@ const BAR = [
   { path: "", label: "Home" },
   { path: "orders", label: "Orders" },
   { path: "products", label: "Products" },
-  { path: "inbox", label: "Messages" },
+  { path: "coins", label: "Coins" },
 ]
 
 /** Whether the on-screen keyboard is open: it shrinks the visual viewport but not the window. */
@@ -51,6 +51,8 @@ export function AdminBottomBar({ onSignOut }: { onSignOut: () => void }) {
     const item = ADMIN_ITEMS.find((i) => i.path === path)
     return item && hasPermission(permissions, item.permission) ? [{ ...item, label }] : []
   })
+  // What waits behind More: returns to decide and customer messages to answer
+  const waiting = (attention?.requests_open ?? 0) + (attention?.contact_new ?? 0)
   const inBar = items.some((i) => i.path === current)
   const cell = "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold"
 
@@ -91,9 +93,10 @@ export function AdminBottomBar({ onSignOut }: { onSignOut: () => void }) {
           <button type="button" data-guide={G.navMore} onClick={() => setMore(true)} aria-haspopup="dialog" className={cn(cell, !inBar ? "text-primary" : "text-muted-foreground")}>
             <span className={cn("relative grid h-7 w-12 place-items-center rounded-full", !inBar && "bg-primary/12")}>
               <Menu className="size-[22px]" aria-hidden />
-              <NavBadge value={attention?.requests_open ?? 0} className="absolute -top-1.5 left-7 ring-2 ring-card" />
+              <NavBadge value={waiting} className="absolute -top-1.5 left-7 ring-2 ring-card" />
             </span>
             More
+            {waiting > 0 && <span className="sr-only">, {waiting} waiting</span>}
           </button>
         </div>
       </nav>

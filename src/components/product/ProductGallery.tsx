@@ -6,7 +6,7 @@ import { discountPercent } from "@/data"
 import { imageAt } from "@/data/unsplash"
 import { ProductBadges } from "@/components/shop/ProductBadges"
 import { SpinViewer } from "@/components/product/SpinViewer"
-import { useBusiness } from "@/lib/content"
+import { useCoinSpin } from "@/hooks/use-coin-spin"
 import { cn } from "@/lib/utils"
 
 /**
@@ -38,13 +38,14 @@ export function ProductGallery({ product }: { product: Product }) {
 
   const off = discountPercent(product)
   const count = product.images.length
-  // Items photographed front, back and side get a turning 3D view as an extra gallery mode (unless the admin turned it off)
-  const spinMode = useBusiness()?.coin_spin_mode
-  const canSpin = Boolean(product.spin) && spinMode !== "off"
-  const [spinning, setSpinning] = useState(false)
-  const showSpin = canSpin && spinning
+  // Coins get a turning 360° view as an extra gallery mode, and open on it when coins spin on screen (the store's
+  // setting, or the coin's own)
+  const { mode: spinMode, loaded: spinLoaded } = useCoinSpin(product.spin?.settings)
+  const canSpin = Boolean(product.spin) && spinLoaded && spinMode !== "off"
+  const [view, setView] = useState<"spin" | "photos" | null>(null)
+  const showSpin = canSpin && (view ?? (spinMode === "auto" ? "spin" : "photos")) === "spin"
   const show = (i: number) => {
-    setSpinning(false)
+    setView("photos")
     api?.scrollTo(i)
   }
 
@@ -150,8 +151,8 @@ export function ProductGallery({ product }: { product: Product }) {
           {canSpin && (
             <button
               type="button"
-              onClick={() => setSpinning(true)}
-              aria-label="Show the turning 3D view"
+              onClick={() => setView("spin")}
+              aria-label="Show the 360° view"
               aria-current={showSpin}
               className={cn(
                 "grid size-20 shrink-0 place-items-center rounded-xl border-2 bg-secondary text-primary transition-all sm:size-24",

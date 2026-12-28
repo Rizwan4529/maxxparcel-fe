@@ -13,6 +13,7 @@ export const PAGE_TALK: Record<string, string[]> = {
   dashboard: ["This is your sales page.", "Choose the days at the top. The numbers below are for those days, compared with the days before."],
   analytics: ["This page has the detailed reports: auctions, discount codes and the newsletter.", "Choose the dates at the top."],
   products: ["These are your products.", "Type in the search box to find one.", "Press the price or the stock number to change it. Press the product to change everything else.", "Add product makes a new one."],
+  coins: ["These are your coins.", "The buttons at the top show the coins for sale, in an auction, waiting for one, or sold.", "Press Add to auction to put a coin in an auction. Press the coin to change its details.", "Add coin makes a new one."],
   categories: ["These are the categories shoppers browse by.", "Press one to change its name, picture or place in the menu."],
   tags: ["Tags are small labels on products, like New or Best seller."],
   auctions: ["These are your auctions.", "The buttons at the top show drafts, scheduled, live or ended ones.", "Press an auction to open it. New auction starts one."],
@@ -42,6 +43,7 @@ export const PAGE_TALK: Record<string, string[]> = {
 
 const OWN_PAGE = ["This is your own profile.", "You can change your name, photo and password here."]
 const PRODUCT_FORM = ["This is the product form.", "Add photos, then type the name, category, price and how many you have.", "Everything else is under More options, and you can leave it alone.", "Press Save when you're done."]
+const COIN_FORM = ["This is the coin form.", "Add the front and back photos, then type the title and the price.", "Choose Buy It Now or Auction.", "A template fills in the details of a common coin for you.", "Press Save when you're done."]
 const AUCTION_FORM = ["This is the auction form.", "Give it a name, choose when it starts and ends, and add products.", "Leave it on Schedule it, and it goes live by itself."]
 
 /** The words for an address in the admin: /admin/orders, /admin/products/new… */
@@ -49,6 +51,7 @@ export function pageTalk(pathname: string): string[] {
   const [page = "", record] = pathname.replace(/^\/admin\/?/, "").split("/")
   if (page === "profile") return OWN_PAGE
   if (page === "products" && record) return PRODUCT_FORM
+  if (page === "coins" && record) return COIN_FORM
   if (page === "auctions" && record) return AUCTION_FORM
   // An open order says what it is by itself (its page adds that)
   if (page === "orders" && record) return ["This is one order.", "The box at the top tells you what to do next."]
@@ -102,6 +105,7 @@ export function newsTalk(today: TodayNumbers | undefined, attention: Attention |
 /** The guides that belong to a page */
 const PAGE_GUIDES: Record<string, string[]> = {
   products: ["add-product", "change-price"],
+  coins: ["add-coin"],
   orders: ["ship-order", "refund-order"],
   requests: ["decide-return"],
   auctions: ["start-auction"],

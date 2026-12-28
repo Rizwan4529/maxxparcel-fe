@@ -1,13 +1,15 @@
-import type { ReactNode } from "react"
-import { CalendarSync, Coins, Gavel, RotateCcw, RotateCw } from "lucide-react"
+import { useMemo } from "react"
+import { CalendarSync, Coins, Gavel, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { TextField } from "@/components/checkout/Fields"
 import { ChoiceCards, SaveBar, SettingsCard, SwitchRow } from "@/components/admin/settings/SettingsKit"
+import { SpinLookControls } from "@/components/admin/spin/SpinControls"
+import { SpinPreview } from "@/components/admin/spin/SpinPreview"
 import { useDraft } from "@/hooks/admin/use-draft"
 import { useAdminMutation } from "@/lib/admin/query"
-import { BUSINESS_KEY, SPIN_LOOK, SPIN_MODES, SPIN_MOTIONS, saveSettings, type BusinessSettings, type SpinMode } from "@/lib/admin/settings"
+import { BUSINESS_KEY, SPIN_MODES, saveSettings, type BusinessSettings, type SpinMode } from "@/lib/admin/settings"
+import { useBusinessStore } from "@/lib/content"
 import { formatPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -27,10 +29,13 @@ const inRange = (n: number, min: number, max: number) => Number.isInteger(n) && 
 
 export function AuctionsTab({ settings, canEdit }: { settings: BusinessSettings; canEdit: boolean }) {
   const { draft, set, changes, dirty, reset } = useDraft(settings, FIELDS)
-  const save = useAdminMutation(() => saveSettings(changes), { invalidate: [BUSINESS_KEY] })
-  const look = (draft.coin_spin_settings ?? {}) as Record<string, unknown>
-  const setLook = (key: string, value: unknown) => set("coin_spin_settings", { ...look, [key]: value })
-  const lookValue = (key: string, fallback: number) => (typeof look[key] === "number" ? (look[key] as number) : fallback)
+  const save = useAdminMutation(() => saveSettings(changes), {
+    invalidate: [BUSINESS_KEY],
+    // The coin previews elsewhere in the admin read the public settings, loaded once per visit
+    onSuccess: ({ coin_spin_mode, coin_spin_settings }) =>
+      useBusinessStore.setState(({ business }) => ({ business: business && { ...business, coin_spin_mode, coin_spin_settings } })),
+  })
+  const look = useMemo(() => (draft.coin_spin_settings ?? {}) as Record<string, unknown>, [draft.coin_spin_settings])
 
   const days = Number(draft.auto_auction_duration_days)
   const gap = Number(draft.auto_auction_gap_hours)
@@ -42,8 +47,6 @@ export function AuctionsTab({ settings, canEdit }: { settings: BusinessSettings;
     base: !inRange(Number(draft.successful_auctions_base), 0, 10_000_000) ? "Enter a whole number" : undefined,
   }
   const invalid = Object.values(errors).some(Boolean)
-  const direction = lookValue("direction", 1)
-  const motion = typeof look.motion === "string" ? look.motion : "turn"
 
   return (
     <div className="space-y-5">
@@ -90,7 +93,7 @@ export function AuctionsTab({ settings, canEdit }: { settings: BusinessSettings;
       <SettingsCard
         icon={<Coins />}
         title="Spinning coins"
-        description="Coins in the Coins category turn in 3D from their front, back and side photos. A coin can override this look in its product form."
+        description="Coins in the Coins category turn in 3D from their front, back and side photos. A coin can have its own look, set on the coin itself."
         action={
           canEdit && Object.keys(look).length ? (
             <Button size="sm" variant="ghost" onClick={() => set("coin_spin_settings", {})}>
@@ -103,74 +106,14 @@ export function AuctionsTab({ settings, canEdit }: { settings: BusinessSettings;
         <div className="space-y-6">
           <ChoiceCards<SpinMode> label="When coins spin" value={draft.coin_spin_mode} onChange={(value) => set("coin_spin_mode", value)} disabled={!canEdit} columns={3} options={SPIN_MODES} />
 
-          <fieldset disabled={!canEdit || draft.coin_spin_mode === "off"} className={cn("space-y-5 transition-opacity", draft.coin_spin_mode === "off" && "opacity-50")}>
-            <legend className="sr-only">Coin look</legend>
-            <div className="flex flex-wrap gap-x-8 gap-y-4">
-              <Segmented label="Motion" value={motion} options={SPIN_MOTIONS} onChange={(value) => setLook("motion", value)} />
-              <Segmented
-                label="Direction"
-                value={String(direction)}
-                options={[
-                  { value: "1", label: "Left", icon: <RotateCcw className="size-3.5" aria-hidden /> },
-                  { value: "-1", label: "Right", icon: <RotateCw className="size-3.5" aria-hidden /> },
-                ]}
-                onChange={(value) => setLook("direction", Number(value))}
-              />
-            </div>
-            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              {SPIN_LOOK.map((item) => {
-                const value = lookValue(item.key, item.fallback)
-                return (
-                  <div key={item.key} className="space-y-2.5">
-                    <div className="flex items-baseline justify-between text-sm">
-                      <span className="font-medium text-foreground/85">{item.label}</span>
-                      <span className="font-price text-[0.8rem] text-muted-foreground">{item.format ? item.format(value) : value}</span>
-                    </div>
-                    <Slider
-                      value={[value]}
-                      min={item.min}
-                      max={item.max}
-                      step={item.step}
-                      onValueChange={([next]) => setLook(item.key, Number(next.toFixed(3)))}
-                      thumbLabels={[item.label]}
-                    />
-                  </div>
-                )
-              })}
-            </div>
-          </fieldset>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+            <SpinPreview mode={draft.coin_spin_mode} look={look} />
+            <SpinLookControls value={look} disabled={!canEdit} onChange={(patch) => set("coin_spin_settings", { ...look, ...patch })} />
+          </div>
         </div>
       </SettingsCard>
 
       {canEdit && <SaveBar dirty={dirty} saving={save.isPending} onSave={() => save.mutate()} onDiscard={reset} disabled={invalid} />}
-    </div>
-  )
-}
-
-function Segmented({ label, value, options, onChange }: { label: string; value: string; options: { value: string; label: string; icon?: ReactNode }[]; onChange: (value: string) => void }) {
-  return (
-    <div className="space-y-2">
-      <p className="text-sm font-medium text-foreground/85" id={`seg-${label}`}>
-        {label}
-      </p>
-      <div role="radiogroup" aria-labelledby={`seg-${label}`} className="inline-flex rounded-lg border bg-muted/50 p-0.5">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={option.value === value}
-            onClick={() => onChange(option.value)}
-            className={cn(
-              "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors disabled:pointer-events-none",
-              option.value === value ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {option.icon}
-            {option.label}
-          </button>
-        ))}
-      </div>
     </div>
   )
 }

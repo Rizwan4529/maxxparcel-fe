@@ -328,7 +328,7 @@ function SearchBox({ params, placeholder }: { params: TableParams; placeholder: 
         onChange={(e) => setValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-10 w-full rounded-xl border bg-card pr-9 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+        className="h-10 w-full rounded-xl border bg-card pr-9 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button

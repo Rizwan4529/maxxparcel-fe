@@ -1,8 +1,8 @@
 import { create } from "zustand"
 import { api, apiRequest } from "@/lib/api"
 import { parseApiDate } from "@/lib/format"
-import { toAuctionState, type ApiAuctionState, type ApiProduct } from "@/data/adapters"
-import type { AuctionState } from "@/data/types"
+import { toAuctionState, toSpin, type ApiAuctionState, type ApiProduct } from "@/data/adapters"
+import type { AuctionState, ProductSpin } from "@/data/types"
 
 /* ---------- Auctions (cards and headers) ---------- */
 
@@ -87,6 +87,7 @@ export type AuctionLotCard = {
   categoryName: string | null
   type: "physical" | "service"
   auction: AuctionState
+  spin?: ProductSpin
 }
 
 export const toLotCard = (l: ApiAuctionLot): AuctionLotCard => ({
@@ -99,6 +100,7 @@ export const toLotCard = (l: ApiAuctionLot): AuctionLotCard => ({
   categoryName: l.category?.name ?? null,
   type: l.product_type === "Physical" ? "physical" : "service",
   auction: toAuctionState(l.auction),
+  spin: toSpin(l),
 })
 
 export type LotQuery = { q?: string; cat?: string; type?: string; min?: number; max?: number; no_bids?: boolean; sort?: string }

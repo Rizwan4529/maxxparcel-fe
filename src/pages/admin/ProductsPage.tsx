@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DataTable } from "@/components/admin/DataTable"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { InlineNumber } from "@/components/admin/catalogue/InlineNumber"
+import { FilterField, PlainFact, PriceInput, selectClass } from "@/components/admin/catalogue/ListBits"
 import { ProductBulkDialog, type BulkMode } from "@/components/admin/catalogue/ProductBulkDialog"
 import { ProductFormSheet } from "@/components/admin/catalogue/ProductFormSheet"
 import { ProductStatePill } from "@/components/admin/catalogue/ProductStatePill"
@@ -48,7 +49,6 @@ import { cn } from "@/lib/utils"
 
 const col = adminColumnHelper<ProductRow>()
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
-const selectClass = "h-10 rounded-xl border bg-card px-3 text-sm"
 
 /** Products: the whole catalogue (shop items and auction lots) with filters, quick edits and bulk changes. */
 export default function ProductsPage() {
@@ -415,17 +415,6 @@ export default function ProductsPage() {
   )
 }
 
-/** A value on a product card that can't be changed there, and why */
-function PlainFact({ name, note, children }: { name: string; note?: string | null; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 rounded-xl bg-muted/50 px-3 py-2">
-      <p className="text-xs text-muted-foreground">{name}</p>
-      <p className="truncate font-medium">{children}</p>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-    </div>
-  )
-}
-
 const MORE_FILTERS = ["sale_mode", "stock_level", "min", "max", "tag"]
 
 function ProductFilters({ params, categories, tags }: { params: TableParams; categories: Category[]; tags: TagRef[] }) {
@@ -510,41 +499,5 @@ function ProductFilters({ params, categories, tags }: { params: TableParams; cat
         </PopoverContent>
       </Popover>
     </>
-  )
-}
-
-function FilterField({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs font-semibold text-muted-foreground uppercase">{label}</p>
-      {children}
-    </div>
-  )
-}
-
-/** Commits on blur or Enter, so typing "150" doesn't reload the list three times */
-function PriceInput({ label, placeholder, value, onCommit }: { label: string; placeholder: string; value: string; onCommit: (v: string) => void }) {
-  const [draft, setDraft] = useState(value)
-  const [seen, setSeen] = useState(value)
-  if (value !== seen) {
-    setSeen(value)
-    setDraft(value)
-  }
-  const commit = () => {
-    const clean = draft.trim()
-    if (clean === value || (clean && !/^\d+(\.\d{1,2})?$/.test(clean))) return
-    onCommit(clean)
-  }
-  return (
-    <input
-      value={draft}
-      inputMode="decimal"
-      placeholder={placeholder}
-      aria-label={label}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && commit()}
-      className={cn(selectClass, "w-full min-w-0 tabular-nums")}
-    />
   )
 }

@@ -84,6 +84,9 @@ export type Product = {
   deliveryTime?: string
   badges: ProductBadge[]
   specs: Spec[]
+  /** Coins: HTML from the admin's "History and collector notes" */
+  history?: string
+  collectorNotes?: string
   /** Services only: what the customer gets */
   included?: string[]
   /** Used for "Popular" sorting */
@@ -97,6 +100,9 @@ export type Product = {
   tags: string[]
   /** Set when the product is (or was) an auction lot */
   auction?: AuctionState
-  /** Face photos for the spinning coin viewer (only when the product has front, back and side photos) */
-  spin?: { front: string; back: string; side: string; settings: Record<string, unknown> | null }
+  /** Photos for the spinning coin: coins with a front photo, and anything photographed front, back and side */
+  spin?: ProductSpin
 }
+
+/** Without a back photo the front shows on both sides; without a side photo the rim is drawn */
+export type ProductSpin = { front: string; back: string | null; side: string | null; settings: Record<string, unknown> | null }

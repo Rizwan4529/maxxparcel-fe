@@ -14,6 +14,7 @@ export const G = {
   listen: "listen",
   // Home
   homeAddProduct: "home-add-product",
+  homeAddCoin: "home-add-coin",
   homeEditProduct: "home-edit-product",
   homeShip: "home-ship",
   homeRefund: "home-refund",
@@ -28,6 +29,9 @@ export const G = {
   refundOrders: "refund-orders",
   // Products
   addProduct: "add-product",
+  addCoin: "add-coin",
+  coinToAuction: "coin-to-auction",
+  navCoins: "nav-coins",
   listSearch: "list-search",
   productPrice: "product-price",
   productStock: "product-stock",

@@ -1,4 +1,4 @@
-import type { AuctionState, Category, Product, ProductBadge, ProductType, Spec } from "@/data/types"
+import type { AuctionState, Category, Product, ProductBadge, ProductSpin, ProductType, Spec } from "@/data/types"
 import placeholder from "@/assets/product-placeholder.svg"
 
 /** Shown when the admin hasn't uploaded a photo yet. */
@@ -6,7 +6,7 @@ export const PLACEHOLDER_IMAGE = placeholder
 
 // ── Shapes the API answers with (only the fields the storefront reads) ──
 
-export type ApiCategoryRef = { id: number; name: string; slug: string; parent: number | null }
+export type ApiCategoryRef = { id: number; name: string; slug: string; parent: { id: number; name: string; slug: string } | null }
 
 export type ApiCategory = {
   id: number
@@ -64,6 +64,12 @@ export type ApiProduct = {
   back_image?: string | null
   side_image?: string | null
   spin_settings?: Record<string, unknown> | null
+  year?: number | null
+  metal?: string | null
+  weight?: number | null
+  country?: { name: string } | null
+  historical_significance?: string | null
+  collector_notes?: string | null
   auction?: ApiAuctionState | null
 }
 
@@ -120,7 +126,9 @@ export function htmlToParagraphs(html: string | null | undefined) {
   if (!html) return ""
   if (!/<[a-z][\s\S]*>/i.test(html)) return html.trim()
   const doc = new DOMParser().parseFromString(html, "text/html")
-  const blocks = Array.from(doc.body.querySelectorAll("p, li, h1, h2, h3, h4, blockquote"))
+  const tags = "p, li, h1, h2, h3, h4, blockquote"
+  // The editor writes list items as <li><p>…</p></li>: only the inner one, or the text shows twice
+  const blocks = Array.from(doc.body.querySelectorAll(tags)).filter((el) => !el.querySelector(tags))
   const parts = (blocks.length ? blocks : [doc.body]).map((el) => (el.textContent ?? "").replace(/\s+/g, " ").trim())
   return parts.filter(Boolean).join("\n\n")
 }
@@ -140,6 +148,25 @@ export function toCategory(c: ApiCategory): Category {
     seoDescription: c.seo_description || undefined,
     guide: c.guide || undefined,
   }
+}
+
+/** Coins (the Coins category or one inside it) spin from a front photo alone; other products need all three photos. */
+export function toSpin(p: Pick<ApiProduct, "category" | "front_image" | "back_image" | "side_image" | "spin_settings">): ProductSpin | undefined {
+  const c = p.category
+  const isCoin = [c?.name, c?.slug, c?.parent?.name, c?.parent?.slug].some((v) => v && /coin/i.test(v))
+  if (!p.front_image || (!isCoin && !(p.back_image && p.side_image))) return undefined
+  return { front: p.front_image, back: p.back_image ?? null, side: p.side_image ?? null, settings: p.spin_settings ?? null }
+}
+
+/** A coin's year, country, metal and weight, shown above the specs typed by hand (unless typed there too) */
+function coinSpecs(p: ApiProduct): Spec[] {
+  const typed = new Set((p.specs ?? []).map((s) => s.label.trim().toLowerCase()))
+  return [
+    { label: "Year", value: p.year ? String(p.year) : "" },
+    { label: "Country", value: p.country?.name ?? "" },
+    { label: "Metal", value: p.metal ?? "" },
+    { label: "Weight", value: p.weight ? `${p.weight} g` : "" },
+  ].filter((s) => s.value && !typed.has(s.label.toLowerCase()))
 }
 
 export function toProduct(p: ApiProduct): Product {
@@ -170,7 +197,9 @@ export function toProduct(p: ApiProduct): Product {
     maxPerOrder: p.max_quantity ?? undefined,
     deliveryTime: type === "service" ? p.delivery_time || undefined : undefined,
     badges: (p.badges ?? []).filter((b): b is ProductBadge => KNOWN_BADGES.has(b as ProductBadge)),
-    specs: p.specs ?? [],
+    specs: [...coinSpecs(p), ...(p.specs ?? [])],
+    history: p.historical_significance || undefined,
+    collectorNotes: p.collector_notes || undefined,
     included: type === "service" ? (p.included ?? []) : undefined,
     soldCount: p.sold_count ?? 0,
     createdAt: p.listed_at ?? "",
@@ -178,9 +207,6 @@ export function toProduct(p: ApiProduct): Product {
     heroOrder: p.show_in_hero ? p.hero_order : undefined,
     tags: [p.brand, p.category?.name, p.tag?.name].filter((t): t is string => !!t).map((t) => t.toLowerCase()),
     auction: p.auction ? toAuctionState(p.auction) : undefined,
-    spin:
-      p.front_image && p.back_image && p.side_image
-        ? { front: p.front_image, back: p.back_image, side: p.side_image, settings: p.spin_settings ?? null }
-        : undefined,
+    spin: toSpin(p),
   }
 }

@@ -236,7 +236,7 @@ Waiting on Rizwi:
 - Files: src/components/admin/embedder/ProductList.tsx; `readLink`, `withLinks`, `moveItem` in src/lib/admin/embedder.ts (the phone app has a copy).
 
 ## Easy admin (2026-12-26, branch `admin-easy-mode`, needs the backend branch of the same name)
-- Simple menu by default (Home, Orders, Returns & cancellations, Products, Auctions, Customer messages, Customers, Discount codes, Sales). "Show everything" brings all pages back; the choice is saved per staff account (`simple_mode`). Menu data: src/lib/admin/nav.ts. Phones get a bottom bar (AdminBottomBar) and a More sheet.
+- Simple menu by default (Home, Orders, Returns & cancellations, Products, Coins, Auctions, Customer messages, Customers, Discount codes, Sales). "Show everything" brings all pages back; the choice is saved per staff account (`simple_mode`). Menu data: src/lib/admin/nav.ts. Phones get a bottom bar (AdminBottomBar) and a More sheet.
 - Home (AdminHomePage): what's waiting, then one button per job. Lists are cards on phones (`mobileCard` in DataTable). src/lib/admin/next-step.ts decides the "Next step" box and the line on order cards.
 - Show me how: src/lib/admin/guides.ts holds the 10 guides, src/lib/admin/guide-targets.ts the `data-guide` names they point at. Keep `data-guide` on a control when you move it. Player: src/components/admin/guides.
 - Listen: src/lib/admin/listen.ts holds every spoken text, src/stores/speech.ts plays them with the device's own voice (Web Speech, free). A page adds live numbers with `usePageSpeech(facts, next)`.
@@ -248,3 +248,12 @@ Waiting on Rizwi:
 - `window.setHomeScreenApp(path)` in index.html picks it while the page loads, and src/main.tsx repeats it on every in-app page change. Safari reads the link when the share sheet opens and keeps that manifest until a full page load.
 - On an iPhone the installed admin has its own storage, so staff sign in once more there. Store links open in a browser view on top.
 - The admin header and full-height panels add the iPhone's safe areas (status bar, home bar).
+
+## Coins page and full coin spinner (2026-12-28, branch `coins-page-and-spinner`, needs the backend branch of the same name)
+- Coins (`/admin/coins`, src/pages/admin/CoinsPage.tsx) lists every product in a category with "coin" in its name (`isCoinCategory`). Tabs by `?view=`: Buy It Now, In auction, Waiting, Sold, Hidden. Each row or card has Add to auction (an existing draft or scheduled one, the next automatic one, or a new one) or Buy It Now, which asks for the price because an auction coin's price is its starting bid. Bulk actions, discounts, export.
+- The product form has a coin layout (`coins` prop): 35 templates (src/lib/admin/coin-templates.ts), all photos picked at once as front, back, edge, extras, country, and the spin section. The address (slug) is only sent when typed, so two coins may share a title.
+- Coins is in the simple menu and replaces Messages in the phone's bottom bar; Messages is under More, whose badge counts unread messages and open requests. New guide "Add a coin".
+- Spinner: src/lib/coin-spin.ts draws, src/hooks/use-coin-spin.ts runs it (drag in any direction, momentum, pauses off screen), src/components/spin holds the shop parts, src/components/admin/spin the admin ones (live preview, photo fit, edge crop, own look per coin, GIF download made in the browser by src/lib/coin-spin-frames.ts). A missing back or edge photo is drawn.
+- The coin's store page shows year, country, metal and weight under Specs, and its history and collector notes in their own tab. Coins no longer promise a manufacturer's warranty unless one is typed in.
+- Backend: PATCH `marketplace/v1/product/auction/`; discounts on several products at once were failing and are fixed.
+- Not ported from Bidalot: the audio recording (MP3) on a coin.

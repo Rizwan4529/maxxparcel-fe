@@ -5,6 +5,7 @@ import {
   ChevronRight,
   CircleCheckBig,
   CircleHelp,
+  Coins,
   Gavel,
   Mail,
   Megaphone,
@@ -41,6 +42,7 @@ type Task = { title: string; text: string; Icon: LucideIcon; permission: string;
 
 const TASKS: Task[] = [
   { title: "Add a product", text: "Photos, price, stock", Icon: PackagePlus, permission: P.createProduct, guide: G.homeAddProduct, to: "/admin/products/new" },
+  { title: "Add a coin", text: "Sell it now or at auction", Icon: Coins, permission: P.createProduct, guide: G.homeAddCoin, to: "/admin/coins/new" },
   { title: "Change a price or stock", text: "Find it, tap the number", Icon: Tag, permission: P.updateProduct, guide: G.homeEditProduct, to: "/admin/products" },
   { title: "Ship an order", text: "Get the label or add tracking", Icon: Truck, permission: P.updateOrder, guide: G.homeShip, to: "/admin/orders?status=Processing&contents=shippable" },
   // No address: asks first where the refund starts

@@ -4,19 +4,21 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
-  History,
+  BookOpen,
   Box,
   ChevronDown,
   ClipboardList,
   Coins,
   ExternalLink,
   Gavel,
+  History,
   House,
   ImageIcon,
   ListChecks,
   Loader2,
   Plus,
   Receipt,
+  Rotate3d,
   SlidersHorizontal,
   Sparkles,
   Trash2,
@@ -31,6 +33,8 @@ import { FieldShell, inputClass, SelectField, TextField } from "@/components/che
 import { LeaveGuard } from "@/components/admin/LeaveGuard"
 import { ImageDropzone } from "@/components/admin/ImageDropzone"
 import { RichTextEditor } from "@/components/admin/RichTextEditor"
+import { CoinPhotos } from "@/components/admin/catalogue/CoinPhotos"
+import { CoinTemplateButton } from "@/components/admin/catalogue/CoinTemplateButton"
 import { ProductStatePill } from "@/components/admin/catalogue/ProductStatePill"
 import {
   CATEGORIES_KEY,
@@ -40,6 +44,7 @@ import {
   isCoinCategory,
   listAuctionOptions,
   listCategories,
+  listCountries,
   listTagOptions,
   saveProduct,
   uploadProductPhoto,
@@ -47,6 +52,8 @@ import {
   type Photo,
   type Product,
 } from "@/lib/admin/catalogue"
+import { SpinPanel } from "@/components/admin/spin/SpinPanel"
+import type { CoinTemplate } from "@/lib/admin/coin-templates"
 import { BADGES, DELIVERY_PRESETS, emptyProduct, formToPayload, productSchema, productToForm, slugify, type ProductFormValues } from "@/lib/admin/product-form"
 import { useMenuMode } from "@/hooks/admin/use-admin-nav"
 import { G } from "@/lib/admin/guide-targets"
@@ -62,7 +69,17 @@ import { cn } from "@/lib/utils"
  * the rest sits in sections below, and the fields change with the product's type (shipping for physical goods,
  * delivery for services) and category (coin details and spin photos).
  */
-export function ProductFormSheet({ productId, onClose }: { productId: number | "new" | null; onClose: (saved?: boolean) => void }) {
+export function ProductFormSheet({
+  productId,
+  coins = false,
+  onClose,
+}: {
+  productId: number | "new" | null
+  /** Opened from the Coins page: a coin category is chosen already and the coin fields come first */
+  coins?: boolean
+  onClose: (saved?: boolean) => void
+}) {
+  const noun = coins ? "coin" : "product"
   const open = productId !== null
   const editingId = typeof productId === "number" ? productId : null
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: ({ signal }) => listCategories(signal), enabled: open })
@@ -80,7 +97,7 @@ export function ProductFormSheet({ productId, onClose }: { productId: number | "
         {!open ? null : loading ? (
           <>
             <SheetHeader className="border-b px-6 py-5">
-              <SheetTitle className="font-heading text-xl font-extrabold">{editingId ? "Edit product" : "Add product"}</SheetTitle>
+              <SheetTitle className="font-heading text-xl font-extrabold">{`${editingId ? "Edit" : "Add"} ${noun}`}</SheetTitle>
               <SheetDescription>Loading…</SheetDescription>
             </SheetHeader>
             <div className="space-y-4 p-6" aria-hidden>
@@ -95,7 +112,7 @@ export function ProductFormSheet({ productId, onClose }: { productId: number | "
         ) : failed ? (
           <>
             <SheetHeader className="border-b px-6 py-5">
-              <SheetTitle className="font-heading text-xl font-extrabold">Couldn't open the product</SheetTitle>
+              <SheetTitle className="font-heading text-xl font-extrabold">Couldn't open the {noun}</SheetTitle>
               <SheetDescription>{errorMessage(failed) || "Please try again."}</SheetDescription>
             </SheetHeader>
             <div className="p-6">
@@ -105,14 +122,14 @@ export function ProductFormSheet({ productId, onClose }: { productId: number | "
             </div>
           </>
         ) : (
-          <ProductForm key={editingId ?? "new"} product={editingId ? (product.data ?? null) : null} categories={categories.data ?? []} onDone={onClose} />
+          <ProductForm key={editingId ?? "new"} coins={coins} product={editingId ? (product.data ?? null) : null} categories={categories.data ?? []} onDone={onClose} />
         )}
       </SheetContent>
     </Sheet>
   )
 }
 
-function ProductForm({ product, categories, onDone }: { product: Product | null; categories: Category[]; onDone: (saved?: boolean) => void }) {
+function ProductForm({ product, coins, categories, onDone }: { product: Product | null; coins: boolean; categories: Category[]; onDone: (saved?: boolean) => void }) {
   const queryClient = useQueryClient()
   const canReadAuctions = useCan(P.readAuction)
   const canReadLog = useCan(P.readAudit)
@@ -126,6 +143,8 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
   const [formError, setFormError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const { simple } = useMenuMode()
+  /** The text editors only read their value once: a new round shows what a template or the next coin put in */
+  const [round, setRound] = useState(0)
 
   const {
     register,
@@ -134,11 +153,12 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
     reset,
     setValue,
     setFocus,
+    clearErrors,
     getValues,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productSchema),
-    defaultValues: product ? productToForm(product, categories) : emptyProduct(),
+    defaultValues: product ? productToForm(product, categories) : emptyProduct(coins ? categories.find(isCoinCategory) : undefined),
     mode: "onTouched",
   })
 
@@ -146,8 +166,11 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
     control,
     name: ["category", "productType", "saleMode", "price", "discount", "cost", "title", "published"],
   })
+  const [front, back, side, gallery, spin] = useWatch({ control, name: ["front", "back", "side", "gallery", "spin"] })
   const category = categories.find((c) => String(c.id) === categoryId)
   const coin = isCoinCategory(category)
+  const coinLayout = coins && coin
+  const countries = useQuery({ queryKey: ["admin", "countries"], queryFn: ({ signal }) => listCountries(signal), enabled: coin, staleTime: Infinity })
   const physical = productType === "Physical"
   const inAuction = !!product && product.status === "Auction"
 
@@ -160,12 +183,16 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
     const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter as HTMLElement | null | undefined
     const addAnother = submitter?.dataset.intent === "another"
     setFormError(null)
+    // Left to the server unless it was typed, so a second coin with the same title gets a link of its own
+    const slug = slugTouched ? values.slug : ""
     try {
-      const { message, data } = await saveProduct(product?.id ?? null, formToPayload(values, { creating: !product, coin }))
+      const { message, data } = await saveProduct(product?.id ?? null, formToPayload({ ...values, slug }, { creating: !product, coin }))
       toast.success(message, { description: data.title })
       await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY })
       if (addAnother) {
-        reset(emptyProduct(category))
+        // The next coin usually goes the same way as this one
+        reset({ ...emptyProduct(category), ...(coinLayout ? { saleMode: values.saleMode, auction: values.auction, auctionQueue: values.auctionQueue } : {}) })
+        setRound((n) => n + 1)
         setSlugTouched(false)
         setFocus("title")
       } else {
@@ -177,6 +204,35 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
       toast.error(text)
     }
   })
+
+  const applyTemplate = async (template: CoinTemplate) => {
+    const before = getValues()
+    const { matchCountry, matchTag } = await import("@/lib/admin/coin-templates")
+    const set = (values: Partial<ProductFormValues>) => {
+      for (const [key, value] of Object.entries(values)) setValue(key as keyof ProductFormValues, value, { shouldDirty: true })
+      clearErrors(Object.keys(values) as (keyof ProductFormValues)[])
+      setRound((n) => n + 1)
+    }
+    const filled = {
+      title: template.title,
+      slug: slugTouched ? before.slug : slugify(template.title),
+      year: String(template.year),
+      weight: String(template.weight),
+      metal: template.metal,
+      country: matchCountry(template, countries.data ?? []) || before.country,
+      tag: matchTag(template, tags.data ?? []) || before.tag,
+      description: template.description,
+      history: template.history,
+      collectorNotes: template.notes,
+      // A price that was typed stays
+      price: before.price || String(before.saleMode === "Auction" ? template.start : template.buyNow),
+    }
+    set(filled)
+    toast.success(`${template.name} filled in`, {
+      description: "Check the year and the price.",
+      action: { label: "Undo", onClick: () => set(Object.fromEntries(Object.keys(filled).map((key) => [key, before[key as keyof ProductFormValues]]))) },
+    })
+  }
 
   const salePrice = discount && Number(price) > 0 && Number(discount) >= 1 && Number(discount) <= 99 ? (Number(price) * (100 - Number(discount))) / 100 : null
   const margin = cost && Number(price) > 0 ? Number(salePrice ?? price) - Number(cost) : null
@@ -223,7 +279,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
     <TextField
       label="Title"
       data-guide={G.formTitle}
-      placeholder="e.g. Corsair K70 RGB Keyboard"
+      placeholder={coins ? "e.g. 1921 Morgan Silver Dollar" : "e.g. Corsair K70 RGB Keyboard"}
       error={errors.title?.message}
       {...register("title", {
         onChange: (e) => {
@@ -310,7 +366,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
           control={control}
           name="description"
           render={({ field }) => (
-            <RichTextEditor label="Description" value={field.value} onChange={field.onChange} placeholder="Everything a shopper should know: features, condition, what's in the box…" />
+            <RichTextEditor key={round} label="Description" value={field.value} onChange={field.onChange} placeholder="Everything a shopper should know: features, condition, what's in the box…" />
           )}
         />
       </RichField>
@@ -506,56 +562,89 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
   const specFields = (
     <SpecRows control={control} register={register} errors={errors} />
   )
-  const coinSection = coin && (
-    <Section icon={<Coins />} title="Coin details" summary="Year, metal, history and the spin photos" defaultOpen invalid={has("year", "weight")}>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <TextField label="Year" optional inputMode="numeric" error={errors.year?.message} {...register("year")} />
-        <TextField label="Metal" optional placeholder="e.g. Silver .999" {...register("metal")} />
-        <TextField label="Weight (g)" optional inputMode="decimal" error={errors.weight?.message} {...register("weight")} />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-foreground/85">Spin viewer photos</p>
-        <p className="mb-3 text-[0.8rem] text-muted-foreground">Straight-on, centred photos on a plain background. The edge photo is optional.</p>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {([["front", "Front"], ["back", "Back"], ["side", "Edge"]] as const).map(([faceName, faceLabel]) => (
-            <Controller
-              key={faceName}
-              control={control}
-              name={faceName}
-              render={({ field }) => (
-                <div>
-                  <p className="mb-1.5 text-xs font-semibold text-muted-foreground uppercase">{faceLabel}</p>
-                  <ImageDropzone<Photo>
-                    value={field.value ? [field.value] : []}
-                    onChange={(list) => field.onChange(list[0] ?? null)}
-                    upload={uploadProductPhoto}
-                    urlOf={(p) => p.image}
-                    keyOf={(p) => p.id}
-                    max={1}
-                    showMain={false}
-                    label={`${faceLabel.toLowerCase()} photo`}
-                  />
-                </div>
-              )}
-            />
-          ))}
-        </div>
-      </div>
+  const coinFacts = (
+    <div className="grid grid-cols-2 gap-4">
+      <TextField label="Year" optional inputMode="numeric" error={errors.year?.message} {...register("year")} />
+      <TextField label="Weight (g)" optional inputMode="decimal" error={errors.weight?.message} {...register("weight")} />
+      <TextField label="Metal" optional placeholder="e.g. Silver .999" {...register("metal")} />
+      <SelectField
+        // Again once the list is in, so the saved country shows
+        key={countries.data ? "countries" : "loading"}
+        label="Country"
+        options={[{ code: "", name: countries.isPending ? "Loading countries…" : "Not set" }, ...(countries.data ?? []).map((c) => ({ code: String(c.id), name: c.name }))]}
+        {...register("country")}
+      />
+    </div>
+  )
+  const coinPhotosField = (
+    <div data-guide={G.formPhotos}>
+      <CoinPhotos
+        value={{ front, back, side, gallery }}
+        onChange={(next) => (["front", "back", "side", "gallery"] as const).forEach((key) => setValue(key, next[key], { shouldDirty: true, shouldValidate: key === "gallery" && !!errors.gallery }))}
+        onBusyChange={setUploading}
+        error={errors.gallery?.message && "Add a front photo."}
+      />
+    </div>
+  )
+  const spinSection = coin && (
+    <Section icon={<Rotate3d />} title="Spinning coin" summary={front ? "Live preview, photo fit, edge, look and GIF" : "Add the front photo first"} lazy>
+      <SpinPanel front={front?.image} back={back?.image} side={side?.image} title={title} value={spin} onChange={(next) => setValue("spin", next, { shouldDirty: true })} />
+    </Section>
+  )
+  const historyFields = (
+    <>
       <RichField label="Historical significance">
         <Controller
           control={control}
           name="history"
-          render={({ field }) => <RichTextEditor label="Historical significance" value={field.value} onChange={field.onChange} placeholder="Where it comes from and why it matters" />}
+          render={({ field }) => <RichTextEditor key={round} label="Historical significance" value={field.value} onChange={field.onChange} placeholder="Where it comes from and why it matters" />}
         />
       </RichField>
       <RichField label="Collector notes">
         <Controller
           control={control}
           name="collectorNotes"
-          render={({ field }) => <RichTextEditor label="Collector notes" value={field.value} onChange={field.onChange} placeholder="Grade, mintage, condition notes" />}
+          render={({ field }) => <RichTextEditor key={round} label="Collector notes" value={field.value} onChange={field.onChange} placeholder="Grade, mintage, condition notes" />}
         />
       </RichField>
-    </Section>
+    </>
+  )
+  const coinSection = coin && (
+    <>
+      <Section icon={<Coins />} title="Coin details" summary="Year, metal, country, history and the spin photos" defaultOpen invalid={has("year", "weight")}>
+        {coinFacts}
+        <div>
+          <p className="text-sm font-medium text-foreground/85">Spin viewer photos</p>
+          <p className="mb-3 text-[0.8rem] text-muted-foreground">Straight-on, centred photos on a plain background. The edge photo is optional.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {([["front", "Front"], ["back", "Back"], ["side", "Edge"]] as const).map(([faceName, faceLabel]) => (
+              <Controller
+                key={faceName}
+                control={control}
+                name={faceName}
+                render={({ field }) => (
+                  <div>
+                    <p className="mb-1.5 text-xs font-semibold text-muted-foreground uppercase">{faceLabel}</p>
+                    <ImageDropzone<Photo>
+                      value={field.value ? [field.value] : []}
+                      onChange={(list) => field.onChange(list[0] ?? null)}
+                      upload={uploadProductPhoto}
+                      urlOf={(p) => p.image}
+                      keyOf={(p) => p.id}
+                      max={1}
+                      showMain={false}
+                      label={`${faceLabel.toLowerCase()} photo`}
+                    />
+                  </div>
+                )}
+              />
+            ))}
+          </div>
+        </div>
+        {historyFields}
+      </Section>
+      {spinSection}
+    </>
   )
   const publishedField = (
     <div data-guide={G.formVisible}>
@@ -595,7 +684,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
       <LeaveGuard when={isDirty || uploading} />
       <SheetHeader className="border-b px-6 py-4 pr-14">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <SheetTitle className="font-heading text-xl font-extrabold">{product ? "Edit product" : "Add product"}</SheetTitle>
+          <SheetTitle className="font-heading text-xl font-extrabold">{`${product ? "Edit" : "Add"} ${coins ? "coin" : "product"}`}</SheetTitle>
           {product && <ProductStatePill state={!published ? "Hidden" : inAuction ? "In auction" : product.status === "Processed" ? "Sold" : "For sale"} />}
         </div>
         <SheetDescription className="flex flex-wrap items-center gap-x-3">
@@ -612,13 +701,69 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
               )}
             </>
           ) : (
-            "A photo, title, category and price are all you need. Everything else is optional."
+            `A ${coins ? "front photo, title" : "photo, title, category"} and price are all you need. Everything else is optional.`
           )}
         </SheetDescription>
       </SheetHeader>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-muted/30 px-4 py-4 sm:px-6">
-        {simple ? (
+        {coinLayout ? (
+          <>
+            {!product && <CoinTemplateButton onPick={(template) => void applyTemplate(template)} />}
+            <Card>{coinPhotosField}</Card>
+            <Card>
+              {titleField}
+              {categories.filter(isCoinCategory).length > 1 && categoryField}
+              {coinFacts}
+              {descriptionField}
+            </Card>
+            <Card>
+              {auctionNotice}
+              {saleModeFields}
+              {priceField}
+              {physical && stockField}
+              {physical && weightField("Packed weight (oz)", "With the box and packing. 16 oz is 1 lb. Needed to buy a shipping label.")}
+              {!physical && deliveryFields("time")}
+              {publishedField}
+            </Card>
+            {spinSection}
+            <Section icon={<BookOpen />} title="History and collector notes" summary="Shown on the coin's page">
+              {historyFields}
+            </Section>
+            <div data-guide={G.formMore}>
+              <Section
+                icon={<SlidersHorizontal />}
+                title="More options"
+                summary="Sale price, cost, tag, parcel size, homepage and more"
+                invalid={has("slug", "shortDescription", "cost", "discount", "discountEnd", "maxPerOrder", "gtin", "shipLength", "shipWidth", "shipHeight", "specs", "heroOrder")}
+              >
+                <Group title="Price">
+                  {salePriceFields}
+                  {costField}
+                  {orderFields}
+                </Group>
+                <Group title="About the coin">
+                  {labelFields}
+                  {summaryField}
+                  {linkField}
+                  {categories.filter(isCoinCategory).length <= 1 && categoryField}
+                  {typeField}
+                  {brandField}
+                </Group>
+                {physical && (
+                  <Group title="Stock and parcel">
+                    {trackStockField}
+                    <div className="grid grid-cols-3 gap-3">{sizeFields}</div>
+                    {packingField}
+                    {codeFields}
+                  </Group>
+                )}
+                <Group title="Specs">{specFields}</Group>
+                <Group title="Homepage">{homeFields}</Group>
+              </Section>
+            </div>
+          </>
+        ) : simple ? (
           <>
             <Card>{photosField}</Card>
             <Card>
@@ -760,7 +905,7 @@ function ProductForm({ product, categories, onDone }: { product: Product | null;
         )}
         <Button type="submit" size="xl" data-guide={G.formSave} disabled={isSubmitting || uploading}>
           {(isSubmitting || uploading) && <Loader2 className="size-4 animate-spin" aria-hidden />}
-          {uploading ? "Adding photos…" : product ? "Save changes" : "Save product"}
+          {uploading ? "Adding photos…" : product ? "Save changes" : coins ? "Save coin" : "Save product"}
         </Button>
       </div>
     </form>
@@ -773,6 +918,7 @@ function Section({
   summary,
   defaultOpen = false,
   invalid = false,
+  lazy = false,
   children,
 }: {
   icon: ReactNode
@@ -781,6 +927,8 @@ function Section({
   defaultOpen?: boolean
   /** A field inside has an error: the section opens so it can be fixed */
   invalid?: boolean
+  /** Not made until it's opened (the spinning preview draws all the time) */
+  lazy?: boolean
   children: ReactNode
 }) {
   const [toggled, setOpen] = useState(defaultOpen)
@@ -808,7 +956,7 @@ function Section({
       </h3>
       {/* Kept mounted when closed so a hidden field's error still blocks saving and the section can be opened to fix it */}
       <div id={id} hidden={!open} className="space-y-4 border-t px-4 pt-4 pb-5 sm:px-5">
-        {children}
+        {(!lazy || open) && children}
       </div>
     </section>
   )

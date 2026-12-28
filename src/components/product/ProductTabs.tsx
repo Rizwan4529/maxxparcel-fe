@@ -3,12 +3,13 @@
 import { /* BadgeCheck, */ Check /* , ThumbsUp */ } from "lucide-react"
 import type { Product } from "@/data/types"
 // import { getProductReviews, getRatingBreakdown } from "@/data/product-reviews"
+import { RichText } from "@/components/content/RichText"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 // import { Rating } from "@/components/shop/Rating"
 // import { formatCount } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-export type ProductTab = "description" | "specs" | "included" | "how" | "reviews"
+export type ProductTab = "description" | "specs" | "history" | "included" | "how" | "reviews"
 
 type ProductTabsProps = {
   product: Product
@@ -37,6 +38,7 @@ export function ProductTabs({ product, value, onValueChange }: ProductTabsProps)
     : [
         { value: "description", label: "Description" },
         { value: "specs", label: "Specs" },
+        ...(product.history || product.collectorNotes ? [{ value: "history" as const, label: "History and notes" }] : []),
         // { value: "reviews", label: `Reviews (${formatCount(product.reviewCount)})` },
       ]
 
@@ -77,6 +79,23 @@ export function ProductTabs({ product, value, onValueChange }: ProductTabsProps)
               </div>
             ))}
           </dl>
+        </TabsContent>
+      )}
+
+      {!isService && (
+        <TabsContent value="history" className="max-w-3xl space-y-8">
+          {[
+            ["History", product.history],
+            ["Collector notes", product.collectorNotes],
+          ].map(
+            ([title, html]) =>
+              html && (
+                <section key={title}>
+                  <h3 className="mb-3 text-lg">{title}</h3>
+                  <RichText html={html} />
+                </section>
+              ),
+          )}
         </TabsContent>
       )}
 

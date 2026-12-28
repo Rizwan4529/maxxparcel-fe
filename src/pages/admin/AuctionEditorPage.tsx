@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ArrowLeft, BarChart3, CalendarClock, Gavel, ImagePlus, Loader2, Lock, Radio, Scale, Text } from "lucide-react"
@@ -26,6 +26,8 @@ type Loaded = { auction: AuctionRow | null; editable: boolean; lots: DraftLot[] 
 /** /admin/auctions/new and /admin/auctions/:id: details, schedule, bid rule and products (the API calls them lots). */
 export default function AuctionEditorPage() {
   const { auctionId } = useParams()
+  /** Coins picked on the Coins page for a new auction */
+  const picked = (useLocation().state as { lots?: DraftLot[] } | null)?.lots
   const id = auctionId && /^\d+$/.test(auctionId) ? Number(auctionId) : null
   const canRead = useCan(P.readAuction)
   const data = useQuery({
@@ -36,7 +38,7 @@ export default function AuctionEditorPage() {
   usePageMeta({ title: id ? (data.data?.auction.title ?? "Auction") : "New auction", noindex: true })
 
   if (!canRead) return <AccessDenied />
-  if (id === null) return <AuctionForm key="new" loaded={{ auction: null, editable: true, lots: [] }} />
+  if (id === null) return <AuctionForm key="new" loaded={{ auction: null, editable: true, lots: picked ?? [] }} />
   if (data.isLoading)
     return (
       <div className="grid h-80 place-items-center text-muted-foreground">

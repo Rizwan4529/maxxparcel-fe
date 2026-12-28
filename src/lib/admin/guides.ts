@@ -66,6 +66,21 @@ export const GUIDES: Guide[] = [
     done: { title: "Your product is saved", text: "It's now in Products. Press it there any time to change it." },
   },
   {
+    id: "add-coin",
+    title: "Add a coin",
+    words: "new coin auction dollar silver photo upload sell lot create",
+    permission: P.createProduct,
+    steps: [
+      { target: G.homeAddCoin, on: "press", title: "Press “Add a coin”", text: "It opens the coin form." },
+      { target: G.formPhotos, on: "next", title: "Add the photos", text: "The front and the back. A photo of the edge is a nice extra. The coin spins from them in the store." },
+      { target: G.formTitle, on: "next", title: "Type the name", text: "Start with the year, like “1921 Morgan Silver Dollar”." },
+      { target: G.formPrice, on: "next", title: "Type the price", text: "In US dollars, just the number." },
+      { target: G.formStock, on: "next", optional: true, title: "How many do you have?", text: "Leave it at 1 for a single coin." },
+      { target: G.formSave, on: /^\/admin\/coins\/?$/, title: "Press “Save coin”", text: "If something is missing it turns red. Fix it and press Save again." },
+    ],
+    done: { title: "Your coin is saved", text: "It's now in Coins. Press “Add to auction” there to put it in an auction." },
+  },
+  {
     id: "change-price",
     title: "Change a price or stock",
     words: "edit product quantity cost amount restock update",

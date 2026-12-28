@@ -10,6 +10,7 @@ import { Price } from "@/components/shop/Price"
 import { ProductBadges } from "@/components/shop/ProductBadges"
 import { StockStatus } from "@/components/shop/StockStatus"
 import { QuantityStepper } from "@/components/shop/QuantityStepper"
+import { SpinCardMedia } from "@/components/spin/SpinCardMedia"
 import { SmartImage } from "@/components/shop/SmartImage"
 import { WishlistButton } from "@/components/shop/WishlistButton"
 import { QuickViewDialog } from "@/components/shop/QuickViewDialog"
@@ -58,6 +59,8 @@ export function ProductCard({ product, showDiscountBadge = false, className }: P
             className="absolute inset-0 size-full scale-105 object-cover opacity-0 transition-[scale,opacity] duration-700 ease-out group-hover:scale-110 group-hover:opacity-100"
           />
         )}
+
+        {product.spin && <SpinCardMedia spin={product.spin} title={product.title} buttonClassName="top-14 right-3" />}
 
         <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-start justify-between gap-2">
           <div className="flex flex-col items-start gap-1.5">

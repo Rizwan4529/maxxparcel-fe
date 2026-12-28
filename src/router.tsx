@@ -82,6 +82,7 @@ export const router = createBrowserRouter([
       { path: "profile", lazy: page(() => import("@/pages/admin/AdminProfilePage")) },
       // The editor opens over the list at /admin/products/:productId (or /new), so the list stays mounted
       { path: "products", lazy: page(() => import("@/pages/admin/ProductsPage")), children: [{ path: ":productId", element: <></> }] },
+      { path: "coins", lazy: page(() => import("@/pages/admin/CoinsPage")), children: [{ path: ":productId", element: <></> }] },
       { path: "categories", lazy: page(() => import("@/pages/admin/CategoriesPage")) },
       { path: "tags", lazy: page(() => import("@/pages/admin/TagsPage")) },
       { path: "auctions", lazy: page(() => import("@/pages/admin/AuctionsPage")) },

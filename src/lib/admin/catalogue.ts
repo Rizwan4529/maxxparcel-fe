@@ -12,6 +12,8 @@ export const PRODUCT_STATES: ProductState[] = ["For sale", "Out of stock", "In a
 export type CategoryRef = { id: number; name: string; slug: string; parent: { id: number; name: string; slug: string } | null }
 export type TagRef = { id: number; name: string; color_code: string }
 
+export type CountryRef = { id: number; name: string }
+
 export type ProductRow = {
   id: number
   title: string
@@ -38,13 +40,22 @@ export type ProductRow = {
   category: CategoryRef | null
   tag: TagRef | null
   state: ProductState
+  year: number | null
+  metal: string
+  weight: number | null
+  country: CountryRef | null
+  /** Waits for the next automatic auction */
+  auction_queue: boolean
+  /** The auction it's in, or was in last */
+  auction: { id: number; title: string; status: "Draft" | "Scheduled" | "Live" | "Ended" } | null
+  auctions_attended: number
   created_at: string
   updated_at: string
 }
 
 export type Photo = { id: number; image: string; type: "Normal" | "Front" | "Back" | "Side"; alt: string }
 
-export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked"> & {
+export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked" | "auction" | "auctions_attended"> & {
   /** Google Shopping identifiers: barcode (UPC / EAN) and the maker's part number */
   gtin?: string
   mpn?: string
@@ -60,13 +71,11 @@ export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked"> 
   ship_height: string | null
   ship_notes: string
   kickoff_notes: string
-  year: number | null
-  weight: number | null
-  metal: string
+  /** How the coin's photos fit and look when it spins (utils/coin_spin.py) */
+  spin_settings: Record<string, unknown> | null
   historical_significance: string | null
   collector_notes: string | null
   hero_order: number
-  auction_queue: boolean
   photos: Photo[]
   main_image: string | null
   auction: { id: number; auction_id: number; auction_name: string } | null
@@ -157,3 +166,21 @@ export function categoryTree(categories: Category[]) {
 /** A coin category (or a sub-category of one) gets the coin fields: year, metal, history and the spin photos */
 export const isCoinCategory = (c: Pick<Category, "name" | "slug" | "parent"> | null | undefined) =>
   !!c && [c.name, c.slug, c.parent?.name, c.parent?.slug].some((v) => v && /coin/i.test(v))
+
+/** Every coin category's id, for the product list's category filter */
+export const coinCategoryIds = (categories: Category[]) => categories.filter(isCoinCategory).map((c) => c.id)
+
+export const listCountries = async (signal?: AbortSignal) =>
+  (await adminRequest<CountryRef[]>("misc/v1/country/", { query: { limit: 300, offset: 0, order: "asc", order_by: "name" }, signal })).data
+
+export type AuctionMove =
+  | { action: "auction"; auction: number; products: { product: number; starting_bid?: number }[] }
+  | { action: "queue"; products: { product: number; starting_bid?: number }[] }
+  | { action: "buy_now"; products: { product: number; price?: string }[] }
+
+/** Into an auction, into the queue for the next automatic one, or back to Buy It Now. All or nothing. */
+export const moveProducts = (body: AuctionMove) => adminRequest<{ ids: number[] }>("marketplace/v1/product/auction/", { method: "PATCH", body })
+
+/** The same discount on several Buy It Now products (null takes it off) */
+export const discountProducts = (ids: number[], discount: number | null, ends: string | null) =>
+  adminRequest("marketplace/v1/lot/bulk/update/", { method: "PATCH", query: { id: JSON.stringify(ids) }, body: { discount, discount_end_date: ends } })

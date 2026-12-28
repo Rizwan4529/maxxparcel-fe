@@ -4,6 +4,7 @@ import {
   BookOpen,
   ClipboardList,
   CodeXml,
+  Coins,
   FileWarning,
   FolderTree,
   Gavel,
@@ -64,6 +65,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     label: "Catalogue",
     items: [
       { path: "products", label: "Products", Icon: Package, permission: P.readProduct, guide: G.navProducts },
+      { path: "coins", label: "Coins", Icon: Coins, permission: P.readProduct, guide: G.navCoins },
       { path: "categories", label: "Categories", Icon: FolderTree, permission: P.readCategory },
       { path: "tags", label: "Tags", Icon: Tags, permission: P.readTag },
     ],
@@ -138,7 +140,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
 export const ADMIN_ITEMS = ADMIN_NAV.flatMap((g) => g.items)
 
 /** The simple menu, in this order. Everything else is only hidden from the menu: links, search and addresses still work. */
-export const SIMPLE_PATHS = ["", "orders", "requests", "products", "auctions", "inbox", "customers", "promo-codes", "dashboard"]
+export const SIMPLE_PATHS = ["", "orders", "requests", "products", "coins", "auctions", "inbox", "customers", "promo-codes", "dashboard"]
 
 export const badgeCount = (item: AdminNavItem, attention: Attention | undefined) =>
   (item.badge ?? []).reduce((sum, key) => sum + (attention?.[key] ?? 0), 0)

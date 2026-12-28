@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { Gavel, ImageOff, Timer } from "lucide-react"
+import { SpinCardMedia } from "@/components/spin/SpinCardMedia"
 import { useAuctionCountdown } from "@/hooks/use-auction-countdown"
 import { useLotStanding } from "@/hooks/use-bid-standing"
 import { auctionTime, type AuctionLotCard, type PastLot } from "@/lib/auctions"
@@ -46,6 +47,7 @@ export function LotCard({ lot }: { lot: AuctionLotCard }) {
     <article className={cardClass}>
       <div className="relative">
         <LotImage src={lot.image} title={lot.title} />
+        {lot.spin && <SpinCardMedia spin={lot.spin} title={lot.title} buttonClassName="right-3 bottom-3" />}
         {standing && a.status !== "Ended" && (
           <span
             className={cn(
