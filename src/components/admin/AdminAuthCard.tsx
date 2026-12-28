@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { Link } from "react-router-dom"
 import { Logo } from "@/components/brand/Logo"
 
 /** The admin's sign-in frame: night background with the brand glow, one card. */
@@ -18,9 +17,10 @@ export function AdminAuthCard({ title, description, children }: { title: string;
           {children}
         </div>
         <p className="mt-6 text-center text-sm text-white/60">
-          <Link to="/" className="hover:text-white">
+          {/* A full page load: the installed admin opens the store in a browser view with a way back */}
+          <a href="/" className="hover:text-white">
             Back to the store
-          </Link>
+          </a>
         </p>
       </main>
     </div>

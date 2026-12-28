@@ -12,6 +12,9 @@ startErrorReporting(router.routes)
 // Signed-in customers: cart and wishlist live on the server too
 startAccountSync()
 
+// "Add to Home Screen" offers the admin on admin pages and the shop elsewhere (defined in index.html)
+router.subscribe((state) => window.setHomeScreenApp(state.location.pathname))
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

@@ -242,3 +242,9 @@ Waiting on Rizwi:
 - Listen: src/lib/admin/listen.ts holds every spoken text, src/stores/speech.ts plays them with the device's own voice (Web Speech, free). A page adds live numbers with `usePageSpeech(facts, next)`.
 - LeaveGuard asks before a half-filled form is left; a save navigates with state `{ saved: true }` to pass it.
 - An order with a cancellation request waiting offers no label or tracking number: the server refuses to ship it.
+
+## Admin on the Home Screen (2026-12-28)
+- Safari and Chrome install whatever the page's manifest names as `start_url`, not the open address. Admin pages now link `public/staff.webmanifest` (opens `/admin`, scope `/admin`, "Maxx Admin"); all other pages keep `site.webmanifest`.
+- `window.setHomeScreenApp(path)` in index.html picks it while the page loads, and src/main.tsx repeats it on every in-app page change. Safari reads the link when the share sheet opens and keeps that manifest until a full page load.
+- On an iPhone the installed admin has its own storage, so staff sign in once more there. Store links open in a browser view on top.
+- The admin header and full-height panels add the iPhone's safe areas (status bar, home bar).
