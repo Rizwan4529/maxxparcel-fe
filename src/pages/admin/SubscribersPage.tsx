@@ -23,7 +23,7 @@ import {
   type SubscriberRow,
   type SubscriberStatus,
 } from "@/lib/admin/marketing"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { errorMessage } from "@/lib/api"
 import { parseApiDate } from "@/lib/format"
@@ -72,14 +72,14 @@ export default function SubscribersPage() {
   const params = useTableParams({ defaultSort: "-created_at" })
   const status = (params.filters.status ?? "") as "" | SubscriberStatus
   const [open, setOpen] = useState<SubscriberRow | null>(null)
-  const [deleting, setDeleting] = useState<SubscriberRow | null>(null)
+  const [deleting, setDeleting] = useState<SubscriberRow[] | null>(null)
   const [downloading, setDownloading] = useState(false)
 
   const result = useQuery({ queryKey: [...SUBSCRIBERS_KEY, params.query], queryFn: ({ signal }) => listSubscribers(params.query, signal), placeholderData: keepPreviousData })
   const counts = result.data?.counts
   const total = counts ? counts.confirmed + counts.pending + counts.unsubscribed : null
   const resend = useAdminMutation((id: number) => resendSubscriberConfirmation(id), { invalidate: [SUBSCRIBERS_KEY] })
-  const remove = useAdminMutation((id: number) => deleteSubscriber(id), { invalidate: [SUBSCRIBERS_KEY], onSuccess: () => setOpen(null) })
+  const remove = useAdminMutation((list: SubscriberRow[]) => (list.length === 1 ? deleteSubscriber(list[0].id) : runForEach(list, (s) => deleteSubscriber(s.id), (n) => `${n} subscribers deleted`)), { invalidate: [SUBSCRIBERS_KEY], onSuccess: () => setOpen(null) })
 
   const download = async () => {
     setDownloading(true)
@@ -168,7 +168,7 @@ export default function SubscribersPage() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(s)}>
+              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([s])}>
                 <Trash2 aria-hidden /> Delete for good
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -225,6 +225,11 @@ export default function SubscribersPage() {
         getRowId={(s) => String(s.id)}
         searchPlaceholder="Search email or name"
         filters={<SubscriberFilters params={params} />}
+        bulkActions={(selected) => (
+          <Button size="sm" variant="outline" className="bg-card text-error hover:text-error" onClick={() => setDeleting(selected)}>
+            <Trash2 data-icon="inline-start" /> Delete for good
+          </Button>
+        )}
         onRowClick={setOpen}
         exportRows={async () => (await listSubscribers({ ...params.query, limit: 5000, offset: 0 })).data}
         empty={{
@@ -242,7 +247,7 @@ export default function SubscribersPage() {
         footer={
           open && (
             <div className="flex flex-wrap justify-end gap-2 max-sm:w-full max-sm:action-row-end">
-              <Button variant="outline" className="text-destructive" onClick={() => setDeleting(open)}>
+              <Button variant="outline" className="text-destructive" onClick={() => setDeleting([open])}>
                 <Trash2 data-icon="inline-start" /> Delete for good
               </Button>
               {open.status === "pending" && (
@@ -260,11 +265,15 @@ export default function SubscribersPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete ${deleting?.email ?? "this subscriber"}?`}
-        description="Removes the address, its sign-up record and its Brevo contact for good (a data deletion request). To stop emails but keep the record, let them unsubscribe instead."
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} subscribers?` : `Delete ${deleting?.[0]?.email ?? "this subscriber"}?`}
+        description={
+          deleting && deleting.length > 1
+            ? "Removes these addresses, their sign-up records and their Brevo contacts for good (a data deletion request). To stop emails but keep the records, let them unsubscribe instead."
+            : "Removes the address, its sign-up record and its Brevo contact for good (a data deletion request). To stop emails but keep the record, let them unsubscribe instead."
+        }
         confirmLabel="Delete for good"
         destructive
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
       />
     </>
   )

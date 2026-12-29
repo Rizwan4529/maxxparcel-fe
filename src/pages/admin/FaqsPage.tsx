@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { TextField } from "@/components/checkout/Fields"
+import { PickMark, SelectBar } from "@/components/admin/SelectBar"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DetailSheet } from "@/components/admin/DetailSheet"
 import { RichTextEditor } from "@/components/admin/RichTextEditor"
+import { usePicking } from "@/hooks/admin/use-hold-to-select"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { FAQS_KEY, deleteFaq, listFaqs, plainText, reorderFaqs, saveFaq, type FaqRow } from "@/lib/admin/content"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { errorMessage } from "@/lib/api"
 import { useCan } from "@/stores/admin-auth"
 import { cn } from "@/lib/utils"
@@ -27,7 +29,7 @@ export default function FaqsPage() {
   const canEdit = useCan(P.updateFaq)
   const canDelete = useCan(P.deleteFaq)
   const [editing, setEditing] = useState<FaqRow | { category: string } | null>(null)
-  const [deleting, setDeleting] = useState<FaqRow | null>(null)
+  const [deleting, setDeleting] = useState<FaqRow[] | null>(null)
   const [filter, setFilter] = useState("")
   const [query, setQuery] = useState("")
   const [dragged, setDragged] = useState<Record<string, number[]>>({})
@@ -36,7 +38,12 @@ export default function FaqsPage() {
   const faqs = result.data ?? []
   const categories = [...new Set(faqs.map((f) => f.category || "General"))]
   const toggle = useAdminMutation((f: FaqRow) => saveFaq(f.id, { status: f.status === "Published" ? "Archived" : "Published" }), { invalidate: [FAQS_KEY] })
-  const remove = useAdminMutation((id: number) => deleteFaq(id), { invalidate: [FAQS_KEY] })
+  const remove = useAdminMutation((list: FaqRow[]) => (list.length === 1 ? deleteFaq(list[0].id) : runForEach(list, (f) => deleteFaq(f.id), (n) => `${n} questions deleted`)), { invalidate: [FAQS_KEY] })
+  const setLive = useAdminMutation(
+    ({ list, live }: { list: FaqRow[]; live: boolean }) =>
+      runForEach(list, (f) => saveFaq(f.id, { status: live ? "Published" : "Archived" }), (n) => `${n} ${n === 1 ? "question" : "questions"} ${live ? "shown on" : "hidden from"} the FAQ page`),
+    { invalidate: [FAQS_KEY] },
+  )
 
   const words = query.trim().toLowerCase()
   const searching = words.length > 0
@@ -50,6 +57,8 @@ export default function FaqsPage() {
       return { category, items }
     })
     .filter((g) => g.items.length > 0)
+  const pick = usePicking(canEdit || canDelete ? groups.flatMap((g) => g.items.map((f) => String(f.id))) : [])
+  const picked = faqs.filter((f) => pick.has(String(f.id)))
 
   const saveOrder = async (category: string, ids: number[]) => {
     try {
@@ -140,7 +149,7 @@ export default function FaqsPage() {
           <p className="mt-1 text-sm text-muted-foreground">{searching ? "Try another word." : "Answer what customers ask most: delivery times, returns, how bidding works."}</p>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-6" {...(canEdit || canDelete ? pick.list : {})}>
           {groups.map(({ category, items }) => (
             <section key={category} aria-labelledby={`faq-${category}`}>
               <header className="mb-2 flex items-center justify-between gap-3 px-1">
@@ -164,6 +173,8 @@ export default function FaqsPage() {
                   <FaqItem
                     key={f.id}
                     faq={f}
+                    picking={pick.picking}
+                    picked={pick.has(String(f.id))}
                     index={i}
                     total={items.length}
                     draggable={canEdit && !searching}
@@ -171,13 +182,32 @@ export default function FaqsPage() {
                     onMove={(dir) => move(category, items, i, dir)}
                     onEdit={canEdit ? () => setEditing(f) : undefined}
                     onToggle={canEdit ? () => toggle.mutate(f) : undefined}
-                    onDelete={canDelete ? () => setDeleting(f) : undefined}
+                    onDelete={canDelete ? () => setDeleting([f]) : undefined}
                   />
                 ))}
               </Reorder.Group>
             </section>
           ))}
         </div>
+      )}
+
+      {pick.picking && (
+        <SelectBar count={pick.count} all={pick.all} onAll={pick.pickAll} onClear={pick.clear}>
+          {canEdit &&
+            [true, false].map((live) => {
+              const list = picked.filter((f) => (f.status === "Published") !== live)
+              return list.length > 0 ? (
+                <Button key={String(live)} size="sm" variant="outline" disabled={setLive.isPending} onClick={() => setLive.mutate({ list, live }, { onSuccess: pick.clear })}>
+                  {live ? <Eye data-icon="inline-start" /> : <EyeOff data-icon="inline-start" />} {live ? "Show" : "Hide"}
+                </Button>
+              ) : null
+            })}
+          {canDelete && (
+            <Button size="sm" variant="outline" className="text-error hover:text-error" onClick={() => setDeleting(picked)}>
+              <Trash2 data-icon="inline-start" /> Delete
+            </Button>
+          )}
+        </SelectBar>
       )}
 
       <DetailSheet
@@ -202,9 +232,9 @@ export default function FaqsPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title="Delete this question?"
-        description={deleting ? `“${deleting.question}” comes off the FAQ page for good. To take it down for now, hide it instead.` : ""}
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} questions?` : "Delete this question?"}
+        description={deleting ? `${deleting.length > 1 ? "They come" : `“${deleting[0]?.question}” comes`} off the FAQ page for good. To take it down for now, hide ${deleting.length > 1 ? "them" : "it"} instead.` : ""}
+        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
       />
     </>
   )
@@ -212,6 +242,8 @@ export default function FaqsPage() {
 
 function FaqItem({
   faq,
+  picking,
+  picked,
   index,
   total,
   draggable,
@@ -222,6 +254,8 @@ function FaqItem({
   onDelete,
 }: {
   faq: FaqRow
+  picking: boolean
+  picked: boolean
   index: number
   total: number
   draggable: boolean
@@ -236,17 +270,24 @@ function FaqItem({
   return (
     <Reorder.Item
       value={faq.id}
+      data-pick={faq.id}
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
-      className={cn("list-none rounded-2xl border bg-card p-3 shadow-soft sm:p-4", hidden && "bg-card/60")}
+      className={cn("list-none rounded-2xl border bg-card p-3 shadow-soft sm:p-4", hidden && "bg-card/60", picking && "flex cursor-pointer items-center gap-3", picked && "border-primary bg-primary/6 ring-1 ring-primary")}
       whileDrag={{ scale: 1.01, boxShadow: "var(--shadow-lift)", zIndex: 10 }}
     >
-      <div className="flex items-start gap-3">
+      {picking && (
+        <button type="button" role="checkbox" aria-checked={picked} aria-label={`Select “${faq.question}”`}>
+          <PickMark on={picked} />
+        </button>
+      )}
+      <div className={cn("flex items-start gap-3", picking && "min-w-0 flex-1")} inert={picking}>
         {draggable && (
           <button
             type="button"
             onPointerDown={(e) => controls.start(e)}
+            data-no-hold=""
             className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground hover:bg-accent active:cursor-grabbing"
             aria-label={`Drag to reorder “${faq.question}”`}
           >

@@ -205,7 +205,7 @@ function SendEmailForm({ images: chosen, saved, onDone }: { images: EmbedderImag
         {showsHtml && !saved && (
           <div className="space-y-2">
             <p className="text-sm font-medium text-foreground/85">Products</p>
-            <ProductList images={images} onChange={(list) => (setImages(list), setEdited(null))} />
+            <ProductList inDialog images={images} onChange={(list) => (setImages(list), setEdited(null))} />
             {edited !== null && <p className="text-xs text-warning-ink">Changing the products rebuilds the email and replaces your code edits.</p>}
           </div>
         )}

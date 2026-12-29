@@ -27,7 +27,7 @@ import {
 } from "@/lib/admin/auctions"
 import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { formatPrice, parseApiDate } from "@/lib/format"
 import { timeLeft } from "@/lib/admin/store-time"
@@ -47,7 +47,7 @@ export default function AuctionsPage() {
   const canDelete = useCan(P.deleteAuction)
   const [starting, setStarting] = useState<AuctionRow | null>(null)
   const [ending, setEnding] = useState<AuctionRow | null>(null)
-  const [deleting, setDeleting] = useState<AuctionRow | null>(null)
+  const [deleting, setDeleting] = useState<AuctionRow[] | null>(null)
 
   const result = useQuery({ queryKey: [...AUCTIONS_KEY, params.query], queryFn: ({ signal }) => listAuctions(params.query, signal), placeholderData: keepPreviousData })
   const overview = useQuery({ queryKey: [...AUCTIONS_KEY, "overview"], queryFn: ({ signal }) => getOverview(signal) })
@@ -55,7 +55,12 @@ export default function AuctionsPage() {
     invalidate: [AUCTIONS_KEY],
     onSuccess: (copy) => navigate(`/admin/auctions/${copy.id}`),
   })
-  const remove = useAdminMutation((id: number) => deleteAuction(id), { invalidate: [AUCTIONS_KEY] })
+  const remove = useAdminMutation(
+    (list: AuctionRow[]) => (list.length === 1 ? deleteAuction(list[0].id) : runForEach(list, (a) => deleteAuction(a.id), (n) => `${n} auctions deleted`)),
+    { invalidate: [AUCTIONS_KEY] },
+  )
+  // Only auctions that never started and have no bids
+  const deletable = (a: AuctionRow) => canDelete && (a.status === "Draft" || a.status === "Scheduled") && a.total_bids === 0
 
   const stage = (params.filters.stage ?? "") as AuctionStage | ""
   const open = (a: AuctionRow) => navigate(a.status === "Ended" ? `/admin/auctions/${a.id}/results` : `/admin/auctions/${a.id}`)
@@ -98,10 +103,10 @@ export default function AuctionsPage() {
               <Square aria-hidden /> End now
             </DropdownMenuItem>
           )}
-          {canDelete && unstarted && a.total_bids === 0 && (
+          {deletable(a) && (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(a)}>
+              <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([a])}>
                 <Trash2 aria-hidden /> Delete
               </DropdownMenuItem>
             </>
@@ -262,6 +267,18 @@ export default function AuctionsPage() {
         onRowClick={open}
         mobileCard={card}
         tabFilter="stage"
+        bulkActions={
+          canDelete
+            ? (selected) => {
+                const list = selected.filter(deletable)
+                return list.length > 0 ? (
+                  <Button size="sm" variant="outline" className="bg-card text-error hover:text-error" onClick={() => setDeleting(list)}>
+                    <Trash2 data-icon="inline-start" /> Delete {list.length < selected.length ? `${list.length} not started` : ""}
+                  </Button>
+                ) : null
+              }
+            : undefined
+        }
         exportRows={async () => (await listAuctions({ ...params.query, limit: 500, offset: 0 })).data}
         empty={{
           icon: <Gavel />,
@@ -280,9 +297,9 @@ export default function AuctionsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete “${deleting?.title ?? ""}”?`}
-        description={`Its ${deleting?.total_lots ?? 0} products go back to Buy It Now. This can't be undone.`}
-        onConfirm={() => (deleting ? remove.mutateAsync(deleting.id) : Promise.resolve())}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} auctions?` : `Delete “${deleting?.[0]?.title ?? ""}”?`}
+        description={`${deleting && deleting.length > 1 ? "Their" : "Its"} ${deleting?.reduce((n, a) => n + a.total_lots, 0) ?? 0} products go back to Buy It Now. This can't be undone.`}
+        onConfirm={() => (deleting ? remove.mutateAsync(deleting) : Promise.resolve())}
       />
     </>
   )

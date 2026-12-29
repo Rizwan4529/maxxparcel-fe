@@ -28,7 +28,7 @@ import {
   type ReturnedProduct,
 } from "@/lib/admin/orders"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { formatPrice, parseApiDate } from "@/lib/format"
 import { useCan } from "@/stores/admin-auth"
@@ -232,6 +232,7 @@ function ReturnedProducts({ params }: { params: ReturnType<typeof useTableParams
   const query = { limit: params.query.limit, offset: params.query.offset }
   const result = useQuery({ queryKey: [...REQUESTS_KEY, "returned", query], queryFn: ({ signal }) => listReturned(query, signal), placeholderData: keepPreviousData })
   const relist = useAdminMutation((id: number) => relistReturned(id), { invalidate: [REQUESTS_KEY] })
+  const relistAll = useAdminMutation((ids: number[]) => runForEach(ids, relistReturned, (n) => `${n} ${n === 1 ? "product is" : "products are"} back on sale`), { invalidate: [REQUESTS_KEY] })
   const columns = [
     retCol.accessor("title", {
       header: "Product",
@@ -290,6 +291,15 @@ function ReturnedProducts({ params }: { params: ReturnType<typeof useTableParams
   return (
     <DataTable
       id="returned-products"
+      bulkActions={
+        canEdit
+          ? (selected, clear) => (
+              <Button size="sm" variant="outline" className="bg-card" disabled={relistAll.isPending} onClick={() => relistAll.mutate(selected.map((p) => p.id), { onSuccess: clear })}>
+                <Store data-icon="inline-start" /> Put back on sale
+              </Button>
+            )
+          : undefined
+      }
       columns={columns}
       rows={result.data?.data}
       count={result.data?.count ?? 0}

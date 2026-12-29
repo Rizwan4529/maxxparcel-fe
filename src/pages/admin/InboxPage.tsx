@@ -6,10 +6,12 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
+import { PickMark, SelectBar } from "@/components/admin/SelectBar"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DetailSheet } from "@/components/admin/DetailSheet"
 import { StatusTabs } from "@/components/admin/StatusTabs"
 import { PersonAvatar } from "@/components/admin/people/PeopleBits"
+import { usePicking } from "@/hooks/admin/use-hold-to-select"
 import { useTableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
@@ -28,7 +30,7 @@ import {
 } from "@/lib/admin/content"
 import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { formatCount, parseApiDate, timeAgo } from "@/lib/format"
 import { useCan } from "@/stores/admin-auth"
 import { cn } from "@/lib/utils"
@@ -78,6 +80,22 @@ export default function InboxPage() {
   const pages = Math.max(1, Math.ceil(count / PAGE))
   const [selectedFallback, setSelectedFallback] = useState<ContactMessage | null>(null)
   const selected = rows.find((m) => m.id === openId) ?? (selectedFallback?.id === openId ? selectedFallback : null)
+
+  const canReply = useCan(P.replyContact)
+  const canDelete = useCan(P.deleteContact)
+  const pick = usePicking(canReply || canDelete ? rows.map((m) => String(m.id)) : [])
+  const picked = rows.filter((m) => pick.has(String(m.id)))
+  const [deleting, setDeleting] = useState<ContactMessage[] | null>(null)
+  const setStatus = useAdminMutation(
+    ({ list, close }: { list: ContactMessage[]; close: boolean }) =>
+      runForEach(
+        list,
+        (m) => setMessageStatus(m.id, close ? "Closed" : m.replies.length ? "Replied" : "New"),
+        (n) => `${n} ${n === 1 ? "message" : "messages"} ${close ? "closed" : "reopened"}`,
+      ),
+    { invalidate: [INBOX_KEY] },
+  )
+  const remove = useAdminMutation((list: ContactMessage[]) => runForEach(list, (m) => deleteMessage(m.id), (n) => `${n} ${n === 1 ? "message" : "messages"} deleted`), { invalidate: [INBOX_KEY] })
 
   const open = (m: ContactMessage | null) => {
     setSelectedFallback(m)
@@ -138,17 +156,19 @@ export default function InboxPage() {
               </div>
             </div>
           ) : (
-            <ul className={cn("flex-1 divide-y overflow-y-auto", result.isFetching && "opacity-70")} aria-label="Messages">
+            <ul className={cn("flex-1 divide-y overflow-y-auto", result.isFetching && "opacity-70")} aria-label="Messages" {...(canReply || canDelete ? pick.list : {})}>
               {rows.map((m) => (
-                <li key={m.id}>
+                <li key={m.id} data-pick={m.id}>
                   <button
                     type="button"
                     onClick={() => open(m)}
                     data-guide={G.messageRow}
                     aria-current={m.id === openId ? "true" : undefined}
-                    className={cn("flex w-full gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50", m.id === openId && "bg-primary/6 hover:bg-primary/8")}
+                    role={pick.picking ? "checkbox" : undefined}
+                    aria-checked={pick.picking ? pick.has(String(m.id)) : undefined}
+                    className={cn("flex w-full gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50", (pick.picking ? pick.has(String(m.id)) : m.id === openId) && "bg-primary/6 hover:bg-primary/8")}
                   >
-                    <PersonAvatar name={m.full_name || m.email} size="sm" className="mt-0.5" />
+                    {pick.picking ? <PickMark on={pick.has(String(m.id))} className="m-1.5" /> : <PersonAvatar name={m.full_name || m.email} size="sm" className="mt-0.5" />}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={cn("truncate text-sm", m.status === "New" ? "font-bold" : "font-medium")}>{m.full_name}</span>
@@ -194,6 +214,31 @@ export default function InboxPage() {
         </div>
       </div>
 
+      {pick.picking && (
+        <SelectBar count={pick.count} all={pick.all} onAll={pick.pickAll} onClear={pick.clear}>
+          {canReply &&
+            [true, false].map((close) => {
+              const list = picked.filter((m) => (m.status === "Closed") !== close)
+              return list.length > 0 ? (
+                <Button key={String(close)} size="sm" variant="outline" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ list, close }, { onSuccess: pick.clear })}>
+                  {close ? <Archive data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" />} {close ? "Close" : "Reopen"}
+                </Button>
+              ) : null
+            })}
+          {canDelete && (
+            <Button size="sm" variant="outline" className="text-error hover:text-error" onClick={() => setDeleting(picked)}>
+              <Trash2 data-icon="inline-start" /> Delete
+            </Button>
+          )}
+        </SelectBar>
+      )}
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(o) => !o && setDeleting(null)}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} messages?` : "Delete this message?"}
+        description="They're removed with their replies. To keep them but clear them away, close them instead."
+        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
+      />
       <SubjectsSheet open={subjectsOpen} onOpenChange={setSubjectsOpen} subjects={subjects.data ?? []} />
     </>
   )

@@ -10,7 +10,7 @@ import { DetailSheet } from "@/components/admin/DetailSheet"
 import { useTableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { CLIENT_ERRORS_KEY, listClientErrors, setClientErrorStatus, type ClientErrorGroup, type ClientErrorStatus } from "@/lib/admin/audit"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { formatStore } from "@/lib/admin/store-time"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { formatCount, parseApiDate, timeAgo } from "@/lib/format"
@@ -66,6 +66,11 @@ export default function ClientErrorsPage() {
     invalidate: [CLIENT_ERRORS_KEY],
     onSuccess: () => setOpen(null),
   })
+  const markAll = useAdminMutation(
+    ({ list, status }: { list: ClientErrorGroup[]; status: ClientErrorStatus }) =>
+      runForEach(list, (g) => setClientErrorStatus(g.fingerprint, status), (n) => `${n} ${n === 1 ? "error" : "errors"} marked ${STATUS_TEXT[status].toLowerCase()}`),
+    { invalidate: [CLIENT_ERRORS_KEY] },
+  )
 
   const columns = [
     col.accessor("message", {
@@ -164,6 +169,15 @@ export default function ClientErrorsPage() {
         onRetry={() => void result.refetch()}
         params={params}
         getRowId={(g) => g.fingerprint}
+        bulkActions={(selected, clear) =>
+          (["resolved", "ignored", "open"] as const)
+            .filter((to) => selected.some((g) => g.status !== to))
+            .map((to) => (
+              <Button key={to} size="sm" variant="outline" className="bg-card" disabled={markAll.isPending} onClick={() => markAll.mutate({ list: selected.filter((g) => g.status !== to), status: to }, { onSuccess: clear })}>
+                {{ resolved: "Mark fixed", ignored: "Ignore", open: "Open again" }[to]}
+              </Button>
+            ))
+        }
         onRowClick={(g) => setOpen(g.fingerprint)}
         searchPlaceholder="Search error messages"
         filters={

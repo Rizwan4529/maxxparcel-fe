@@ -257,3 +257,11 @@ Waiting on Rizwi:
 - The coin's store page shows year, country, metal and weight under Specs, and its history and collector notes in their own tab. Coins no longer promise a manufacturer's warranty unless one is typed in.
 - Backend: PATCH `marketplace/v1/product/auction/`; discounts on several products at once were failing and are fixed.
 - Not ported from Bidalot: the audio recording (MP3) on a coin.
+
+## Press and hold to select (2026-12-29, branch `press-and-hold-select`)
+- On a touch screen, holding a card or table row for 450 ms starts picking (`useHoldToSelect` in src/hooks/admin/use-hold-to-select.ts); after that a tap adds or removes. A mouse works as before, and so do the tick boxes, row menus and bulk bar. Phones also get a "Select several" button above each list.
+- `DataTable` does it for every admin list. `SelectBar` shows the count, Select all and the list's `bulkActions`; the phone's Back button closes it first. Every list can save the picked rows as Excel. Outside DataTable use `usePicking(ids)`, `SelectBar` (or `InlineSelectBar` in dialogs and on pages with their own leave guard) and `PickMark`: FAQs, messages, auction products and the embedder's product list do.
+- Mark an item with `data-pick={id}` inside a `data-hold-list`, and a drag handle with `data-no-hold=""`.
+- New group actions: delete auctions that never started, posts, draft campaigns and subscribers; mark app errors fixed or ignored; put returned products back on sale; show, hide or delete FAQs; close, reopen or delete messages; take products out of an auction. They run one request at a time (`runForEach`) and say how many failed.
+- On purpose only Excel: customers, staff, bids, requests, activity, email activity, blocked emails. Not covered: categories (deleting one asks where its products go) and notifications.
+- Deleting messages needs the backend branch `fix/delete-customer-message` (it answered 500 before).
