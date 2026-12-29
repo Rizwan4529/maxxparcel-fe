@@ -418,7 +418,7 @@ function SubjectForm({ subject, onDone }: { subject: ContactSubject | null; onDo
     >
       <TextField label="Subject" value={name} onChange={(e) => setName(e.target.value)} maxLength={255} autoFocus placeholder="Order help" />
       <TextField label="Description" optional value={description} onChange={(e) => setDescription(e.target.value)} />
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 max-sm:action-row-end">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>

@@ -27,7 +27,7 @@ export function EmptyResults({ query, hasFilters, onClearFilters }: EmptyResults
             ? "Try removing a filter or widening the price range."
             : "Check the spelling, or search for a brand or category like “Ryzen” or “laptop”."}
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="mt-6 flex flex-wrap justify-center gap-2 max-sm:w-full max-sm:action-row">
           {hasFilters && (
             <Button size="xl" onClick={onClearFilters}>
               Clear filters

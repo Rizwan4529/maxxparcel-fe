@@ -11,7 +11,7 @@ export function StoreTime({ at, long, className }: { at: string | null; long?: b
       <time dateTime={moment.toISOString()} className="tabular-nums">
         {formatStore(moment, long)}
       </time>
-      {visitorIsElsewhere() && <span className="text-xs text-muted-foreground tabular-nums">{formatLocal(moment)} your time</span>}
+      {visitorIsElsewhere() && <span className="text-xs text-muted-foreground tabular-nums">{formatLocal(moment)} <span className="whitespace-nowrap">your time</span></span>}
     </span>
   )
 }

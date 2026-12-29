@@ -162,7 +162,7 @@ function LinkForm({ image, count, onSave, onCancel }: { image: EmbedderImage; co
         placeholder="https://www.ebay.com/itm/123"
         hint={link && !isEbayLink(link) ? EBAY_NOTE : "An eBay listing, your store, any https page. Leave it empty for no link."}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:action-row">
         <Button type="button" variant="outline" size="sm" onMouseDown={(e) => e.preventDefault()} onClick={() => setText(SITE_URL)}>
           Use the Maxxparcel store
         </Button>

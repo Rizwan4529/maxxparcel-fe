@@ -280,7 +280,7 @@ function PresetForm({ preset, onDone }: { preset: ParcelPreset | null; onDone: (
       <TextField label="Width (in)" inputMode="decimal" value={form.width} onChange={(e) => size("width")(e.target.value)} />
       <TextField label="Height (in)" inputMode="decimal" value={form.height} onChange={(e) => size("height")(e.target.value)} />
       <TextField label="Box weight (oz)" inputMode="decimal" value={form.weight_oz} onChange={(e) => size("weight_oz")(e.target.value)} optional />
-      <div className="flex justify-end gap-2 sm:col-span-5">
+      <div className="flex justify-end gap-2 max-sm:action-row-end sm:col-span-5">
         <Button type="button" variant="ghost" size="sm" onClick={onDone}>
           <X className="size-3.5" aria-hidden />
           Cancel

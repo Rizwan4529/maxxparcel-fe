@@ -230,7 +230,7 @@ function RequestForm({ onOpenChange, order, options, onSent, setSending, sending
             </p>
           )}
 
-          <div className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end")}>
+          <div className={cn("flex justify-end gap-2 max-sm:action-row-end")}>
             <Button type="button" variant="ghost" size="xl" onClick={() => onOpenChange(false)} disabled={sending}>
               Keep my order
             </Button>

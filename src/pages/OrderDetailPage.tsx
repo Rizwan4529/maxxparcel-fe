@@ -274,7 +274,7 @@ function CompletePayment({ order, onCancelled }: { order: Order; onCancelled: ()
           </p>
         </div>
         {!clientSecret && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:action-row">
             <Button size="xl" variant="gradient" onClick={open} disabled={opening || !stripe}>
               {opening && <Loader2 className="animate-spin" data-icon="inline-start" />} Pay now
             </Button>

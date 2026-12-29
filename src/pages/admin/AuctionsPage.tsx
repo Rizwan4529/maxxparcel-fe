@@ -210,10 +210,10 @@ export default function AuctionsPage() {
       </div>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t pt-3 text-sm">
         <CardFact label={a.status === "Live" || a.status === "Ended" ? "Started" : "Starts"}>
-          <StoreTime at={a.starts_at} />
+          <StoreTime at={a.starts_at} className="whitespace-normal" />
         </CardFact>
         <CardFact label={a.status === "Ended" ? "Ended" : "Ends"}>
-          <StoreTime at={a.ends_at} />
+          <StoreTime at={a.ends_at} className="whitespace-normal" />
         </CardFact>
         <CardFact label="Products">{a.sold_lots !== null ? `${a.sold_lots} of ${a.total_lots} sold` : a.total_lots}</CardFact>
         <CardFact label="Bids">

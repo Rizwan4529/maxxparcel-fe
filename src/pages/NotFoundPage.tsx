@@ -17,7 +17,7 @@ export default function NotFoundPage() {
         The link may be broken or the page may have moved. Search for what you need, or head back to the store.
       </p>
       <SearchBox className="mx-auto mt-8 max-w-md text-left" />
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
+      <div className="mt-8 flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:action-row">
         <Button size="xl" asChild>
           <Link to="/">Back to home</Link>
         </Button>

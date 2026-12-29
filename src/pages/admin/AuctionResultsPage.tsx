@@ -122,7 +122,7 @@ function Results({ data }: { data: AuctionResults }) {
       </dl>
 
       {canEdit && actionable.length > 0 && (
-        <div className={cn("sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-2xl border bg-card/95 p-3 shadow-soft backdrop-blur", !chosen.length && "bg-muted/40 shadow-none")}>
+        <div className={cn("sticky top-2 z-10 mb-3 flex flex-wrap items-center gap-2 max-sm:action-row rounded-2xl border bg-card/95 p-3 shadow-soft backdrop-blur", !chosen.length && "bg-muted/40 shadow-none")}>
           <p className="mr-auto text-sm">
             {chosen.length ? (
               <span className="font-semibold">

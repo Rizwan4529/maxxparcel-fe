@@ -115,7 +115,7 @@ function ImageForm({ image, onDone }: { image: EmbedderImage | null; onDone: () 
         />
         {errors.description && <p className="text-xs text-error">{errors.description.message}</p>}
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 max-sm:action-row-end pt-2">
         <Button type="button" variant="outline" size="xl" onClick={onDone}>
           Cancel
         </Button>
