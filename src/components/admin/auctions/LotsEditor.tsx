@@ -1,8 +1,10 @@
 import { useState } from "react"
 import { Reorder, useDragControls } from "framer-motion"
-import { ArrowDown, ArrowUp, Gavel, GripVertical, ImageOff, Plus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Gavel, GripVertical, ImageOff, Plus, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { SelectBar, PickMark } from "@/components/admin/SelectBar"
 import { LotPickerDialog } from "@/components/admin/auctions/LotPickerDialog"
+import { usePicking } from "@/hooks/admin/use-hold-to-select"
 import { G } from "@/lib/admin/guide-targets"
 import { lotError, type DraftLot } from "@/lib/admin/auction-lots"
 import { formatPrice } from "@/lib/format"
@@ -20,6 +22,9 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
     next.splice(index + dir, 0, item)
     onChange(next)
   }
+  // Products with bids stay in the auction, so they can't be ticked
+  const removable = editable ? lots.filter((l) => l.totalBids === 0).map((l) => String(l.product.id)) : []
+  const pick = usePicking(removable)
   const totalStart = lots.reduce((sum, l) => sum + (Number(l.startingBid) || 0), 0)
 
   return (
@@ -46,11 +51,14 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
             <span title="The lowest price you'll accept">Lowest price</span>
             <span className="text-right">Bids</span>
           </div>
-          <Reorder.Group axis="y" values={lots.map((l) => l.product.id)} onReorder={(ids: number[]) => onChange(ids.map((id) => lots.find((l) => l.product.id === id)!))} className="space-y-2">
+          <Reorder.Group axis="y" values={lots.map((l) => l.product.id)} onReorder={(ids: number[]) => onChange(ids.map((id) => lots.find((l) => l.product.id === id)!))} className="space-y-2" {...pick.list}>
             {lots.map((lot, index) => (
               <LotRowItem
                 key={lot.product.id}
                 lot={lot}
+                picking={pick.picking}
+                pickable={removable.includes(String(lot.product.id))}
+                picked={pick.has(String(lot.product.id))}
                 index={index}
                 count={lots.length}
                 editable={editable}
@@ -61,6 +69,13 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
               />
             ))}
           </Reorder.Group>
+          {pick.picking && (
+            <SelectBar count={pick.count} all={pick.all} onAll={pick.pickAll} onClear={pick.clear}>
+              <Button type="button" size="sm" variant="outline" className="text-error hover:text-error" onClick={() => onChange(lots.filter((l) => !pick.has(String(l.product.id))))}>
+                <Trash2 data-icon="inline-start" /> Take out of the auction
+              </Button>
+            </SelectBar>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
             <p className="text-sm text-muted-foreground">
               {lots.length} {lots.length === 1 ? "product" : "products"} · opening bids add up to <span className="font-semibold text-foreground tabular-nums">{formatPrice(totalStart)}</span>
@@ -96,6 +111,9 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
 
 function LotRowItem({
   lot,
+  picking,
+  pickable,
+  picked,
   index,
   count,
   editable,
@@ -105,6 +123,9 @@ function LotRowItem({
   onRemove,
 }: {
   lot: DraftLot
+  picking: boolean
+  pickable: boolean
+  picked: boolean
   index: number
   count: number
   editable: boolean
@@ -119,16 +140,23 @@ function LotRowItem({
   return (
     <Reorder.Item
       value={lot.product.id}
+      data-pick={pickable ? lot.product.id : undefined}
       dragListener={false}
       dragControls={controls}
-      className={cn("list-none rounded-xl border bg-card p-3", error && "border-destructive/50")}
+      className={cn("list-none rounded-xl border bg-card p-3", error && "border-destructive/50", picking && (pickable ? "cursor-pointer" : "opacity-50"), picked && "border-primary bg-primary/6 ring-1 ring-primary")}
       whileDrag={{ scale: 1.01, boxShadow: "var(--shadow-lift)", zIndex: 10 }}
     >
-      <div className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[2.25rem_minmax(0,1fr)_7.5rem_7.5rem_5.5rem]">
+      {picking && pickable && (
+        <button type="button" role="checkbox" aria-checked={picked} aria-label={`Select ${title}`} className="mb-2 flex items-center gap-2 text-sm font-semibold">
+          <PickMark on={picked} /> {picked ? "Selected" : "Tap to select"}
+        </button>
+      )}
+      <div inert={picking} className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[2.25rem_minmax(0,1fr)_7.5rem_7.5rem_5.5rem]">
         {editable ? (
           <button
             type="button"
             onPointerDown={(e) => controls.start(e)}
+            data-no-hold=""
             className="grid size-9 cursor-grab touch-none place-items-center rounded-lg text-muted-foreground hover:bg-accent active:cursor-grabbing"
             aria-label={`Drag to reorder ${title}`}
           >

@@ -25,7 +25,7 @@ import {
   type PostRow,
 } from "@/lib/admin/content"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { PostStatePill } from "@/components/admin/content/PostStatePill"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { postPath } from "@/lib/content"
@@ -45,12 +45,12 @@ export default function BlogPage() {
   const canEdit = useCan(P.updateNews)
   const canDelete = useCan(P.deleteNews)
   const canCategories = useCan(P.readNewsCategory)
-  const [deleting, setDeleting] = useState<PostRow | null>(null)
+  const [deleting, setDeleting] = useState<PostRow[] | null>(null)
   const [categoriesOpen, setCategoriesOpen] = useState(false)
 
   const result = useQuery({ queryKey: [...POSTS_KEY, params.query], queryFn: ({ signal }) => listPosts(params.query, signal), placeholderData: keepPreviousData })
   const categories = useQuery({ queryKey: BLOG_CATEGORIES_KEY, queryFn: ({ signal }) => listBlogCategories(signal), staleTime: 60_000 })
-  const remove = useAdminMutation((id: number) => deletePost(id), { invalidate: [POSTS_KEY] })
+  const remove = useAdminMutation((list: PostRow[]) => (list.length === 1 ? deletePost(list[0].id) : runForEach(list, (p) => deletePost(p.id), (n) => `${n} posts deleted`)), { invalidate: [POSTS_KEY] })
 
   const columns = [
     col.accessor("title", {
@@ -139,7 +139,7 @@ export default function BlogPage() {
               {canDelete && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(p)}>
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([p])}>
                     <Trash2 aria-hidden /> Delete
                   </DropdownMenuItem>
                 </>
@@ -202,6 +202,15 @@ export default function BlogPage() {
             </select>
           </>
         }
+        bulkActions={
+          canDelete
+            ? (selected) => (
+                <Button size="sm" variant="outline" className="bg-card text-error hover:text-error" onClick={() => setDeleting(selected)}>
+                  <Trash2 data-icon="inline-start" /> Delete
+                </Button>
+              )
+            : undefined
+        }
         onRowClick={canEdit ? (p) => navigate(`/admin/blog/${p.id}`) : undefined}
         exportRows={async () => (await listPosts({ ...params.query, limit: 1000, offset: 0 })).data}
         empty={{
@@ -221,9 +230,9 @@ export default function BlogPage() {
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={deleting ? `Delete “${deleting.title || "this draft"}”?` : ""}
-        description="It comes off the blog for good. To take it down for now, switch it back to a draft."
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} posts?` : `Delete “${deleting?.[0]?.title || "this draft"}”?`}
+        description={deleting && deleting.length > 1 ? "They come off the blog for good. To take one down for now, switch it back to a draft." : "It comes off the blog for good. To take it down for now, switch it back to a draft."}
+        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
       />
       <CategoriesSheet open={categoriesOpen} onOpenChange={setCategoriesOpen} categories={categories.data ?? []} />
     </>

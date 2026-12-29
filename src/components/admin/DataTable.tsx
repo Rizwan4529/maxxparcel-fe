@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react"
+import { useLocation } from "react-router-dom"
 import { useTable, type RowData, type RowSelectionState, type SortingState, type ColumnVisibilityState as VisibilityState } from "@tanstack/react-table"
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, Loader2, RotateCw, Search, SlidersHorizontal, X } from "lucide-react"
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Download, FileSpreadsheet, ListChecks, Loader2, RotateCw, Search, SlidersHorizontal, X } from "lucide-react"
 import { toast } from "sonner"
+import { PickMark, SelectBar } from "@/components/admin/SelectBar"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { useHoldToSelect } from "@/hooks/admin/use-hold-to-select"
 import { PAGE_SIZES, type TableParams } from "@/hooks/admin/use-table-params"
 import { adminTableFeatures, exportCsv, exportExcel, type AdminColumn, type ExportColumn } from "@/lib/admin/table"
 import { G } from "@/lib/admin/guide-targets"
@@ -39,7 +42,7 @@ export type DataTableProps<T extends RowData> = {
   searchPlaceholder?: string
   /** Filters shown next to the search box */
   filters?: ReactNode
-  /** Shown while rows are selected; clear() unselects them */
+  /** What can be done with the selected rows; clear() unselects them. Every list can also save them as Excel. */
   bulkActions?: (selected: T[], clear: () => void) => ReactNode
   /** Every row matching the current filters, for the export (defaults to the rows on screen) */
   exportRows?: () => Promise<T[]>
@@ -63,16 +66,19 @@ function readHidden(id: string): VisibilityState {
 
 /**
  * The admin's list table: server-side pages and sorting kept in the URL, search, filters, hideable columns, row
- * selection with bulk actions, a sticky header, and CSV / Excel export.
+ * selection with bulk actions, a sticky header, and CSV / Excel export. On a touch screen a press and hold on any card
+ * or row starts the selection.
  */
 export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   "use no memo"
   const { id, columns, rows, count, loading, fetching, error, onRetry, params, getRowId, bulkActions, empty, onRowClick, mobileCard, cardGuide } = props
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() => readHidden(id))
+  // Started by a press and hold (or the phone's Select button): a tap ticks a row until it's closed
+  const [picking, setPicking] = useState(false)
   const sorting: SortingState = params.sort ? [params.sort] : []
 
-  const allColumns: AdminColumn<T>[] = bulkActions
+  const allColumns: AdminColumn<T>[] = bulkActions || picking
     ? [
         {
           id: SELECT_ID,
@@ -122,18 +128,65 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   })
 
   // A new page, filter or sort starts with nothing selected
-  const pageKey = JSON.stringify(params.query)
+  const { pathname } = useLocation()
+  const pageKey = pathname + JSON.stringify(params.query)
   const [lastKey, setLastKey] = useState(pageKey)
   if (lastKey !== pageKey) {
     setLastKey(pageKey)
     setRowSelection({})
+    setPicking(false)
   }
 
   const selected = (rows ?? []).filter((r) => rowSelection[getRowId(r)])
+  const clear = () => {
+    setRowSelection({})
+    setPicking(false)
+  }
+  // Everything ticked left the list (deleted, moved to another tab): that job is done
+  if (picking && rows && !selected.length && Object.values(rowSelection).some(Boolean)) clear()
+  const hold = useHoldToSelect({
+    picking,
+    onHold: (key) => {
+      setPicking(true)
+      setRowSelection((s) => ({ ...s, [key]: true }))
+    },
+    onToggle: (key) => {
+      const { [key]: was, ...next } = rowSelection
+      if (!was) next[key] = true
+      setRowSelection(next)
+      if (!Object.keys(next).length) setPicking(false)
+    },
+  })
+  const allSelected = !!rows?.length && selected.length === rows.length
   const pages = Math.max(1, Math.ceil(count / params.pageSize))
   const visibleColumns = table.getAllLeafColumns().filter((c) => c.getIsVisible())
   const hasFilters = Boolean(params.search) || Object.keys(params.filters).length > 0
   const phone = useMediaQuery("(width < 48rem)")
+
+  const [saving, setSaving] = useState(false)
+  const saveSelected = async () => {
+    setSaving(true)
+    await saveRows("xlsx", id, exportColumns(visibleColumns), async () => selected)
+    setSaving(false)
+  }
+  const actions = selected.length > 0 && (
+    <>
+      {bulkActions?.(selected, clear)}
+      <Button size="sm" variant="outline" className="bg-card" disabled={saving} onClick={() => void saveSelected()}>
+        {saving ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <FileSpreadsheet data-icon="inline-start" />} Save as Excel
+      </Button>
+    </>
+  )
+  const selectBar = picking && (
+    <SelectBar
+      count={selected.length}
+      all={allSelected}
+      onAll={() => setRowSelection(allSelected ? {} : Object.fromEntries((rows ?? []).map((r) => [getRowId(r), true])))}
+      onClear={clear}
+    >
+      {actions}
+    </SelectBar>
+  )
 
   const failed = (
     <>
@@ -165,7 +218,7 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
   if (phone && mobileCard)
     return (
       <div className="space-y-3">
-        <Toolbar {...props} table={table} visibleColumns={visibleColumns} hasFilters={hasFilters} />
+        <Toolbar {...props} table={table} visibleColumns={visibleColumns} hasFilters={hasFilters} onSelect={!picking && rows?.length ? () => setPicking(true) : undefined} />
         {loading ? (
           <ul className="space-y-3" aria-label="Loading">
             {[0, 1, 2, 3].map((i) => (
@@ -177,32 +230,47 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
         ) : !rows?.length ? (
           <div className="rounded-2xl border bg-card px-6 py-12 shadow-soft">{nothing}</div>
         ) : (
-          <ul className={cn("space-y-3 transition-opacity", fetching && "opacity-70")} aria-busy={fetching}>
-            {rows.map((row) => (
-              <li
-                key={getRowId(row)}
-                data-guide={cardGuide}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={cn("rounded-2xl border bg-card p-4 shadow-soft", onRowClick && "cursor-pointer active:bg-muted/50")}
-              >
-                {mobileCard(row)}
-              </li>
-            ))}
+          <ul className={cn("space-y-3 transition-opacity", fetching && "opacity-70")} aria-busy={fetching} {...hold}>
+            {rows.map((row) => {
+              const key = getRowId(row)
+              const on = !!rowSelection[key]
+              return (
+                <li
+                  key={key}
+                  data-pick={key}
+                  data-guide={cardGuide}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className={cn(
+                    "rounded-2xl border bg-card p-4 shadow-soft",
+                    (onRowClick || picking) && "cursor-pointer active:bg-muted/50",
+                    picking && "flex items-center gap-3",
+                    picking && on && "border-primary bg-primary/6 ring-1 ring-primary",
+                  )}
+                >
+                  {picking && <PickButton on={on} />}
+                  {/* While ticking, the card's own links and buttons rest */}
+                  <div className={picking ? "min-w-0 flex-1" : undefined} inert={picking}>
+                    {mobileCard(row)}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
         <Pager params={params} count={count} pages={pages} />
+        {selectBar}
       </div>
     )
 
   return (
     <div className="space-y-3">
-      <Toolbar {...props} table={table} visibleColumns={visibleColumns} hasFilters={hasFilters} />
+      <Toolbar {...props} table={table} visibleColumns={visibleColumns} hasFilters={hasFilters} onSelect={!picking && rows?.length ? () => setPicking(true) : undefined} />
 
-      {selected.length > 0 && bulkActions && (
+      {selected.length > 0 && !picking && (
         <div role="region" aria-label="Bulk actions" className="flex flex-wrap items-center gap-3 rounded-2xl border border-primary/30 bg-primary/6 px-4 py-2.5">
           <span className="text-sm font-semibold">{formatCount(selected.length)} selected</span>
-          <div className="flex flex-wrap items-center gap-2">{bulkActions(selected, () => setRowSelection({}))}</div>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setRowSelection({})}>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={clear}>
             Clear
           </Button>
         </div>
@@ -211,7 +279,7 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
       <div className="relative overflow-hidden rounded-2xl border bg-card shadow-soft">
         {fetching && !loading && <div className="absolute inset-x-0 top-0 z-20 h-0.5 animate-pulse bg-primary" aria-hidden />}
         <div className="max-h-[calc(100dvh-15rem)] min-h-40 overflow-auto">
-          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm" aria-busy={loading || fetching}>
+          <table className="w-full min-w-[640px] border-separate border-spacing-0 text-sm" aria-busy={loading || fetching} {...hold}>
             <thead>
               {table.getHeaderGroups().map((group) => (
                 <tr key={group.id}>
@@ -279,12 +347,13 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
                 table.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
+                    data-pick={row.id}
                     data-guide={cardGuide}
                     data-state={row.getIsSelected() ? "selected" : undefined}
                     onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                     className={cn(
                       "transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/6",
-                      onRowClick && "cursor-pointer",
+                      (onRowClick || picking) && "cursor-pointer",
                     )}
                   >
                     {row.getVisibleCells().map((cell) => (
@@ -301,8 +370,52 @@ export function DataTable<T extends RowData>(props: DataTableProps<T>) {
       </div>
 
       <Pager params={params} count={count} pages={pages} />
+      {selectBar}
     </div>
   )
+}
+
+/** A card's tick: the list handles the tap or key press, wherever on the card it lands. */
+function PickButton({ on }: { on: boolean }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} aria-label="Select">
+      <PickMark on={on} />
+    </button>
+  )
+}
+
+type VisibleColumns<T extends RowData> = ReturnType<ReturnType<typeof useTable<typeof adminTableFeatures, T>>["getAllLeafColumns"]>
+
+function exportColumns<T extends RowData>(visible: VisibleColumns<T>): ExportColumn<T>[] {
+  return visible
+    .filter((c) => !c.columnDef.meta?.noExport)
+    .flatMap((c) => {
+      const meta = c.columnDef.meta
+      const header = meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id)
+      return [
+        {
+          header,
+          value: (row: T) => {
+            if (meta?.exportValue) return meta.exportValue(row)
+            const accessor = (c.columnDef as { accessorFn?: (r: T, i: number) => unknown }).accessorFn
+            const v = accessor ? accessor(row, 0) : (row as Record<string, unknown>)[c.id]
+            return v === null || v === undefined ? "" : typeof v === "number" ? v : String(v)
+          },
+        },
+        ...(meta?.alsoExport ?? []),
+      ]
+    })
+}
+
+async function saveRows<T>(kind: "csv" | "xlsx", name: string, columns: ExportColumn<T>[], getRows: () => Promise<T[]>) {
+  try {
+    const data = await getRows()
+    if (kind === "csv") exportCsv(name, columns, data)
+    else await exportExcel(name, columns, data)
+    toast.success(`Exported ${formatCount(data.length)} ${data.length === 1 ? "row" : "rows"}`)
+  } catch (error) {
+    toast.error(errorMessage(error) || "The export didn't work. Please try again.")
+  }
 }
 
 function SearchBox({ params, placeholder }: { params: TableParams; placeholder: string }) {
@@ -355,10 +468,13 @@ function Toolbar<T extends RowData>({
   visibleColumns,
   hasFilters,
   tabFilter,
+  onSelect,
 }: DataTableProps<T> & {
   table: ReturnType<typeof useTable<typeof adminTableFeatures, T>>
-  visibleColumns: ReturnType<ReturnType<typeof useTable<typeof adminTableFeatures, T>>["getAllLeafColumns"]>
+  visibleColumns: VisibleColumns<T>
   hasFilters: boolean
+  /** Phones: starts ticking without a press and hold */
+  onSelect?: () => void
 }) {
   const [exporting, setExporting] = useState(false)
   const [filtering, setFiltering] = useState(false)
@@ -368,34 +484,8 @@ function Toolbar<T extends RowData>({
 
   const runExport = async (kind: "csv" | "xlsx") => {
     setExporting(true)
-    try {
-      const data = exportRows ? await exportRows() : (rows ?? [])
-      const cols: ExportColumn<T>[] = visibleColumns
-        .filter((c) => !c.columnDef.meta?.noExport)
-        .flatMap((c) => {
-          const meta = c.columnDef.meta
-          const header = meta?.label ?? (typeof c.columnDef.header === "string" ? c.columnDef.header : c.id)
-          return [
-            {
-              header,
-              value: (row: T) => {
-                if (meta?.exportValue) return meta.exportValue(row)
-                const accessor = (c.columnDef as { accessorFn?: (r: T, i: number) => unknown }).accessorFn
-                const v = accessor ? accessor(row, 0) : (row as Record<string, unknown>)[c.id]
-                return v === null || v === undefined ? "" : typeof v === "number" ? v : String(v)
-              },
-            },
-            ...(meta?.alsoExport ?? []),
-          ]
-        })
-      if (kind === "csv") exportCsv(id, cols, data)
-      else await exportExcel(id, cols, data)
-      toast.success(`Exported ${formatCount(data.length)} ${data.length === 1 ? "row" : "rows"}`)
-    } catch (error) {
-      toast.error(errorMessage(error) || "The export didn't work. Please try again.")
-    } finally {
-      setExporting(false)
-    }
+    await saveRows(kind, id, exportColumns(visibleColumns), async () => (exportRows ? await exportRows() : (rows ?? [])))
+    setExporting(false)
   }
 
   if (phone)
@@ -424,6 +514,11 @@ function Toolbar<T extends RowData>({
               </SheetContent>
             </Sheet>
           </>
+        )}
+        {onSelect && (
+          <Button variant="outline" size="icon" className="size-11 shrink-0 rounded-xl bg-card" onClick={onSelect} aria-label="Select several" title="Select several (or press and hold one)">
+            <ListChecks />
+          </Button>
         )}
       </div>
     )

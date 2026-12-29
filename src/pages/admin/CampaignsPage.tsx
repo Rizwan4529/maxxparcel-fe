@@ -28,7 +28,7 @@ import {
   type CampaignStatus,
 } from "@/lib/admin/campaigns"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
+import { runForEach, useAdminMutation } from "@/lib/admin/query"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { formatStore } from "@/lib/admin/store-time"
 import { parseApiDate } from "@/lib/format"
@@ -47,7 +47,7 @@ export default function CampaignsPage() {
   const canSend = useCan(P.sendCampaign)
   const params = useTableParams({ defaultSort: "-created_at" })
   const status = (params.filters.status ?? "") as "" | CampaignStatus
-  const [deleting, setDeleting] = useState<CampaignRow | null>(null)
+  const [deleting, setDeleting] = useState<CampaignRow[] | null>(null)
   const [cancelling, setCancelling] = useState<CampaignRow | null>(null)
 
   const result = useQuery({
@@ -61,7 +61,7 @@ export default function CampaignsPage() {
     invalidate: [CAMPAIGNS_KEY],
     onSuccess: (data, vars) => vars.action === "duplicate" && navigate(`/admin/campaigns/${data.id}/edit`),
   })
-  const remove = useAdminMutation((id: number) => deleteCampaign(id), { invalidate: [CAMPAIGNS_KEY] })
+  const remove = useAdminMutation((list: CampaignRow[]) => (list.length === 1 ? deleteCampaign(list[0].id) : runForEach(list, (c) => deleteCampaign(c.id), (n) => `${n} drafts deleted`)), { invalidate: [CAMPAIGNS_KEY] })
   const digest = useAdminMutation(() => buildDigest(), {
     invalidate: [CAMPAIGNS_KEY],
     onSuccess: (data) => data.built && data.id && navigate(`/admin/campaigns/${data.id}/edit`),
@@ -199,7 +199,7 @@ export default function CampaignsPage() {
               {create && c.status === "draft" && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting(c)}>
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([c])}>
                     <Trash2 aria-hidden /> Delete draft
                   </DropdownMenuItem>
                 </>
@@ -259,6 +259,18 @@ export default function CampaignsPage() {
         params={params}
         getRowId={(c) => String(c.id)}
         searchPlaceholder="Search name or subject"
+        bulkActions={
+          canCreate
+            ? (selected) => {
+                const drafts = selected.filter((c) => c.status === "draft")
+                return drafts.length > 0 ? (
+                  <Button size="sm" variant="outline" className="bg-card text-error hover:text-error" onClick={() => setDeleting(drafts)}>
+                    <Trash2 data-icon="inline-start" /> Delete {drafts.length} {drafts.length === 1 ? "draft" : "drafts"}
+                  </Button>
+                ) : null
+              }
+            : undefined
+        }
         onRowClick={(c) => navigate(campaignHref(c))}
         empty={{
           icon: <Megaphone className="size-6" aria-hidden />,
@@ -277,10 +289,10 @@ export default function CampaignsPage() {
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
-        title={`Delete "${deleting?.name ?? "this draft"}"?`}
-        description="The draft and its content are removed for good."
-        confirmLabel="Delete draft"
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        title={deleting && deleting.length > 1 ? `Delete ${deleting.length} drafts?` : `Delete "${deleting?.[0]?.name ?? "this draft"}"?`}
+        description={deleting && deleting.length > 1 ? "The drafts and their content are removed for good." : "The draft and its content are removed for good."}
+        confirmLabel={deleting && deleting.length > 1 ? "Delete drafts" : "Delete draft"}
+        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
       />
       <ConfirmDialog
         open={!!cancelling}

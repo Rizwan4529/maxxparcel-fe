@@ -521,3 +521,28 @@
     inset: -0.75rem;
   }
 }
+
+/*
+ * Lists where a press and hold ticks an item (src/hooks/admin/use-hold-to-select.ts): the phone's own long-press menu
+ * and text selection stay out of the way, and the card gives a little under the finger.
+ */
+@media (pointer: coarse) {
+  [data-hold-list] [data-pick] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [data-hold-list] [data-pick] :is(input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-hold-list] li[data-pick] {
+      transition: scale 0.25s ease-out;
+    }
+    [data-hold-list] li[data-pick]:active:not(:has(:is(input, textarea, select, [aria-haspopup], [data-no-hold]):active)) {
+      scale: 0.98;
+      transition-delay: 0.12s;
+    }
+  }
+}

@@ -34,3 +34,21 @@ export function useAdminMutation<TVars, TData = unknown>(
     },
   })
 }
+
+/**
+ * Runs a one-item call for each ticked item, one after the other, for lists whose server has no "several at once" call.
+ * What worked stays done: if some fail, the message says how many and why.
+ */
+export async function runForEach<T>(items: T[], run: (item: T) => Promise<unknown>, done: (count: number) => string): Promise<ApiEnvelope<null>> {
+  const errors: unknown[] = []
+  for (const item of items) {
+    try {
+      await run(item)
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length && errors.length === items.length) throw errors[0]
+  if (errors.length) toast.error(`${errors.length} of ${items.length} couldn't be changed. ${errorMessage(errors[0])}`)
+  return { data: null, message: done(items.length - errors.length) } as ApiEnvelope<null>
+}
