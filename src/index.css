@@ -265,6 +265,35 @@
   }
 }
 
+/* Buttons side by side on a phone, used as max-sm:action-row. They share each line equally, and when they
+   don't all fit, the ones on the next line fill it too, so no button is left hanging on one side.
+   action-row-end is for rows that end with the main button: it gets the top line. */
+@utility action-row {
+  display: flex;
+  flex-flow: row wrap;
+  & > [data-slot="button"]:not([data-size^="icon"], :only-child) {
+    flex: 1 1 0%;
+    min-width: max-content;
+  }
+  /* A message next to the buttons gets its own line */
+  & > p {
+    flex: 1 0 100%;
+  }
+}
+@utility action-row-end {
+  display: flex;
+  flex-flow: row wrap-reverse;
+  & > [data-slot="button"]:not([data-size^="icon"], :only-child) {
+    flex: 1 1 0%;
+    min-width: max-content;
+  }
+  /* A message next to the buttons goes above them */
+  & > p {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+
 @layer utilities {
   /* Purple-to-pink brand gradient for highlights */
   .bg-brand-gradient {

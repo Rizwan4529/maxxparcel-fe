@@ -216,7 +216,7 @@ function AnnouncementEditor({ settings, canEdit }: { settings: PagesSettings; ca
           </div>
         </fieldset>
         {canEdit && (
-          <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 md:col-span-2 max-sm:action-row-end">
             {dirty && (
               <Button type="button" variant="ghost" onClick={reset}>
                 Discard changes
@@ -355,7 +355,7 @@ function PolicyEditor({ settings, canEdit }: { settings: PagesSettings; canEdit:
         )}
 
         {canEdit && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-sm:action-row-end">
             {isDirty(kind) && (
               <Button type="button" variant="ghost" onClick={() => load(saved(kind))}>
                 Discard changes

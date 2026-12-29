@@ -295,7 +295,7 @@ function CategoryForm({ category, parentId, categories, onDone }: { category: Ca
         </FieldShell>
       </fieldset>
 
-      <div className="flex justify-end gap-2 border-t pt-4">
+      <div className="flex justify-end gap-2 max-sm:action-row-end border-t pt-4">
         <Button type="button" variant="ghost" className="h-11 px-4" onClick={onDone}>
           Cancel
         </Button>

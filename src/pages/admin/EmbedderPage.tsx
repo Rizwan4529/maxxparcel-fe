@@ -263,7 +263,7 @@ export default function EmbedderPage() {
               <div className="grid place-items-center rounded-xl bg-lavender p-4">
                 <img src={previewing.image} alt={previewing.name ?? ""} className="max-h-[60vh] max-w-full object-contain" />
               </div>
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-wrap justify-end gap-2 max-sm:action-row-end">
                 <Button variant="outline" size="lg" onClick={() => copy(previewing.image, "Image link")}>
                   <Link2 data-icon="inline-start" /> Copy image link
                 </Button>

@@ -385,7 +385,7 @@ function FaqForm({
         </span>
         <Switch checked={live} onCheckedChange={setLive} />
       </label>
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex justify-end gap-2 max-sm:action-row-end pt-2">
         <Button type="button" variant="outline" size="xl" onClick={onDone}>
           Cancel
         </Button>

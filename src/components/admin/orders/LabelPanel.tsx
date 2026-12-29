@@ -142,7 +142,7 @@ function BoughtLabel({ shipment, canShip }: { shipment: Shipment; canShip: boole
               <p className="mt-2 text-sm text-muted-foreground">Print it from there and stick it on the parcel.</p>
             </>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-3 flex flex-wrap gap-2 max-sm:action-row">
             <Button size="sm" variant="outline" disabled={reprint.isPending} onClick={() => reprint.mutate(shipment.id)}>
               {reprint.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}{" "}
               {shipment.label_url ? "It won't open? Get it again" : "Get the label"}
@@ -247,7 +247,7 @@ function ManualTracking({ order, open, setOpen }: { order: OrderDetail; open: bo
         <input value={number} onChange={(e) => setNumber(e.target.value)} className={cn(inputClass, "font-mono")} placeholder="On the post office receipt" autoFocus />
       </label>
       <p className="text-sm text-muted-foreground">{shipped ? "The customer gets an email with the tracking number." : "This marks the order as shipped and emails the customer the tracking number."}</p>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:action-row">
         <Button type="submit" size="xl" data-guide={G.trackingSave} disabled={!number.trim() || save.isPending}>
           {save.isPending && <Loader2 className="animate-spin" data-icon="inline-start" />} {shipped ? "Save tracking number" : "Save and mark as shipped"}
         </Button>
@@ -515,11 +515,11 @@ function LabelForm({
               This spends <strong className="tabular-nums">{formatPrice(Number(chosen.price))}</strong> on postage, marks the order as shipped and emails the customer the tracking number.
             </p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button size="xl" className="max-sm:w-full" data-guide={G.buyLabel} onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
+          <div className="mt-3 flex flex-wrap gap-2 max-sm:action-row">
+            <Button size="xl" data-guide={G.buyLabel} onClick={() => shipment && rateId && buy.mutate({ shipmentId: shipment.id, rateId })} disabled={!rateId || buy.isPending}>
               {buy.isPending ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <PackageCheck data-icon="inline-start" />} Buy label
             </Button>
-            <Button size="xl" variant="ghost" className="max-sm:w-full" onClick={reset}>
+            <Button size="xl" variant="ghost" onClick={reset}>
               Change package
             </Button>
           </div>

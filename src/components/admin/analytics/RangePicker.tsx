@@ -81,7 +81,7 @@ export function RangePicker({
               </label>
             </div>
             {invalid && draft.from && draft.to && <p className="mt-2 text-xs text-destructive">The start date must be on or before the end date.</p>}
-            <div className="mt-4 flex justify-end gap-2">
+            <div className="mt-4 flex justify-end gap-2 max-sm:action-row-end">
               <Button type="button" variant="ghost" className="h-9 rounded-btn" onClick={() => setOpen(false)}>
                 Cancel
               </Button>

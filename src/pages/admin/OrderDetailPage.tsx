@@ -147,13 +147,13 @@ function Order({ order }: { order: OrderDetail }) {
             {canEdit ? (
             <>
               {next.length > 0 && (
-                <Button size="xl" variant="outline" onClick={() => setChanging({ status: null })}>
+                <Button size="xl" variant="outline" className="max-sm:px-2.5! max-sm:text-sm" onClick={() => setChanging({ status: null })}>
                   Change status
                 </Button>
               )}
               {canRefund && (
-                <Button size="xl" variant="outline" data-guide={G.cancelRefund} onClick={() => setCancelling(true)}>
-                  <Ban data-icon="inline-start" /> Cancel and refund
+                <Button size="xl" variant="outline" className="max-sm:px-2.5! max-sm:text-sm" data-guide={G.cancelRefund} onClick={() => setCancelling(true)}>
+                  <Ban data-icon="inline-start" className="max-sm:hidden" /> Cancel and refund
                 </Button>
               )}
               <DropdownMenu>

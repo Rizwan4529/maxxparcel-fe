@@ -131,7 +131,7 @@ export default function ContactPage() {
               <p className="mx-auto mt-2 max-w-md text-muted-foreground">
                 We'll reply to <strong className="text-foreground">{sentTo}</strong>. While you wait, the answer might already be in our help centre.
               </p>
-              <div className="mt-7 flex flex-wrap justify-center gap-3">
+              <div className="mt-7 flex flex-wrap justify-center gap-3 max-sm:w-full max-sm:action-row">
                 <Button size="xl" asChild>
                   <Link to="/faq">Browse the FAQ</Link>
                 </Button>

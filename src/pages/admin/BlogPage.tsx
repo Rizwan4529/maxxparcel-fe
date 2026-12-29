@@ -313,7 +313,7 @@ function CategoryForm({ category, onDone }: { category: BlogCategoryRow | null; 
         Show in the blog's filter
         <Switch checked={active} onCheckedChange={setActive} />
       </label>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2 max-sm:action-row-end">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>

@@ -554,7 +554,7 @@ function Decide({ r, onDone }: { r: OrderRequestRow; onDone: () => void }) {
         <span className="mb-1.5 block text-xs font-semibold text-muted-foreground">Staff note (only staff see it)</span>
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="rounded-xl" />
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 max-sm:action-row">
         {pending ? (
           <>
             <Button size="lg" data-guide={G.requestApprove} disabled={act.isPending} onClick={() => setConfirm("approve")}>

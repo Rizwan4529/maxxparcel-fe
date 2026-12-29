@@ -241,7 +241,7 @@ export default function SubscribersPage() {
         description={open ? (open.account ? `Store customer ${open.account.name}` : "Signed up without a store account") : undefined}
         footer={
           open && (
-            <div className="flex flex-wrap justify-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2 max-sm:w-full max-sm:action-row-end">
               <Button variant="outline" className="text-destructive" onClick={() => setDeleting(open)}>
                 <Trash2 data-icon="inline-start" /> Delete for good
               </Button>

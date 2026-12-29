@@ -9,7 +9,7 @@ export function AdminPageHeader({ title, description, actions, className }: { ti
         <h1 className="text-2xl sm:text-3xl">{title}</h1>
         {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:action-row">{actions}</div>}
     </div>
   )
 }
