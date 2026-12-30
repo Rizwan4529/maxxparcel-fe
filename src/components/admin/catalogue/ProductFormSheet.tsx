@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Controller, useFieldArray, useForm, useWatch, type Control, type FieldErrors, type UseFormRegister } from "react-hook-form"
@@ -21,6 +21,7 @@ import {
   Rotate3d,
   SlidersHorizontal,
   Sparkles,
+  ArrowUpDown,
   Trash2,
   Truck,
   TriangleAlert,
@@ -36,6 +37,7 @@ import { RichTextEditor } from "@/components/admin/RichTextEditor"
 import { CoinPhotos } from "@/components/admin/catalogue/CoinPhotos"
 import { CoinTemplateButton } from "@/components/admin/catalogue/CoinTemplateButton"
 import { ProductStatePill } from "@/components/admin/catalogue/ProductStatePill"
+import { HeroReplaceDialog } from "@/components/admin/catalogue/HeroReplaceDialog"
 import {
   CATEGORIES_KEY,
   PRODUCTS_KEY,
@@ -45,6 +47,7 @@ import {
   listAuctionOptions,
   listCategories,
   listCountries,
+  listProducts,
   listTagOptions,
   saveProduct,
   uploadProductPhoto,
@@ -63,6 +66,19 @@ import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
 import { useCan } from "@/stores/admin-auth"
 import { cn } from "@/lib/utils"
+
+/** What each field is called, for "Price and Packed weight need fixing" under the form */
+const FIELD_LABELS: Partial<Record<keyof ProductFormValues, string>> = {
+  gallery: "Photos", front: "Front photo", back: "Back photo", side: "Edge photo", title: "Title", slug: "Link",
+  brand: "Brand", category: "Category", productType: "Type", shortDescription: "Summary", description: "Description",
+  badges: "Labels", tag: "Tag", saleMode: "How it's sold", auction: "Auction", auctionQueue: "Next auction",
+  price: "Price", discount: "Discount", discountEnd: "Discount end", cost: "Cost", sku: "SKU", gtin: "Barcode",
+  mpn: "Part number", trackStock: "Track stock", stock: "Stock", maxPerOrder: "Most per order",
+  shipWeight: "Packed weight", shipLength: "Length", shipWidth: "Width", shipHeight: "Height", shipNotes: "Packing notes",
+  deliveryTime: "Delivery time", included: "What's included", kickoffNotes: "After the order", specs: "Specs",
+  year: "Year", metal: "Metal", weight: "Weight", country: "Country", spin: "Spin settings", history: "History",
+  collectorNotes: "Collector notes", heroOrder: "Hero",
+}
 
 /**
  * Add or edit a product. "Add a product in under a minute": a photo, title, category and price are all that's needed;
@@ -145,6 +161,10 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
   const { simple } = useMenuMode()
   /** The text editors only read their value once: a new round shows what a template or the next coin put in */
   const [round, setRound] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  /** The pick a new hero pick replaces when the hero is full */
+  const [heroReplace, setHeroReplace] = useState<number | null>(null)
+  const [askReplace, setAskReplace] = useState(false)
 
   const {
     register,
@@ -186,7 +206,10 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
     // Left to the server unless it was typed, so a second coin with the same title gets a link of its own
     const slug = slugTouched ? values.slug : ""
     try {
-      const { message, data } = await saveProduct(product?.id ?? null, formToPayload({ ...values, slug }, { creating: !product, coin }))
+      const payload: Record<string, unknown> = formToPayload({ ...values, slug }, { creating: !product, coin })
+      // The hero was full: the pick chosen to make room
+      if (values.showInHero && heroReplace) payload.hero_replace = heroReplace
+      const { message, data } = await saveProduct(product?.id ?? null, payload)
       toast.success(message, { description: data.title })
       await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY })
       if (addAnother) {
@@ -203,7 +226,29 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
       setFormError(text)
       toast.error(text)
     }
+  }, (_errors, event) => {
+    // The sections with an error open on the next render: then the first wrong field is brought into view
+    const form = event?.target instanceof HTMLFormElement ? event.target : null
+    requestAnimationFrame(() => requestAnimationFrame(() => focusFirstError(form)))
   })
+
+  /** Scrolls to a field (its section is already open, as it has an error) and puts the cursor in it */
+  const focusField = (key: keyof ProductFormValues) => {
+    const form = formRef.current
+    const target =
+      form?.querySelector<HTMLElement>(`[name="${key}"]`) ??
+      form?.querySelector<HTMLElement>(`[data-field="${key}"] [aria-invalid="true"], [data-field="${key}"] input, [data-field="${key}"] button`)
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" })
+      target.focus({ preventScroll: true })
+    } else setFocus(key)
+  }
+  const focusFirstError = (form: HTMLFormElement | null) => {
+    const target = form?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form?.querySelector<HTMLElement>("[data-invalid] button[aria-expanded]")
+    if (!target) return
+    target.scrollIntoView({ behavior: "smooth", block: "center" })
+    target.focus({ preventScroll: true })
+  }
 
   const applyTemplate = async (template: CoinTemplate) => {
     const before = getValues()
@@ -238,6 +283,28 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
   const margin = cost && Number(price) > 0 ? Number(salePrice ?? price) - Number(cost) : null
   const tree = categoryTree(categories)
   const has = (...keys: (keyof ProductFormValues)[]) => keys.some((k) => !!errors[k])
+  const errorKeys = Object.keys(errors) as (keyof ProductFormValues)[]
+
+  // The hero: where this one is, how many are picked, and why customers wouldn't see it (worked out as you type)
+  const [stock, trackStock] = useWatch({ control, name: ["stock", "trackStock"] })
+  const heroMax = product?.hero?.max ?? 10
+  const wasPick = !!product?.hero?.position
+  const picks = useQuery({
+    queryKey: [...PRODUCTS_KEY, "hero-picks"],
+    queryFn: ({ signal }) => listProducts({ show_in_hero: "true", limit: 20, offset: 0, order_by: "id", order: "asc" }, signal),
+    enabled: !wasPick,
+    select: (r) => [...r.data].filter((row) => row.hero_position).sort((a, b) => a.hero_position! - b.hero_position!),
+  })
+  const heroPicks = (picks.data ?? []).filter((row) => row.id !== product?.id).map((row) => ({ id: row.id, title: row.title, image: row.thumbnail }))
+  const heroCount = wasPick ? product!.hero!.count : heroPicks.length
+  const heroPosition = wasPick ? product!.hero!.position : null
+  const heroFull = !wasPick && heroCount >= heroMax
+  const heroProblems = [
+    !published && "Hidden from the store (switch on \"Show on the store\")",
+    saleMode === "Auction" && "Sold at auction, not Buy It Now",
+    physical && trackStock && String(stock).trim() !== "" && Number(stock) < 1 && "Sold out",
+    !(gallery?.length || front) && "No photo",
+  ].filter(Boolean) as string[]
 
   // Each field once; the simple form and the full one below only arrange them differently
   const photosField = (
@@ -658,29 +725,68 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
     </div>
   )
   const homeFields = (
-    <>
-      <Controller
-        control={control}
-        name="isHome"
-        render={({ field }) => (
-          <ToggleRow label="Product of the week" hint="One product at a time; picking this one replaces the current pick." checked={field.value} onChange={field.onChange} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="showInHero"
-        render={({ field }) => (
-          <div className="space-y-3">
-            <ToggleRow label="Show in the homepage hero" hint="Up to 10 products rotate in the hero, lowest order first." checked={field.value} onChange={field.onChange} />
-            {field.value && <TextField label="Hero order" inputMode="numeric" wrapperClassName="max-w-40" error={errors.heroOrder?.message} {...register("heroOrder")} />}
-          </div>
-        )}
-      />
-    </>
+    <Controller
+      control={control}
+      name="showInHero"
+      render={({ field }) => (
+        <div className="space-y-2.5">
+          <ToggleRow
+            label="Show in the homepage hero"
+            hint="The hero rotates through up to 10 picks, in their order. The first is the product of the week; a new pick goes to the end."
+            checked={field.value}
+            onChange={(on) => {
+              if (on && heroFull) return setAskReplace(true)
+              if (!on) setHeroReplace(null)
+              field.onChange(on)
+            }}
+          />
+          {field.value && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/60 px-4 py-2.5 text-sm">
+              <span>
+                {heroPosition ? (
+                  <>
+                    Position <strong className="font-price">{heroPosition}</strong> of {heroCount} in the hero
+                    {heroPosition === 1 ? ": the product of the week" : ""}
+                  </>
+                ) : (
+                  <>
+                    Goes to the end: position <strong className="font-price">{heroCount + 1 - (heroReplace ? 1 : 0)}</strong> of {heroCount + 1 - (heroReplace ? 1 : 0)}
+                    {heroReplace ? `, replacing ${heroPicks.find((p) => p.id === heroReplace)?.title ?? "a pick"}` : ""}
+                  </>
+                )}
+              </span>
+              <Button type="button" size="sm" variant="outline" className="h-8 bg-card" asChild>
+                <Link to="/admin/settings?tab=homepage">
+                  <ArrowUpDown className="size-3.5" aria-hidden /> Change order
+                </Link>
+              </Button>
+            </div>
+          )}
+          {field.value && heroProblems.length > 0 && (
+            <p className="flex items-start gap-2 rounded-xl bg-warning/10 px-4 py-2.5 text-sm text-warning-ink">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <span>Customers won't see it in the hero until this is fixed: {heroProblems.join(" · ")}.</span>
+            </p>
+          )}
+          <HeroReplaceDialog
+            open={askReplace}
+            adding={title || (coins ? "This coin" : "This product")}
+            picks={heroPicks}
+            max={heroMax}
+            onCancel={() => setAskReplace(false)}
+            onReplace={(id) => {
+              setHeroReplace(id)
+              setAskReplace(false)
+              field.onChange(true)
+            }}
+          />
+        </div>
+      )}
+    />
   )
 
   return (
-    <form onSubmit={onSubmit} noValidate className="flex h-full min-h-0 flex-col">
+    <form ref={formRef} onSubmit={onSubmit} noValidate className="flex h-full min-h-0 flex-col">
       <LeaveGuard when={isDirty || uploading} />
       <SheetHeader className="border-b px-6 py-4 pr-14">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -894,7 +1000,19 @@ function ProductForm({ product, coins, categories, onDone }: { product: Product 
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t bg-card px-6 py-4 max-sm:action-row-end">
-        {Object.keys(errors).length > 0 && <p className="mr-auto text-sm text-error">Check the highlighted fields.</p>}
+        {errorKeys.length > 0 && (
+          <p role="alert" className="mr-auto text-sm text-error">
+            {errorKeys.map((key, i) => (
+              <span key={key}>
+                {i > 0 && (i === errorKeys.length - 1 ? " and " : ", ")}
+                <button type="button" className="font-semibold underline underline-offset-2 hover:no-underline" onClick={() => focusField(key)}>
+                  {FIELD_LABELS[key] ?? key}
+                </button>
+              </span>
+            ))}{" "}
+            {errorKeys.length === 1 ? "needs" : "need"} fixing
+          </p>
+        )}
         <Button type="button" variant="ghost" className="h-11 px-4" onClick={() => onDone()}>
           Cancel
         </Button>
@@ -935,7 +1053,7 @@ function Section({
   const open = toggled || invalid
   const id = `section-${title.toLowerCase().replace(/\W+/g, "-")}`
   return (
-    <section className={cn("rounded-2xl border bg-card shadow-soft", invalid && "border-error/40")}>
+    <section data-invalid={invalid || undefined} className={cn("rounded-2xl border bg-card shadow-soft", invalid && "border-error/40")}>
       <h3>
         <button
           type="button"

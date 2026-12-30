@@ -1,6 +1,6 @@
 import type { CategorySlug, Product, Category } from "@/data/types"
 import { api, apiAll } from "@/lib/api"
-import { toCategory, toProduct, type ApiCategory, type ApiProduct } from "@/data/adapters"
+import { PLACEHOLDER_IMAGE, toCategory, toProduct, type ApiCategory, type ApiProduct } from "@/data/adapters"
 
 export type * from "@/data/types"
 
@@ -101,12 +101,24 @@ export function searchProducts(query: string, list: Product[] = products) {
 
 export const bestSellers = () => [...products].sort((a, b) => b.soldCount - a.soldCount)
 
-/** The home page's "Product of the week": the admin's hero pick, else the biggest deal, else the best seller. */
-export function heroProduct() {
-  const picks = products.filter((p) => p.heroOrder !== undefined && isInStock(p))
-  if (picks.length) return [...picks].sort((a, b) => a.heroOrder! - b.heroOrder!)[0]
-  return flashDeals().find(isInStock) ?? bestSellers().find(isInStock) ?? products[0]
+/** Most products the homepage hero rotates through */
+export const HERO_LIMIT = 10
+
+/**
+ * The homepage hero, the same rule as the API (maxxparcel-be apps/marketplace/hero.py): the admin's picks a customer
+ * can buy and that have a photo, by position (ties: the earlier pick), at most 10. The first is the "Product of the
+ * week". With no picks: the biggest deal, else the best seller.
+ */
+export function heroProducts() {
+  const picks = products
+    .filter((p) => p.heroOrder !== undefined && isInStock(p) && p.images[0] !== PLACEHOLDER_IMAGE)
+    .sort((a, b) => a.heroOrder! - b.heroOrder! || Number(a.id) - Number(b.id))
+  if (picks.length) return picks.slice(0, HERO_LIMIT)
+  const one = flashDeals().find(isInStock) ?? bestSellers().find(isInStock) ?? products[0]
+  return one ? [one] : []
 }
+
+export const heroProduct = () => heroProducts()[0]
 
 export const flashDeals = () =>
   products.filter((p) => discountPercent(p) >= 10).sort((a, b) => discountPercent(b) - discountPercent(a))

@@ -138,23 +138,41 @@ export const sendTestEmail = (email?: string, sender?: EmailSenderKey) =>
 
 /* ---------- Homepage ---------- */
 
-export type HeroProduct = {
+/** A product on the homepage (a hero pick, or one an automatic section chose) */
+export type HomeProduct = {
   id: number
   title: string
   slug: string
   status: string
   type: string
   price: string
+  starting_price: string
   stock: number
   track_stock: boolean
+  published: boolean
   category: string | null
   image: string | null
+  /** 1 = first */
+  position: number
+  /** "Picked by you", "Automatic: 20% off" ... */
+  why: string
 }
+
+/** A hero pick: why it isn't shown to customers, if so (hidden, not for sale, sold out, no photo) */
+export type HeroProduct = HomeProduct & { problems: string[]; shown: boolean }
+
+/** A homepage section that fills itself (flash deals, the live auction, best sellers): view only */
+export type HomeSection = { key: string; title: string; rule: string; items: HomeProduct[]; more: number }
+
 export type HomeCategory = { id: number; name: string; slug: string; type: string; status: string; is_featured: boolean; icon: string }
-export type Homepage = { hero_max: number; featured_max: number; hero: HeroProduct[]; categories: HomeCategory[] }
+export type Homepage = { hero_max: number; featured_max: number; hero: HeroProduct[]; categories: HomeCategory[]; sections?: HomeSection[] }
 
 export const getHomepage = (signal?: AbortSignal) => adminRequest<Homepage>("misc/v1/homepage/", { signal }).then((r) => r.data)
-export const saveHomepage = (body: { hero?: number[]; categories?: { id: number; is_featured: boolean }[] }) =>
+/**
+ * `base`: the hero order the change started from. When someone else saved in the meantime nothing is saved and
+ * the API answers 409 with the latest homepage.
+ */
+export const saveHomepage = (body: { hero?: number[]; base?: number[]; categories?: { id: number; is_featured: boolean }[] }) =>
   adminRequest<Homepage>("misc/v1/homepage/", { method: "PATCH", body })
 
 /* ---------- Parcel presets ---------- */

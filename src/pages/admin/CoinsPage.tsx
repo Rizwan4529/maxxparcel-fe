@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
+import { HomepageBadge, HomepageButton } from "@/components/admin/catalogue/HomepageBits"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { DataTable } from "@/components/admin/DataTable"
 import { PermissionGate } from "@/components/admin/PermissionGate"
@@ -22,6 +23,7 @@ import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { AUCTIONS_KEY, listAuctions } from "@/lib/admin/auctions"
 import {
+  HOMEPAGE_FILTER_OPTIONS,
   CATEGORIES_KEY,
   PRODUCTS_KEY,
   bulkUpdateProducts,
@@ -222,7 +224,10 @@ export default function CoinsPage() {
         <div className="flex min-w-56 items-center gap-3">
           {picture(p, "size-11 rounded-full")}
           <div className="min-w-0">
-            <p className="line-clamp-1 font-semibold">{p.title}</p>
+            <p className="flex items-center gap-2">
+              <span className="line-clamp-1 font-semibold">{p.title}</span>
+              <HomepageBadge position={p.hero_position} />
+            </p>
             <p className="line-clamp-1 text-xs text-muted-foreground">{p.metal || p.sku || p.category?.name}</p>
           </div>
         </div>
@@ -314,6 +319,7 @@ export default function CoinsPage() {
           {picture(p, "size-16 rounded-full")}
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 leading-snug font-semibold">{p.title}</p>
+            <HomepageBadge position={p.hero_position} />
             <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{facts(p) || "No year or country yet"}</p>
             <div className="mt-1.5">
               <ProductStatePill state={p.state} />
@@ -403,7 +409,12 @@ export default function CoinsPage() {
             {VIEW_WORDS[view.key]}.{canCreate && <span className="max-sm:hidden"> Press N to add one.</span>}
           </>
         }
-        actions={addButton}
+        actions={
+          <>
+            <HomepageButton />
+            {addButton}
+          </>
+        }
       />
       <StatusTabs label="Coins" tabs={VIEWS} value={view.key} onChange={(key) => params.setFilters({ view: key || null })} />
       <DataTable
@@ -557,7 +568,7 @@ function CoinFilters({ params, tags }: { params: TableParams; tags: { id: number
           <FilterField label="Stock">
             {picker("stock_level", "Stock", "Any stock", [{ value: "low", name: "Low (1 to 5 left)" }, { value: "out", name: "Out of stock" }, { value: "in", name: "More than 5, or not counted" }], "w-full")}
           </FilterField>
-          <FilterField label="Homepage top">{picker("show_in_hero", "Homepage top", "Shown or not", [{ value: "true", name: "Shown at the top" }, { value: "false", name: "Not shown" }], "w-full")}</FilterField>
+          <FilterField label="Homepage">{picker("show_in_hero", "Homepage", "On the homepage or not", HOMEPAGE_FILTER_OPTIONS, "w-full")}</FilterField>
           {extra > 0 && (
             <Button variant="ghost" size="sm" className="text-primary" onClick={() => params.setFilters(Object.fromEntries(MORE_FILTERS.map((k) => [k, null])))}>
               Clear these filters

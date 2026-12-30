@@ -23,6 +23,7 @@ export const G = {
   homeDiscount: "home-discount",
   homeAnnouncement: "home-announcement",
   homeSales: "home-sales",
+  homeHomepage: "home-homepage",
   // "Refund or cancel an order" on Home asks two questions
   refundAsked: "refund-asked",
   refundSelf: "refund-self",
