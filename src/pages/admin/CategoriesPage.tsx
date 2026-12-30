@@ -5,16 +5,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowDown, ArrowUp, FolderPlus, FolderTree, GripVertical, Pencil, Plus, Star, Trash2 } from "lucide-react"
 import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
-import { SelectField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
-import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { CategorySheet } from "@/components/admin/catalogue/CategorySheet"
+import { DeleteCategoryDialog } from "@/components/admin/catalogue/DeleteCategoryDialog"
 import { CategoryIcon } from "@/components/shop/CategoryIcon"
 import { usePageMeta } from "@/hooks/use-page-meta"
-import { CATEGORIES_KEY, PRODUCTS_KEY, categoryTree, deleteCategory, listCategories, reorderCategories, type Category } from "@/lib/admin/catalogue"
+import { CATEGORIES_KEY, categoryTree, listCategories, reorderCategories, type Category } from "@/lib/admin/catalogue"
 import { P } from "@/lib/admin/permissions"
-import { useAdminMutation } from "@/lib/admin/query"
 import { errorMessage } from "@/lib/api"
 import { useCan } from "@/stores/admin-auth"
 import { cn } from "@/lib/utils"
@@ -168,12 +166,7 @@ export default function CategoriesPage() {
         onClose={() => setEditing(null)}
       />
 
-      <DeleteCategoryDialog
-        category={deleting}
-        categories={all}
-        onClose={() => setDeleting(null)}
-        onDeleted={() => void queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY })}
-      />
+      <DeleteCategoryDialog category={deleting} categories={all} onClose={() => setDeleting(null)} />
     </>
   )
 }
@@ -280,71 +273,5 @@ function CategoryItem({
       </div>
       {children}
     </Reorder.Item>
-  )
-}
-
-function DeleteCategoryDialog({
-  category,
-  categories,
-  onClose,
-  onDeleted,
-}: {
-  category: Category | null
-  categories: Category[]
-  onClose: () => void
-  onDeleted: () => void
-}) {
-  const [moveTo, setMoveTo] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const remove = useAdminMutation(({ id, target }: { id: number; target?: number }) => deleteCategory(id, target), {
-    invalidate: [CATEGORIES_KEY],
-    onSuccess: onDeleted,
-  })
-  const count = category?.products_count ?? 0
-  const options = categoryTree(categories.filter((c) => c.id !== category?.id && c.parent?.id !== category?.id)).flatMap((c) => [
-    { code: String(c.id), name: c.name },
-    ...c.children.filter((s) => s.id !== category?.id).map((s) => ({ code: String(s.id), name: `— ${s.name}` })),
-  ])
-
-  return (
-    <ConfirmDialog
-      open={category !== null}
-      onOpenChange={(o) => {
-        if (!o) {
-          setMoveTo("")
-          setError(null)
-          onClose()
-        }
-      }}
-      title={`Delete “${category?.name ?? ""}”?`}
-      confirmLabel={count ? "Move products and delete" : "Delete"}
-      description={`${
-        category?.children_count
-          ? `Its ${category.children_count} sub-categor${category.children_count === 1 ? "y moves" : "ies move"} up to the top level. `
-          : ""
-      }${count ? `It still has ${count} ${count === 1 ? "product: pick where it should go." : "products: pick where they should go."}` : "It has no products. This can't be undone."}`}
-      onConfirm={async () => {
-        if (!category) return
-        if (count && !moveTo) {
-          setError("Choose where the products go.")
-          throw new Error("missing target")
-        }
-        await remove.mutateAsync({ id: category.id, target: count ? Number(moveTo) : undefined })
-        setMoveTo("")
-      }}
-    >
-      {count > 0 && (
-        <SelectField
-          label="Move its products to"
-          value={moveTo}
-          error={error ?? undefined}
-          onChange={(e) => {
-            setMoveTo(e.target.value)
-            setError(null)
-          }}
-          options={[{ code: "", name: "Choose a category" }, ...options]}
-        />
-      )}
-    </ConfirmDialog>
   )
 }

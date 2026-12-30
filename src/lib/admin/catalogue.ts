@@ -1,5 +1,5 @@
 import { adminRequest } from "@/lib/admin/api"
-import { deleteQuery } from "@/lib/admin/force-delete"
+import { deleteQuery, type BlockedItem } from "@/lib/admin/force-delete"
 
 /** Admin catalogue API: products (marketplace/v1/product/), categories and the pickers they use. */
 
@@ -151,6 +151,23 @@ export const reorderCategories = (ids: number[]) => adminRequest("marketplace/v1
 
 export const deleteCategory = (id: number, moveTo?: number) =>
   adminRequest("marketplace/v1/category/", { method: "DELETE", query: { id, ...(moveTo ? { move_to: moveTo } : {}) } })
+
+/** What deleting categories with their products does (changes nothing) */
+export type CategoryDeletePreview = {
+  categories: { id: number; name: string; products: number }[]
+  /** Sub-categories (any depth) that go too */
+  children: { id: number; name: string; parent: number; products: number }[]
+  products: number
+  first_products: string[]
+  /** Products that need care (live bids, unpaid wins) or can't be deleted right now */
+  blocked: BlockedItem[]
+  can_delete: boolean
+}
+export const categoryDeletePreview = async (ids: number[], signal?: AbortSignal) =>
+  (await adminRequest<CategoryDeletePreview>("marketplace/v1/category/delete/preview/", { query: { id: ids.length === 1 ? ids[0] : JSON.stringify(ids) }, signal })).data
+/** The categories, their sub-categories and every product in them (the safe forced product delete) */
+export const deleteCategoriesWithProducts = (ids: number[]) =>
+  adminRequest<{ categories: number; products: number }>("marketplace/v1/category/", { method: "DELETE", query: { id: ids.length === 1 ? ids[0] : JSON.stringify(ids), with_products: "true" } })
 
 export const listTagOptions = async (signal?: AbortSignal) =>
   (await adminRequest<TagRef[]>("misc/v1/tag/", { query: { limit: 200, offset: 0, order: "asc", order_by: "name" }, signal })).data
