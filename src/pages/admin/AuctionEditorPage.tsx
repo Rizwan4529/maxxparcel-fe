@@ -14,7 +14,9 @@ import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { errorMessage } from "@/lib/api"
 import { lotError, toDraftLot, toLotInput, type DraftLot } from "@/lib/admin/auction-lots"
-import { AUCTIONS_KEY, getAuctionLots, saveAuction, saveAuctionLots, type AuctionRow, type BidRule } from "@/lib/admin/auctions"
+import { AUCTIONS_KEY, getAuctionLots, removeAuctionLot, saveAuction, saveAuctionLots, type AuctionRow, type BidRule } from "@/lib/admin/auctions"
+import { PRODUCTS_KEY } from "@/lib/admin/catalogue"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
 import { dateToStore, formatLocal, formatStore, runLength, storeToDate, visitorIsElsewhere } from "@/lib/admin/store-time"
@@ -70,6 +72,8 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
   const isNew = !auction
   const status = auction?.status ?? "Draft"
   const unstarted = status === "Draft" || status === "Scheduled"
+  // A live auction's products are locked; one can still be taken out, and the server says first what that does
+  const takeOut = useForceDelete({ run: ([product], force) => removeAuctionLot(auction?.id ?? 0, product, force), noun: { one: "product", many: "products" }, invalidate: [AUCTIONS_KEY, PRODUCTS_KEY] })
   const [window0] = useState(defaultWindow)
 
   const [title, setTitle] = useState(auction?.title ?? "")
@@ -189,7 +193,7 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
           </Panel>
 
           <Panel icon={<Gavel />} title="Products in this auction" text={editable ? "In the order bidders see them." : "They're locked once the auction has started."}>
-            {!editable && <Note icon={<Lock />}>The auction has started, so products, starting bids and lowest prices stay as they are.</Note>}
+            {!editable && <Note icon={<Lock />}>The auction has started, so products, starting bids and lowest prices stay as they are. You can still take a product out: you'll see what happens to its bids first.</Note>}
             <LotsEditor
               lots={lots}
               onChange={(next) => {
@@ -198,7 +202,9 @@ function AuctionForm({ loaded }: { loaded: Loaded }) {
               }}
               editable={editable && !readOnly}
               showErrors={tried}
+              onTakeOut={auction && status === "Live" && canSave ? (lot) => void takeOut.start([lot.product.id]).catch(() => undefined) : undefined}
             />
+            {takeOut.dialog}
             {tried && errors.lots && (
               <p role="alert" className="text-[0.8rem] text-destructive">
                 {errors.lots}

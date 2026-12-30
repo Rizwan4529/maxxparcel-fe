@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { PersonAvatar } from "@/components/admin/people/PeopleBits"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { ROLES_KEY, STAFF_KEY, deleteRole, duplicateRole, listRoles, type RoleRow } from "@/lib/admin/people"
@@ -31,7 +32,8 @@ export default function RolesPage() {
     invalidate: [ROLES_KEY],
     onSuccess: (r) => canEdit && navigate(`/admin/roles/${r.id}`),
   })
-  const remove = useAdminMutation((id: number) => deleteRole(id), { invalidate: [ROLES_KEY, STAFF_KEY] })
+  // A role staff still have stays blocked: the second dialog says who and why
+  const remove = useForceDelete({ run: ([id]) => deleteRole(id), noun: { one: "role", many: "roles" }, invalidate: [ROLES_KEY, STAFF_KEY] })
 
   const list = [...(roles.data?.data ?? [])].sort((a, b) => Number(b.is_super) - Number(a.is_super))
 
@@ -165,8 +167,9 @@ export default function RolesPage() {
             ? `${deleting.staff_count === 1 ? "1 person has" : `${deleting.staff_count} people have`} this role. Give them another role first, or they'll lose admin access.`
             : "Nobody has this role, so nothing else changes."
         }
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        onConfirm={() => remove.start(deleting ? [deleting.id] : [])}
       />
+      {remove.dialog}
     </>
   )
 }

@@ -8,6 +8,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { HomepageBadge, HomepageButton } from "@/components/admin/catalogue/HomepageBits"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { DataTable } from "@/components/admin/DataTable"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { StatusTabs } from "@/components/admin/StatusTabs"
@@ -133,7 +134,7 @@ export default function CoinsPage() {
 
   const quickSave = useAdminMutation(({ id, body }: { id: number; body: Record<string, unknown> }) => saveProduct(id, body), { invalidate: [PRODUCTS_KEY] })
   const applyBulk = useAdminMutation(({ ids, change }: { ids: number[]; change: BulkChange }) => bulkUpdateProducts(ids, change), { invalidate: [PRODUCTS_KEY] })
-  const remove = useAdminMutation((ids: number[]) => deleteProducts(ids), { invalidate: [PRODUCTS_KEY] })
+  const remove = useForceDelete({ run: deleteProducts, noun: { one: "coin", many: "coins" }, invalidate: [PRODUCTS_KEY] })
   const makeCategory = useAdminMutation(
     () => {
       const body = new FormData()
@@ -508,9 +509,10 @@ export default function CoinsPage() {
         open={deleting !== null}
         onOpenChange={(o) => !o && setDeleting(null)}
         title={deleting && deleting.length > 1 ? `Delete ${deleting.length} coins?` : `Delete “${deleting?.[0]?.title ?? ""}”?`}
-        description="They're removed from the store and the admin lists. Past orders keep their copy. Coins in an auction can't be deleted."
-        onConfirm={() => remove.mutateAsync(deleting?.map((p) => p.id) ?? [])}
+        description="They're removed from the store and the admin lists. Past orders keep showing them. If any can't be deleted normally, you'll see why and can choose."
+        onConfirm={() => remove.start(deleting?.map((p) => p.id) ?? [])}
       />
+      {remove.dialog}
     </>
   )
 }

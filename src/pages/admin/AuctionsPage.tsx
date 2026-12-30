@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { DataTable } from "@/components/admin/DataTable"
 import { StatusTabs } from "@/components/admin/StatusTabs"
 import { EndAuctionDialog, StartAuctionDialog } from "@/components/admin/auctions/AuctionActionDialogs"
@@ -17,7 +18,7 @@ import { usePageMeta } from "@/hooks/use-page-meta"
 import {
   AUCTIONS_KEY,
   AUCTION_STAGES,
-  deleteAuction,
+  deleteAuctions,
   duplicateAuction,
   getOverview,
   listAuctions,
@@ -27,7 +28,8 @@ import {
 } from "@/lib/admin/auctions"
 import { G } from "@/lib/admin/guide-targets"
 import { P } from "@/lib/admin/permissions"
-import { runForEach, useAdminMutation } from "@/lib/admin/query"
+import { useAdminMutation } from "@/lib/admin/query"
+import { PRODUCTS_KEY } from "@/lib/admin/catalogue"
 import { adminColumnHelper } from "@/lib/admin/table"
 import { formatPrice, parseApiDate } from "@/lib/format"
 import { timeLeft } from "@/lib/admin/store-time"
@@ -55,12 +57,9 @@ export default function AuctionsPage() {
     invalidate: [AUCTIONS_KEY],
     onSuccess: (copy) => navigate(`/admin/auctions/${copy.id}`),
   })
-  const remove = useAdminMutation(
-    (list: AuctionRow[]) => (list.length === 1 ? deleteAuction(list[0].id) : runForEach(list, (a) => deleteAuction(a.id), (n) => `${n} auctions deleted`)),
-    { invalidate: [AUCTIONS_KEY] },
-  )
-  // Only auctions that never started and have no bids
-  const deletable = (a: AuctionRow) => canDelete && (a.status === "Draft" || a.status === "Scheduled") && a.total_bids === 0
+  // Auctions that ran (or have bids) are refused with why, and can then be deleted anyway
+  const remove = useForceDelete({ run: deleteAuctions, noun: { one: "auction", many: "auctions" }, invalidate: [AUCTIONS_KEY, PRODUCTS_KEY] })
+  const notStarted = (a: AuctionRow) => (a.status === "Draft" || a.status === "Scheduled") && a.total_bids === 0
 
   const stage = (params.filters.stage ?? "") as AuctionStage | ""
   const open = (a: AuctionRow) => navigate(a.status === "Ended" ? `/admin/auctions/${a.id}/results` : `/admin/auctions/${a.id}`)
@@ -103,7 +102,7 @@ export default function AuctionsPage() {
               <Square aria-hidden /> End now
             </DropdownMenuItem>
           )}
-          {deletable(a) && (
+          {canDelete && (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setDeleting([a])}>
@@ -270,10 +269,10 @@ export default function AuctionsPage() {
         bulkActions={
           canDelete
             ? (selected) => {
-                const list = selected.filter(deletable)
+                const list = selected
                 return list.length > 0 ? (
                   <Button size="sm" variant="outline" className="bg-card text-error hover:text-error" onClick={() => setDeleting(list)}>
-                    <Trash2 data-icon="inline-start" /> Delete {list.length < selected.length ? `${list.length} not started` : ""}
+                    <Trash2 data-icon="inline-start" /> Delete
                   </Button>
                 ) : null
               }
@@ -298,9 +297,14 @@ export default function AuctionsPage() {
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
         title={deleting && deleting.length > 1 ? `Delete ${deleting.length} auctions?` : `Delete “${deleting?.[0]?.title ?? ""}”?`}
-        description={`${deleting && deleting.length > 1 ? "Their" : "Its"} ${deleting?.reduce((n, a) => n + a.total_lots, 0) ?? 0} products go back to Buy It Now. This can't be undone.`}
-        onConfirm={() => (deleting ? remove.mutateAsync(deleting) : Promise.resolve())}
+        description={
+          deleting?.every(notStarted)
+            ? `${deleting.length > 1 ? "Their" : "Its"} ${deleting.reduce((n, a) => n + a.total_lots, 0)} products go back to Buy It Now. This can't be undone.`
+            : "Auctions that haven't started are deleted and their products go back to Buy It Now. For live or ended ones you'll see what happens first, and can choose."
+        }
+        onConfirm={() => remove.start(deleting?.map((a) => a.id) ?? [])}
       />
+      {remove.dialog}
     </>
   )
 }
