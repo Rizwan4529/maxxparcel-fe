@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 const money = "h-9 w-full rounded-lg border bg-card pl-6 pr-2 text-sm tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 aria-invalid:border-destructive disabled:bg-muted/50 disabled:text-muted-foreground"
 
 /** The auction's products: add from the catalogue, set the starting bid and lowest price, drag (or arrows) to reorder. */
-export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: DraftLot[]; onChange: (lots: DraftLot[]) => void; editable: boolean; showErrors: boolean }) {
+export function LotsEditor({ lots, onChange, editable, showErrors, onTakeOut }: { lots: DraftLot[]; onChange: (lots: DraftLot[]) => void; editable: boolean; showErrors: boolean; /** A live auction: take one product out (asks first, as its bids are cancelled) */ onTakeOut?: (lot: DraftLot) => void }) {
   const [picking, setPicking] = useState(false)
   const update = (id: number, patch: Partial<DraftLot>) => onChange(lots.map((l) => (l.product.id === id ? { ...l, ...patch } : l)))
   const move = (index: number, dir: -1 | 1) => {
@@ -66,6 +66,7 @@ export function LotsEditor({ lots, onChange, editable, showErrors }: { lots: Dra
                 onUpdate={(patch) => update(lot.product.id, patch)}
                 onMove={(dir) => move(index, dir)}
                 onRemove={() => onChange(lots.filter((l) => l.product.id !== lot.product.id))}
+                onTakeOut={onTakeOut && (() => onTakeOut(lot))}
               />
             ))}
           </Reorder.Group>
@@ -121,6 +122,7 @@ function LotRowItem({
   onUpdate,
   onMove,
   onRemove,
+  onTakeOut,
 }: {
   lot: DraftLot
   picking: boolean
@@ -133,6 +135,7 @@ function LotRowItem({
   onUpdate: (patch: Partial<DraftLot>) => void
   onMove: (dir: -1 | 1) => void
   onRemove: () => void
+  onTakeOut?: () => void
 }) {
   const controls = useDragControls()
   const locked = !editable || lot.totalBids > 0
@@ -219,6 +222,11 @@ function LotRowItem({
               className="text-muted-foreground hover:text-destructive"
             >
               <X />
+            </Button>
+          )}
+          {!editable && onTakeOut && (
+            <Button variant="ghost" size="sm" onClick={onTakeOut} className="text-muted-foreground hover:text-destructive" aria-label={`Take ${title} out of the auction`}>
+              <X data-icon="inline-start" /> Take out
             </Button>
           )}
         </div>

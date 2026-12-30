@@ -10,6 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { DataTable } from "@/components/admin/DataTable"
 import { DetailSheet } from "@/components/admin/DetailSheet"
 import { AccountStatePill, PersonAvatar } from "@/components/admin/people/PeopleBits"
@@ -55,7 +56,8 @@ export default function StaffPage() {
   const roles = useQuery({ queryKey: [...ROLES_KEY, "picker"], queryFn: ({ signal }) => listRoles({ limit: 200, offset: 0, order_by: "name", order: "asc" }, signal), staleTime: 60_000 })
 
   const toggle = useAdminMutation((id: number) => toggleStaff(id), { invalidate: [STAFF_KEY, ROLES_KEY] })
-  const remove = useAdminMutation((id: number) => removeStaff(id), { invalidate: [STAFF_KEY, ROLES_KEY] })
+  // Your own account and the last super admin stay blocked: the second dialog says why
+  const remove = useForceDelete({ run: ([id]) => removeStaff(id), noun: { one: "team member", many: "team members" }, invalidate: [STAFF_KEY, ROLES_KEY] })
   const resend = useAdminMutation((id: number) => resendInvite(id), { invalidate: [STAFF_KEY] })
   const status = params.filters.status ?? ""
 
@@ -273,8 +275,9 @@ export default function StaffPage() {
         title={deleting ? `Remove ${deleting.full_name || deleting.email}?` : ""}
         description="Their admin account is removed and they can't sign in. The activity log keeps what they did. To pause access instead, deactivate them."
         confirmLabel="Remove"
-        onConfirm={async () => deleting && remove.mutateAsync(deleting.id)}
+        onConfirm={() => remove.start(deleting ? [deleting.id] : [])}
       />
+      {remove.dialog}
       <ConfirmDialog
         open={resending !== null}
         onOpenChange={(o) => !o && setResending(null)}

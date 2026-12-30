@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
+import { useForceDelete } from "@/hooks/admin/use-force-delete"
 import { DataTable } from "@/components/admin/DataTable"
 import { PermissionGate } from "@/components/admin/PermissionGate"
 import { CampaignStatusPill, ProgressBar } from "@/components/admin/campaigns/CampaignBits"
@@ -61,7 +62,8 @@ export default function CampaignsPage() {
     invalidate: [CAMPAIGNS_KEY],
     onSuccess: (data, vars) => vars.action === "duplicate" && navigate(`/admin/campaigns/${data.id}/edit`),
   })
-  const remove = useAdminMutation((list: CampaignRow[]) => (list.length === 1 ? deleteCampaign(list[0].id) : runForEach(list, (c) => deleteCampaign(c.id), (n) => `${n} drafts deleted`)), { invalidate: [CAMPAIGNS_KEY] })
+  // A sent or sending campaign stays: the second dialog says why
+  const remove = useForceDelete({ run: (ids) => (ids.length === 1 ? deleteCampaign(ids[0]) : runForEach(ids, deleteCampaign, (n) => `${n} drafts deleted`)), noun: { one: "campaign", many: "campaigns" }, invalidate: [CAMPAIGNS_KEY] })
   const digest = useAdminMutation(() => buildDigest(), {
     invalidate: [CAMPAIGNS_KEY],
     onSuccess: (data) => data.built && data.id && navigate(`/admin/campaigns/${data.id}/edit`),
@@ -292,8 +294,9 @@ export default function CampaignsPage() {
         title={deleting && deleting.length > 1 ? `Delete ${deleting.length} drafts?` : `Delete "${deleting?.[0]?.name ?? "this draft"}"?`}
         description={deleting && deleting.length > 1 ? "The drafts and their content are removed for good." : "The draft and its content are removed for good."}
         confirmLabel={deleting && deleting.length > 1 ? "Delete drafts" : "Delete draft"}
-        onConfirm={async () => deleting && remove.mutateAsync(deleting)}
+        onConfirm={() => remove.start(deleting?.map((c) => c.id) ?? [])}
       />
+      {remove.dialog}
       <ConfirmDialog
         open={!!cancelling}
         onOpenChange={(o) => !o && setCancelling(null)}

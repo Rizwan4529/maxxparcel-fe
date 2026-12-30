@@ -1,5 +1,6 @@
 import { adminRequest } from "@/lib/admin/api"
 import type { ProductState, ProductType } from "@/lib/admin/catalogue"
+import { deleteQuery } from "@/lib/admin/force-delete"
 
 /** Admin auctions API: auctions, their lots, the live view, every bid and the results. */
 
@@ -118,6 +119,11 @@ export const saveAuction = (id: number | null, body: FormData | Record<string, u
   })
 
 export const deleteAuction = (id: number) => adminRequest("marketplace/v1/auction/", { method: "DELETE", query: { id } })
+/** One or more at once; a refused delete answers with why (lib/admin/force-delete), `force` deletes anyway */
+export const deleteAuctions = (ids: number[], force = false) => adminRequest("marketplace/v1/auction/", { method: "DELETE", query: deleteQuery(ids, force) })
+/** Takes one product out of an auction; in a live one only with `force` (its bids are cancelled) */
+export const removeAuctionLot = (auction: number, product: number, force = false) =>
+  adminRequest("marketplace/v1/auction/lots/", { method: "DELETE", query: { auction, product, ...(force ? { force: "true" } : {}) } })
 export const duplicateAuction = (id: number) => adminRequest<AuctionRow>("marketplace/v1/auction/duplicate/", { method: "POST", query: { id } })
 export const startAuction = (id: number) => adminRequest("marketplace/v1/auction/start/mock/", { method: "PATCH", query: { id } })
 export const endAuction = (id: number) => adminRequest("marketplace/v1/auction/end/mock/", { method: "PATCH", query: { id } })

@@ -1,4 +1,5 @@
 import { adminRequest } from "@/lib/admin/api"
+import { deleteQuery } from "@/lib/admin/force-delete"
 
 /** Admin catalogue API: products (marketplace/v1/product/), categories and the pickers they use. */
 
@@ -119,8 +120,8 @@ export const getProduct = async (id: number, signal?: AbortSignal) =>
 export const saveProduct = (id: number | null, body: Record<string, unknown>) =>
   adminRequest<Product>("marketplace/v1/product/", id ? { method: "PATCH", query: { id }, body } : { method: "POST", body })
 
-export const deleteProducts = (ids: number[]) =>
-  adminRequest("marketplace/v1/product/", { method: "DELETE", query: { id: ids.length === 1 ? ids[0] : JSON.stringify(ids) } })
+/** A refused delete answers with why (lib/admin/force-delete); `force` deletes anyway */
+export const deleteProducts = (ids: number[], force = false) => adminRequest("marketplace/v1/product/", { method: "DELETE", query: deleteQuery(ids, force) })
 
 export type BulkChange = {
   is_published?: boolean
