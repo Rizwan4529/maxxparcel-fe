@@ -207,7 +207,7 @@ function CategoryItem({
       className={cn("list-none rounded-2xl border bg-card shadow-soft", nested ? "p-2.5 shadow-none" : "p-3 sm:p-4")}
       whileDrag={{ scale: 1.01, boxShadow: "var(--shadow-lift)", zIndex: 10 }}
     >
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-3 max-sm:flex-wrap max-sm:gap-y-2 sm:gap-4">
         {draggable && (
           <button
             type="button"
@@ -243,7 +243,8 @@ function CategoryItem({
         >
           {count} {count === 1 ? "product" : "products"}
         </Link>
-        <div className="flex items-center">
+        {/* On phones the buttons get their own line, so they never cover the name or badges */}
+        <div className="flex shrink-0 items-center max-sm:w-full max-sm:justify-between max-sm:border-t max-sm:pt-2 max-sm:empty:hidden">
           {draggable && (
             <>
               <Button variant="ghost" size="icon-lg" className="size-9" onClick={() => onMove(-1)} disabled={index === 0} aria-label={`Move ${category.name} up`}>
