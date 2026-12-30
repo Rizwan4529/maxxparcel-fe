@@ -9,6 +9,7 @@ import { TextField } from "@/components/checkout/Fields"
 import { AdminAuthCard } from "@/components/admin/AdminAuthCard"
 import { adminLogin } from "@/lib/admin/api"
 import { errorMessage } from "@/lib/api"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { useIsStaffSignedIn } from "@/stores/admin-auth"
 
@@ -30,7 +31,13 @@ export default function AdminLoginPage() {
   const [serverError, setServerError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  if (signedIn) return <Navigate to={from.startsWith("/admin") ? from : "/admin"} replace />
+  if (signedIn)
+    return (
+      <>
+        <Navigate to={from.startsWith("/admin") ? from : "/admin"} replace />
+        <PageFallback />
+      </>
+    )
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()

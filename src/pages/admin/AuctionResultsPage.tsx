@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { AuctionStagePill } from "@/components/admin/auctions/AuctionPills"
 import { StoreTime } from "@/components/admin/auctions/StoreTime"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { errorMessage } from "@/lib/api"
 import { AUCTIONS_KEY, actOnUnsold, getResults, listAuctions, type AuctionResults, type ResultLot, type UnsoldAction } from "@/lib/admin/auctions"
@@ -33,19 +34,7 @@ export default function AuctionResultsPage() {
   })
   usePageMeta({ title: results.data ? `Results: ${results.data.auction.title}` : "Auction results", noindex: true })
 
-  if (results.isLoading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-16 w-2/3 animate-pulse rounded-2xl bg-muted" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-24 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
-        <div className="h-80 animate-pulse rounded-2xl bg-muted" />
-      </div>
-    )
-  }
+  if (results.isLoading) return <PageFallback />
   if (!results.data) {
     return (
       <div className="rounded-2xl border bg-card p-10 text-center">

@@ -23,6 +23,7 @@ import { shippingMethods } from "@/lib/pricing"
 import { serviceKickoff } from "@/lib/delivery"
 import { errorMessage } from "@/lib/api"
 import { formatPrice } from "@/lib/format"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 
 const dateFmt = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })
@@ -68,9 +69,7 @@ export default function OrderDetailPage() {
           </Button>
         </div>
       ) : !order ? (
-        <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground" role="status">
-          <Loader2 className="size-4 animate-spin" aria-hidden /> Loading your order...
-        </div>
+        <PageFallback />
       ) : (
         <OrderView order={order} reload={load} />
       )}

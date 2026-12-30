@@ -30,6 +30,7 @@ import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { LabelPanel } from "@/components/admin/orders/LabelPanel"
 import { NextStepBox } from "@/components/admin/orders/NextStepBox"
 import { ContentsTag, OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
   LABELS_KEY,
@@ -70,12 +71,7 @@ export default function OrderDetailPage() {
   const order = useQuery({ queryKey: [...ORDERS_KEY, "detail", orderId], queryFn: ({ signal }) => getOrder(orderId, signal) })
   usePageMeta({ title: order.data ? `Order ${order.data.order_number}` : "Order", noindex: true })
 
-  if (order.isPending)
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading the order" />
-      </div>
-    )
+  if (order.isPending) return <PageFallback />
   if (!order.data)
     return (
       <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">

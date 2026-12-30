@@ -1,7 +1,6 @@
 import type { ComponentType } from "react"
 import { createBrowserRouter, redirect } from "react-router-dom"
 import { RootLayout } from "@/components/layout/RootLayout"
-import { PageFallback } from "@/components/layout/PageFallback"
 import { fetchProduct, loadCatalog } from "@/data"
 import { loadStoreConfig } from "@/lib/store-config"
 import StoreErrorPage from "@/pages/StoreErrorPage"
@@ -20,7 +19,8 @@ const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({
 export const router = createBrowserRouter([
   {
     Component: RootLayout,
-    HydrateFallback: PageFallback,
+    // The loader in index.html covers the first load (src/main.tsx)
+    HydrateFallback: () => null,
     // The catalogue and the store's charges load once, before the first storefront page renders
     loader: async () => {
       await Promise.all([loadCatalog(), loadStoreConfig()])
@@ -73,7 +73,8 @@ export const router = createBrowserRouter([
   {
     path: "/admin",
     lazy: page(() => import("@/pages/admin/AdminLayout")),
-    HydrateFallback: PageFallback,
+    // The loader in index.html covers the first load (src/main.tsx)
+    HydrateFallback: () => null,
     ErrorBoundary: AdminErrorPage,
     children: [
       { index: true, lazy: page(() => import("@/pages/admin/AdminHomePage")) },

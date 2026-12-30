@@ -10,6 +10,7 @@ import { AuctionStagePill } from "@/components/admin/auctions/AuctionPills"
 import { BidRulePicker } from "@/components/admin/auctions/BidRulePicker"
 import { LotsEditor } from "@/components/admin/auctions/LotsEditor"
 import { FieldShell, TextField, inputClass } from "@/components/checkout/Fields"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { errorMessage } from "@/lib/api"
 import { lotError, toDraftLot, toLotInput, type DraftLot } from "@/lib/admin/auction-lots"
@@ -39,12 +40,7 @@ export default function AuctionEditorPage() {
 
   if (!canRead) return <AccessDenied />
   if (id === null) return <AuctionForm key="new" loaded={{ auction: null, editable: true, lots: picked ?? [] }} />
-  if (data.isLoading)
-    return (
-      <div className="grid h-80 place-items-center text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-label="Loading auction" />
-      </div>
-    )
+  if (data.isLoading) return <PageFallback />
   if (!data.data)
     return (
       <div className="rounded-2xl border bg-card p-10 text-center">

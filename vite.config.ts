@@ -5,6 +5,7 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig, loadEnv } from 'vite'
+import { bootLoader } from './vite-loader.ts'
 import { seoFiles } from './vite-seo.ts'
 
 // https://vite.dev/config/
@@ -35,6 +36,7 @@ export default defineConfig(({ mode }) => {
       react(),
       babel({ presets: [reactCompilerPreset()] }),
       tailwindcss(),
+      bootLoader(),
       seoFiles({ siteUrl, apiUrl }),
     ],
     build: {

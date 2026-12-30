@@ -3,6 +3,7 @@ import { Outlet, ScrollRestoration, useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
 import { SiteHeader } from "@/components/layout/SiteHeader"
 import { SiteFooter } from "@/components/layout/SiteFooter"
+import { NavigationLoader } from "@/components/layout/NavigationLoader"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav"
 import { CartDrawer } from "@/components/cart/CartDrawer"
@@ -34,18 +35,21 @@ export function RootLayout() {
       </a>
       <AnnouncementBar />
       <SiteHeader />
-      <motion.main
-        id="main"
-        key={location.pathname}
-        className="flex-1"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: "easeOut" }}
-      >
-        <Suspense fallback={<PageFallback />}>
-          <Outlet />
-        </Suspense>
-      </motion.main>
+      <div className="relative flex flex-1 flex-col">
+        <motion.main
+          id="main"
+          key={location.pathname}
+          className="flex-1"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+        >
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
+        </motion.main>
+        <NavigationLoader />
+      </div>
       <SiteFooter />
       <MobileBottomNav />
       <CartDrawer />

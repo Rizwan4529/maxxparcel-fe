@@ -7,6 +7,7 @@ import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { RichTextEditor } from "@/components/admin/RichTextEditor"
 import { RichText } from "@/components/content/RichText"
+import { ParcelLoader } from "@/components/brand/ParcelLoader"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { POLICY_PAGES, type PolicyKind } from "@/data/policies"
 import { BUSINESS_KEY, getBusinessSettings, plainText, saveBusinessSettings, type PagesSettings } from "@/lib/admin/content"
@@ -42,8 +43,8 @@ export default function PagesPage() {
         description="The returns, shipping, terms and privacy pages, and the strip shown above the store's header."
       />
       {settings.isPending ? (
-        <div className="grid min-h-60 place-items-center">
-          <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading pages" />
+        <div className="grid min-h-80 place-items-center">
+          <ParcelLoader />
         </div>
       ) : !settings.data ? (
         <div className="rounded-2xl border border-dashed bg-card px-6 py-14 text-center">

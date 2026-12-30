@@ -8,7 +8,6 @@ import {
   Gavel,
   History,
   KeyRound,
-  Loader2,
   LockOpen,
   Mail,
   MailCheck,
@@ -28,6 +27,7 @@ import { HistoryLink } from "@/components/admin/HistoryLink"
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog"
 import { OrderStatusPill, PaymentText } from "@/components/admin/orders/OrderPills"
 import { AccountStatePill, NewsletterText, PersonAvatar } from "@/components/admin/people/PeopleBits"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import type { OrderStatus, PaymentState } from "@/lib/admin/orders"
 import { CUSTOMERS_KEY, customerAction, getCustomer, type CustomerAction, type CustomerDetail } from "@/lib/admin/people"
@@ -47,12 +47,7 @@ export default function CustomerDetailPage() {
   const customer = useQuery({ queryKey: [...CUSTOMERS_KEY, "detail", customerId], queryFn: ({ signal }) => getCustomer(customerId, signal) })
   usePageMeta({ title: customer.data ? customer.data.full_name || customer.data.email : "Customer", noindex: true })
 
-  if (customer.isPending)
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading the customer" />
-      </div>
-    )
+  if (customer.isPending) return <PageFallback />
   if (!customer.data)
     return (
       <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">
