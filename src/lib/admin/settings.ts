@@ -110,8 +110,31 @@ export function imageForm(field: "logo_image" | "favicon_image", file: File | nu
   return form
 }
 
-export const sendTestEmail = (email?: string) =>
-  adminRequest<{ email: string }>("misc/v1/business/test-email/", { method: "POST", body: email ? { email } : {} })
+/** Who each kind of email comes from (the API chooses it by email template) */
+export type EmailSenderKey = "order" | "default" | "newsletter" | "campaign"
+export type EmailSender = {
+  key: EmailSenderKey
+  label: string
+  /** The .env setting that holds the address */
+  setting: string
+  /** The From it sends with now, e.g. "Maxxparcel <orders@maxxparcel.com>" */
+  from: string
+  /** Not set on the server: it uses the "Everything else" address */
+  fallback: boolean
+  /** The email templates that use it (C11-OrderPaymentSuccessful...) */
+  templates: string[]
+}
+export type EmailSenders = { senders: EmailSender[]; reply_to: string }
+
+export const EMAIL_SENDERS_KEY = ["admin", "settings", "email-senders"] as const
+export const getEmailSenders = (signal?: AbortSignal) =>
+  adminRequest<EmailSenders>("misc/v1/business/test-email/", { signal }).then((r) => r.data)
+
+export const sendTestEmail = (email?: string, sender?: EmailSenderKey) =>
+  adminRequest<{ email: string; sender: EmailSenderKey; from: string }>("misc/v1/business/test-email/", {
+    method: "POST",
+    body: { ...(email ? { email } : {}), ...(sender ? { sender } : {}) },
+  })
 
 /* ---------- Homepage ---------- */
 
