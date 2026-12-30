@@ -265,3 +265,9 @@ Waiting on Rizwi:
 - New group actions: delete auctions that never started, posts, draft campaigns and subscribers; mark app errors fixed or ignored; put returned products back on sale; show, hide or delete FAQs; close, reopen or delete messages; take products out of an auction. They run one request at a time (`runForEach`) and say how many failed.
 - On purpose only Excel: customers, staff, bids, requests, activity, email activity, blocked emails. Not covered: categories (deleting one asks where its products go) and notifications.
 - Deleting messages needs the backend branch `fix/delete-customer-message` (it answered 500 before).
+
+## Page loader (2026-12-30)
+- The parcel from the logo hops along with its speed lines whenever a page loads, in the shop and the admin (replaces the grey boxes). Light and dark colours; with "reduce motion" on, the logo only fades gently.
+- One design, src/components/brand/parcel-loader.css and .html. vite-loader.ts puts both into index.html (`#boot-loader`), so the loader shows before any JavaScript; src/main.tsx fades it out once the first page is ready.
+- Inside the app: `NavigationLoader` covers the page area while the next page loads (header and menus stay), `PageFallback` stands in for a page that waits for its data, `ParcelLoader` is the parcel alone. They wait 0.18 s first, so quick pages show no loader.
+- Lists, cards and tables that fill in inside a page keep their own placeholders.

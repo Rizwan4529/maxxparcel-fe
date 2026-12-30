@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { NavigationLoader } from "@/components/layout/NavigationLoader"
 import { PageFallback } from "@/components/layout/PageFallback"
 import { ThemeToggle } from "@/components/theme/ThemeToggle"
 import { AdminBottomBar } from "@/components/admin/shell/AdminBottomBar"
@@ -36,7 +37,13 @@ const COLLAPSED_KEY = "maxxparcel-admin-collapsed"
 export default function AdminLayout() {
   const signedIn = useAdminAuthStore((s) => Boolean(s.user && s.accessToken))
   const location = useLocation()
-  if (!signedIn) return <Navigate to="/admin/login" replace state={{ from: location.pathname + location.search }} />
+  if (!signedIn)
+    return (
+      <>
+        <Navigate to="/admin/login" replace state={{ from: location.pathname + location.search }} />
+        <PageFallback />
+      </>
+    )
   return (
     <QueryClientProvider client={adminQueryClient}>
       <AdminShell />
@@ -120,7 +127,7 @@ function AdminShell() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <header className="glass sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-1.5 border-b px-4 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-6">
           <Link to="/admin" aria-label="Admin home" className="shrink-0 md:hidden">
             <Logo variant="icon" />
@@ -208,6 +215,7 @@ function AdminShell() {
             )}
           </Suspense>
         </main>
+        <NavigationLoader />
       </div>
 
       <AdminBottomBar onSignOut={() => void signOut()} />

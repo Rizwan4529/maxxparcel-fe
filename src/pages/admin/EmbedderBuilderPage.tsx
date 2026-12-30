@@ -10,6 +10,7 @@ import { PermissionGate } from "@/components/admin/PermissionGate"
 import { HtmlWorkbench } from "@/components/admin/embedder/HtmlWorkbench"
 import { ProductList } from "@/components/admin/embedder/ProductList"
 import { SendEmailDialog } from "@/components/admin/embedder/SendEmailDialog"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
   CARD_STYLE_FIELDS,
@@ -69,11 +70,11 @@ export default function EmbedderBuilderPage() {
     enabled: imageIds.length > 0 && (!savedId || saved.data?.kind === "Web"),
   })
 
-  if (savedId !== null && saved.isPending) return <LoadingState />
+  if (savedId !== null && saved.isPending) return <PageFallback />
   if (savedId !== null && (saved.isError || !saved.data))
     return <Problem title="This saved HTML isn't available" text={errorMessage(saved.error) || "It may have been deleted."} />
   if (!savedId && imageIds.length === 0) return <Problem title="No images picked" text="Select one or more images on the Images tab, then choose Generate code." />
-  if (images.isPending && images.fetchStatus !== "idle") return <LoadingState />
+  if (images.isPending && images.fetchStatus !== "idle") return <PageFallback />
 
   return <Builder key={savedId ?? imageIds.join(",")} saved={saved.data ?? null} images={images.data ?? []} />
 }
@@ -386,14 +387,6 @@ function NameForm({ onCancel, onSave, pending, suggestion }: { onCancel: () => v
         </Button>
       </DialogFooter>
     </form>
-  )
-}
-
-function LoadingState() {
-  return (
-    <div className="grid min-h-[50vh] place-items-center text-muted-foreground">
-      <Loader2 className="size-6 animate-spin" aria-label="Loading" />
-    </div>
   )
 }
 

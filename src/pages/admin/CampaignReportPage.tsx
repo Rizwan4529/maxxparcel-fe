@@ -11,6 +11,7 @@ import { DetailSheet } from "@/components/admin/DetailSheet"
 import { EmailFrame, EmailWidthToggle, emailBackdrop, type EmailWidth } from "@/components/admin/EmailFrame"
 import { CampaignStatusPill, ProgressBar } from "@/components/admin/campaigns/CampaignBits"
 import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
   BANNER_FIELDS,
@@ -77,17 +78,7 @@ export default function CampaignReportPage() {
   })
 
   const c = campaign.data
-  if (campaign.isPending)
-    return (
-      <div className="space-y-4">
-        <div className="h-10 w-72 animate-pulse rounded-xl bg-muted" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-muted" />
-          ))}
-        </div>
-      </div>
-    )
+  if (campaign.isPending) return <PageFallback />
   if (!c)
     return (
       <div className="rounded-2xl border border-dashed bg-card px-6 py-14 text-center">

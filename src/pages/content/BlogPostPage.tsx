@@ -8,6 +8,7 @@ import { PostCard } from "@/components/content/PostCard"
 import { LinkedInIcon, XIcon } from "@/components/icons/PaymentIcons"
 import { Logo } from "@/components/brand/Logo"
 import { Button } from "@/components/ui/button"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { ApiError, errorMessage } from "@/lib/api"
 import { getPost, getPosts, postDate, postIdFromParam, postPath, readingMinutes, type BlogPost } from "@/lib/content"
@@ -131,21 +132,7 @@ export default function BlogPostPage() {
     )
   }
 
-  if (!post) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6" aria-busy="true" aria-label="Loading article">
-        <div className="h-4 w-40 animate-pulse rounded bg-muted" />
-        <div className="mt-8 h-10 w-4/5 animate-pulse rounded-lg bg-muted" />
-        <div className="mt-3 h-10 w-3/5 animate-pulse rounded-lg bg-muted" />
-        <div className="mt-8 aspect-[16/9] animate-pulse rounded-[28px] bg-muted" />
-        <div className="mt-8 space-y-3">
-          {Array.from({ length: 5 }, (_, i) => (
-            <div key={i} className="h-4 animate-pulse rounded bg-muted" />
-          ))}
-        </div>
-      </div>
-    )
-  }
+  if (!post) return <PageFallback />
 
   const date = postDate(post)
 

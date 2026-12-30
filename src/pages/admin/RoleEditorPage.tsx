@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { PersonAvatar } from "@/components/admin/people/PeopleBits"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { buildMatrix, type MatrixRow, type MatrixSection } from "@/lib/admin/permission-groups"
 import { ROLES_KEY, getRole, listPermissions, saveRole, type RoleDetail } from "@/lib/admin/people"
@@ -32,12 +33,7 @@ export default function RoleEditorPage() {
   const permissions = useQuery({ queryKey: ["admin", "permissions"], queryFn: ({ signal }) => listPermissions(signal), staleTime: 5 * 60_000 })
   usePageMeta({ title: isNew ? "New role" : role.data ? `${role.data.name} role` : "Role", noindex: true })
 
-  if ((!isNew && role.isPending) || permissions.isPending)
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading the role" />
-      </div>
-    )
+  if ((!isNew && role.isPending) || permissions.isPending) return <PageFallback />
   if ((!isNew && !role.data) || !permissions.data)
     return (
       <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">

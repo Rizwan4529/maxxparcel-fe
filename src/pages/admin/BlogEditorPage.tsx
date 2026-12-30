@@ -10,6 +10,7 @@ import { TextField } from "@/components/checkout/Fields"
 import { AdminPageHeader } from "@/components/admin/AdminPage"
 import { PostStatePill } from "@/components/admin/content/PostStatePill"
 import { RichTextEditor } from "@/components/admin/RichTextEditor"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import { BLOG_CATEGORIES_KEY, POSTS_KEY, getPost, listBlogCategories, plainText, postState, savePost, type PostRow } from "@/lib/admin/content"
 import { P } from "@/lib/admin/permissions"
@@ -37,12 +38,7 @@ export default function BlogEditorPage() {
   const post = useQuery({ queryKey: [...POSTS_KEY, "detail", postId], queryFn: ({ signal }) => getPost(postId!, signal), enabled: !isNew })
   usePageMeta({ title: isNew ? "New post" : post.data?.title || "Post", noindex: true })
 
-  if (!isNew && post.isPending)
-    return (
-      <div className="grid min-h-80 place-items-center">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label="Loading the post" />
-      </div>
-    )
+  if (!isNew && post.isPending) return <PageFallback />
   if (!isNew && !post.data)
     return (
       <div className="rounded-3xl border border-dashed bg-card px-6 py-16 text-center">

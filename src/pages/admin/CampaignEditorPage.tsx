@@ -12,6 +12,7 @@ import { PermissionGate } from "@/components/admin/PermissionGate"
 import { AudienceBuilder } from "@/components/admin/campaigns/AudienceBuilder"
 import { CampaignContentEditor } from "@/components/admin/campaigns/CampaignContentEditor"
 import { useDebounced } from "@/hooks/use-debounced"
+import { PageFallback } from "@/components/layout/PageFallback"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
   BANNER_FIELDS,
@@ -71,10 +72,7 @@ export default function CampaignEditorPage() {
   return (
     <PermissionGate permission={P.createCampaign}>
       {id && campaign.isPending ? (
-        <div className="space-y-4">
-          <div className="h-10 w-72 animate-pulse rounded-xl bg-muted" />
-          <div className="h-[480px] animate-pulse rounded-3xl bg-muted" />
-        </div>
+        <PageFallback />
       ) : id && campaign.isError ? (
         <div className="rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
           <p className="font-semibold">This campaign didn't load</p>
