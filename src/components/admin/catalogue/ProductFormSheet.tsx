@@ -25,7 +25,7 @@ import {
   Truck,
   TriangleAlert,
 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"

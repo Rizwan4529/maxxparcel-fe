@@ -1,6 +1,6 @@
 import { useCallback } from "react"
 import { useNavigate } from "react-router-dom"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import type { Product } from "@/data/types"
 import { isInStock } from "@/data"
 import { useCartStore } from "@/stores/cart"

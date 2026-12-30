@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { errorMessage } from "@/lib/api"
 import { subscribeNewsletter } from "@/lib/content"
 

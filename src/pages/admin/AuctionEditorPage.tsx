@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { ArrowLeft, BarChart3, CalendarClock, Gavel, ImagePlus, Loader2, Lock, Radio, Scale, Text } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AccessDenied } from "@/components/admin/PermissionGate"

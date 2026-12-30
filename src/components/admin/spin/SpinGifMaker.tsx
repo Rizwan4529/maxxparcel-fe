@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { Download, Film, Loader2 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { SpinChoice } from "@/components/admin/spin/SpinControls"
 import { loadSpinPhotos, makeSpinGif, prepareSpin, type SpinSettings, type SpinSources } from "@/lib/coin-spin"

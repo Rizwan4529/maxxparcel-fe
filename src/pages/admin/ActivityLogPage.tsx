@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { ArrowRight, BookOpen, CircleAlert, Download, ExternalLink, Info, KeyRound, Loader2, Mail, ShieldAlert, TriangleAlert, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { AdminPageHeader } from "@/components/admin/AdminPage"

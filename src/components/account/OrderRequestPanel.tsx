@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Check, CircleDot, Loader2, MessageSquareWarning, PackageCheck, RotateCcw, Undo2, X } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/checkout/Fields"
 import { OrderRequestDialog } from "@/components/account/OrderRequestDialog"

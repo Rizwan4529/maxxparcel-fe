@@ -1,5 +1,5 @@
 import { QueryClient, useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { errorMessage, type ApiEnvelope } from "@/lib/api"
 
 /** The counts on the menu and the home page: any change can move them */
