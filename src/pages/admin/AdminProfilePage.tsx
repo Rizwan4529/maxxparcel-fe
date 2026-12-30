@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { useLocation } from "react-router-dom"
 import { BellRing, KeyRound, Loader2, ShieldCheck, UserRound } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { TextField } from "@/components/checkout/Fields"

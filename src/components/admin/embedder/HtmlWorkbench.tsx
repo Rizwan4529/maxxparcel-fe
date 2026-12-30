@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Check, Code2, Copy, Eye, Maximize2, X } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { EmailFrame, EmailWidthToggle, emailBackdrop, type EmailWidth } from "@/components/admin/EmailFrame"

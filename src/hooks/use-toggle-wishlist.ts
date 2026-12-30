@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import type { Product } from "@/data/types"
 import { useWishlistStore } from "@/stores/wishlist"
 

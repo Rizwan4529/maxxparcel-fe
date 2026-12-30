@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { KeyRound, Loader2, MailCheck } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { TextField } from "@/components/checkout/Fields"
 import { AuthShell } from "@/components/auth/AuthShell"

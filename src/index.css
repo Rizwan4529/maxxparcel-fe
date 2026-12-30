@@ -546,3 +546,181 @@
     }
   }
 }
+
+/*
+ * Toasts (components/ui/sonner.tsx, lib/toast.tsx): one card for every status. Only the icon and the thin line
+ * on the left take the status colour; the card and the text never do. Not in a layer on purpose: Sonner's own
+ * styles aren't layered either, so these win on specificity.
+ */
+.mxp-toaster {
+  --width: 360px;
+  --mxp-toast-bg: #ffffff;
+  --mxp-toast-border: #e7e5f0;
+  --mxp-toast-title: #0b1020;
+  --mxp-toast-text: #5b6478;
+  --mxp-toast-close: #8a90a2;
+  --mxp-toast-shadow: 0 12px 32px -12px rgb(11 16 32 / 0.22), 0 2px 6px -2px rgb(11 16 32 / 0.08);
+  --mxp-success: #12a150;
+  --mxp-error: #d92d3a;
+  --mxp-warning: #d98a00;
+  --mxp-info: #2b7de9;
+  --mxp-notification: #7c3aed;
+}
+.mxp-toaster[data-sonner-theme="dark"] {
+  --mxp-toast-bg: #171a2b;
+  --mxp-toast-border: #2a2f45;
+  --mxp-toast-title: #ffffff;
+  --mxp-toast-text: #a9b0c3;
+  --mxp-toast-close: #8b92a8;
+  --mxp-toast-shadow: 0 14px 36px -12px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  /* A little brighter where the colour is too dark next to the card */
+  --mxp-error: #f0505c;
+  --mxp-info: #4b93f2;
+  --mxp-notification: #9d6bff;
+}
+.mxp-toast {
+  --mxp-accent: var(--mxp-info);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: var(--width);
+  padding: 14px 44px 14px 16px;
+  border: 1px solid var(--mxp-toast-border);
+  border-radius: 14px;
+  background: var(--mxp-toast-bg);
+  /* The 3px status line on the left edge, then the soft shadow */
+  box-shadow: inset 3px 0 0 var(--mxp-accent), var(--mxp-toast-shadow);
+  color: var(--mxp-toast-title);
+}
+.mxp-toast[data-type="success"] { --mxp-accent: var(--mxp-success); }
+.mxp-toast[data-type="error"] { --mxp-accent: var(--mxp-error); }
+.mxp-toast[data-type="warning"] { --mxp-accent: var(--mxp-warning); }
+.mxp-toast.mxp-toast-notification { --mxp-accent: var(--mxp-notification); }
+.mxp-toast:not(:has([data-description])) { align-items: center; }
+.mxp-toast [data-icon] {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+}
+/* Sonner centres its loader with a translate; here it simply fills the icon slot,
+   and fades out over the result icon when a promise toast settles */
+.mxp-toast .sonner-loader {
+  position: absolute;
+  inset: 0;
+  transform: none;
+  transition: opacity 0.2s;
+}
+.mxp-toast .sonner-loader[data-visible="false"] {
+  opacity: 0;
+  transform: none;
+}
+.mxp-toast-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--mxp-accent);
+  background: color-mix(in srgb, var(--mxp-accent) 13%, transparent);
+}
+.mxp-toast { flex-wrap: wrap; }
+/* The text takes the whole row, so an action button goes on its own line under the text */
+.mxp-toast-content {
+  display: flex;
+  flex: 1 1 calc(100% - 48px);
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mxp-toast-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--mxp-toast-title);
+  overflow-wrap: anywhere;
+}
+/* Sonner's dark theme colours [data-description] itself: outrank it */
+.mxp-toaster[data-sonner-toaster] .mxp-toast .mxp-toast-description {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mxp-toast-text);
+  overflow-wrap: anywhere;
+}
+/* Sonner's dark theme paints the close button with (0,4,0): outrank it */
+.mxp-toaster[data-sonner-toaster] .mxp-toast [data-close-button].mxp-toast-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mxp-toast-close);
+  transform: none;
+  cursor: pointer;
+}
+.mxp-toaster[data-sonner-toaster] .mxp-toast [data-close-button].mxp-toast-close:hover {
+  background: color-mix(in srgb, var(--mxp-toast-close) 14%, transparent);
+  color: var(--mxp-toast-title);
+}
+.mxp-toast-action,
+.mxp-toast-cancel {
+  flex-shrink: 0;
+  align-self: flex-start;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* The first button under the text lines up with it (36px icon + 12px gap) */
+.mxp-toast-content + .mxp-toast-cancel,
+.mxp-toast-content + .mxp-toast-action { margin-left: 48px; }
+.mxp-toast-action {
+  border: 0;
+  background: #7c3aed;
+  color: #ffffff;
+}
+.mxp-toast-action:hover { background: #6d28d9; }
+.mxp-toast-cancel {
+  border: 1px solid var(--mxp-toast-border);
+  background: transparent;
+  color: var(--mxp-toast-title);
+}
+.mxp-toaster[data-sonner-toaster] .mxp-toast [data-close-button].mxp-toast-close:focus-visible,
+.mxp-toast-action:focus-visible,
+.mxp-toast-cancel:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
+/* Computers: slide in from the right, fade out where it is */
+@media (min-width: 601px) {
+  .mxp-toaster[data-sonner-toaster] [data-sonner-toast][data-mounted="false"] {
+    --y: translateX(calc(100% + 28px));
+    opacity: 0;
+  }
+  .mxp-toaster[data-sonner-toaster] [data-sonner-toast][data-removed="true"][data-front="true"][data-swipe-out="false"] {
+    --y: translateY(0);
+  }
+}
+/* Phones: the full width between the 12px margins */
+@media (max-width: 600px) {
+  .mxp-toast { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mxp-toaster[data-sonner-toaster] [data-sonner-toast] {
+    --y: translateY(0);
+    transition: opacity 160ms ease !important;
+  }
+}

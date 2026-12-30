@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { ADMIN_ITEMS, ADMIN_NAV, SIMPLE_PATHS, type AdminNavGroup, type AdminNavItem } from "@/lib/admin/nav"
 import { getAttention, updateAdminProfile } from "@/lib/admin/api"
 import { ATTENTION_KEY } from "@/lib/admin/query"

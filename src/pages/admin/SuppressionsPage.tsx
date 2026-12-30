@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { CloudDownload, Download, Loader2, MailX, Plus, ShieldOff, Trash2, Unplug } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { TextField } from "@/components/checkout/Fields"

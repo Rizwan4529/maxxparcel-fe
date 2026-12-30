@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link, Navigate, useParams } from "react-router-dom"
 import { ArrowLeft, Check, Link2 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs"
 import { RichText } from "@/components/content/RichText"
 import { PostCard } from "@/components/content/PostCard"

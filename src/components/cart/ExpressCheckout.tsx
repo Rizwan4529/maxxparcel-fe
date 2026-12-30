@@ -5,7 +5,7 @@ import type {
   StripeExpressCheckoutElementConfirmEvent,
   StripeExpressCheckoutElementReadyEvent,
 } from "@stripe/stripe-js"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { useTheme } from "@/components/theme/theme-context"
 import { useCartStore } from "@/stores/cart"
 import { useIsSignedIn } from "@/stores/auth"

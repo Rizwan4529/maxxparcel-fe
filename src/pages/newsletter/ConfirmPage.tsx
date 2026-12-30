@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { Link2Off, MailCheck, MailWarning, PartyPopper } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { AuthShell } from "@/components/auth/AuthShell"
 import { Button } from "@/components/ui/button"
 import { usePageMeta } from "@/hooks/use-page-meta"

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useQueries, useQuery } from "@tanstack/react-query"
 import { FileSpreadsheet, Gavel, Loader2, Mail, ShoppingBag, Upload, Users, X } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"

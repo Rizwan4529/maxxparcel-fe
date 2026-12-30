@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { CheckCircle2, ChevronDown, Clock, HelpCircle, Mail, MapPin, MessageSquareText, Phone } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { PageHero } from "@/components/content/PageHero"
 import { FieldShell, TextField, inputClass } from "@/components/checkout/Fields"
 import { Button } from "@/components/ui/button"

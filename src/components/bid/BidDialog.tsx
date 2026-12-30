@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 import { Check } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { VerificationBanner } from "@/components/account/VerificationBanner"

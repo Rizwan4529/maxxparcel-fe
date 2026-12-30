@@ -10,7 +10,7 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <RouterProvider router={router} />
       </MotionConfig>
-      <Toaster position="top-center" richColors closeButton />
+      <Toaster />
     </ThemeProvider>
   )
 }

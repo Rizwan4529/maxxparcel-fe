@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { Clock, X } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { imageAt } from "@/data/unsplash"
 import { QuantityStepper } from "@/components/shop/QuantityStepper"
 import { maxQuantityFor, useCartFlag, useCartStore, type CartItem } from "@/stores/cart"

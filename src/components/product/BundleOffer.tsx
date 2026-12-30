@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Plus, ShoppingCart } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import type { Product } from "@/data/types"
 import { bundleCompanions, isInStock } from "@/data"
 import { imageAt } from "@/data/unsplash"

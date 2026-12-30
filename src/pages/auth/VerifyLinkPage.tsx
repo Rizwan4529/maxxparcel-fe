@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { BadgeCheck, KeyRound, Link2Off, Loader2 } from "lucide-react"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { Button } from "@/components/ui/button"
 import { AuthShell, PasswordField } from "@/components/auth/AuthShell"
 import { PageFallback } from "@/components/layout/PageFallback"
