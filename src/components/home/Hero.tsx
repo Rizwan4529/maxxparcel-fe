@@ -1,12 +1,13 @@
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { motion } from "framer-motion"
-import { Flame, /* Star, */ Zap } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { Flame, Sparkles, /* Star, */ Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 // import { Rating } from "@/components/shop/Rating" // no reviews yet
 import { Price } from "@/components/shop/Price"
 import { SmartImage } from "@/components/shop/SmartImage"
 import { StockStatus } from "@/components/shop/StockStatus"
-import { heroProduct, topCategories } from "@/data"
+import { heroProducts, topCategories } from "@/data"
 // import { storeRating } from "@/data/reviews" // no reviews yet
 import { endOfWeek, pad2, useCountdown } from "@/hooks/use-countdown"
 import { useBuyNow } from "@/hooks/use-buy-now"
@@ -26,12 +27,28 @@ const lines = [
 
 const ease = [0.22, 1, 0.36, 1] as const
 
+/** How long each pick stays before the next one slides in */
+const ROTATE_MS = 7000
+
 export function Hero() {
-  const product = heroProduct()
+  // Every pick a customer can buy, in the admin's order; the first is the product of the week
+  const items = heroProducts()
+  const [at, setAt] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const reduceMotion = useReducedMotion()
+  const index = items.length ? at % items.length : 0
+  const product = items[index]
   const servicesCategory = topCategories().find((c) => c.type === "service")
   const buyNow = useBuyNow()
   // A real sale ends when the admin set it to; otherwise the weekly pick changes on Sunday
   const t = useCountdown(product?.saleEndsAt ? parseApiDate(product.saleEndsAt) : weeklyDealEnds)
+
+  // Moves on by itself, except while the shopper points at or tabs into the card, or asked for less motion
+  useEffect(() => {
+    if (items.length < 2 || paused || reduceMotion) return
+    const timer = window.setTimeout(() => setAt((value) => value + 1), ROTATE_MS)
+    return () => window.clearTimeout(timer)
+  }, [at, items.length, paused, reduceMotion])
 
   return (
     <section aria-labelledby="hero-title" className="mx-auto max-w-7xl px-4 pt-4 sm:px-6 md:pt-8 lg:px-8">
@@ -117,14 +134,35 @@ export function Hero() {
 
             <motion.article
               aria-labelledby="potw-title"
+              aria-roledescription={items.length > 1 ? "carousel" : undefined}
               className="relative rounded-3xl bg-card p-4 text-card-foreground shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] sm:p-5"
               initial={{ opacity: 0, x: 60 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, ease, delay: 0.15 }}
+              onMouseEnter={() => setPaused(true)}
+              onMouseLeave={() => setPaused(false)}
+              onFocus={() => setPaused(true)}
+              onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setPaused(false)}
             >
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -24 }}
+                transition={{ duration: reduceMotion ? 0 : 0.35, ease }}
+              >
               <div className="flex items-center justify-between gap-3">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-accent/10 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-brand-accent-ink sm:px-3 sm:text-sm">
-                  <Flame className="size-4" aria-hidden /> Product of the week
+                  {index === 0 ? (
+                    <>
+                      <Flame className="size-4" aria-hidden /> Product of the week
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="size-4" aria-hidden /> Hand-picked
+                    </>
+                  )}
                 </p>
                 <div className="text-right" role="timer" aria-label={`Deal ends in ${t.days} days ${t.hours} hours ${t.minutes} minutes`}>
                   <p className="text-[11px] font-medium text-muted-foreground">Deal ends in</p>
@@ -157,6 +195,24 @@ export function Hero() {
               <Button size="xl" variant="gradient" className="mt-4 w-full" onClick={() => buyNow(product)}>
                 <Zap data-icon="inline-start" /> Buy now
               </Button>
+              </motion.div>
+              </AnimatePresence>
+              {items.length > 1 && (
+                <div className="mt-4 flex justify-center gap-1.5">
+                  {items.map((item, i) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setAt(i)}
+                      aria-label={`Show ${item.title} (${i + 1} of ${items.length})`}
+                      aria-current={i === index}
+                      className="grid h-6 place-items-center px-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    >
+                      <span className={`block h-1.5 rounded-full transition-all duration-300 ${i === index ? "w-5 bg-primary" : "w-1.5 bg-muted-foreground/35"}`} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </motion.article>
           </div>
           )}

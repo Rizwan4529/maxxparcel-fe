@@ -7,6 +7,7 @@ import {
   CircleHelp,
   Coins,
   Gavel,
+  House,
   Mail,
   Megaphone,
   PackageOpen,
@@ -51,6 +52,7 @@ const TASKS: Task[] = [
   { title: "Answer a customer", text: "Read and reply to messages", Icon: Mail, permission: P.readContact, guide: G.homeMessages, to: "/admin/inbox" },
   { title: "Make a discount code", text: "Like SAVE10 for 10% off", Icon: Percent, permission: P.createPromo, guide: G.homeDiscount, to: "/admin/promo-codes" },
   { title: "Put a message at the top of the store", text: "A sale, a holiday, news", Icon: Megaphone, permission: P.updateBusiness, guide: G.homeAnnouncement, to: "/admin/pages" },
+  { title: "Change the homepage", text: "What's on it, and in which order", Icon: House, permission: P.readBusiness, guide: G.homeHomepage, to: "/admin/settings?tab=homepage" },
   { title: "See my sales", text: "How the store is doing", Icon: BarChart3, permission: P.dashboard, guide: G.homeSales, to: "/admin/dashboard" },
 ]
 

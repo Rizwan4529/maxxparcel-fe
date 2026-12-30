@@ -49,13 +49,19 @@ export type ProductRow = {
   /** The auction it's in, or was in last */
   auction: { id: number; title: string; status: "Draft" | "Scheduled" | "Live" | "Ended" } | null
   auctions_attended: number
+  /** Its place among the homepage hero picks (1 = product of the week), or null */
+  hero_position: number | null
   created_at: string
   updated_at: string
 }
 
+/** The product form's homepage part: its place among the hero picks and why customers can't see it, if so */
+export type HeroState = { position: number | null; count: number; max: number; problems: string[] }
+
 export type Photo = { id: number; image: string; type: "Normal" | "Front" | "Back" | "Side"; alt: string }
 
-export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked" | "auction" | "auctions_attended"> & {
+export type Product = Omit<ProductRow, "thumbnail" | "state" | "stock_tracked" | "auction" | "auctions_attended" | "hero_position"> & {
+  hero?: HeroState
   /** Google Shopping identifiers: barcode (UPC / EAN) and the maker's part number */
   gtin?: string
   mpn?: string
@@ -184,3 +190,9 @@ export const moveProducts = (body: AuctionMove) => adminRequest<{ ids: number[] 
 /** The same discount on several Buy It Now products (null takes it off) */
 export const discountProducts = (ids: number[], discount: number | null, ends: string | null) =>
   adminRequest("marketplace/v1/lot/bulk/update/", { method: "PATCH", query: { id: JSON.stringify(ids) }, body: { discount, discount_end_date: ends } })
+
+/** The "Homepage" filter on the Products and Coins lists (show_in_hero) */
+export const HOMEPAGE_FILTER_OPTIONS = [
+  { value: "true", name: "On the homepage" },
+  { value: "false", name: "Not on the homepage" },
+]

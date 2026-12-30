@@ -20,9 +20,11 @@ import { FilterField, PlainFact, PriceInput, selectClass } from "@/components/ad
 import { ProductBulkDialog, type BulkMode } from "@/components/admin/catalogue/ProductBulkDialog"
 import { ProductFormSheet } from "@/components/admin/catalogue/ProductFormSheet"
 import { ProductStatePill } from "@/components/admin/catalogue/ProductStatePill"
+import { HomepageBadge, HomepageButton } from "@/components/admin/catalogue/HomepageBits"
 import { useTableParams, type TableParams } from "@/hooks/admin/use-table-params"
 import { usePageMeta } from "@/hooks/use-page-meta"
 import {
+  HOMEPAGE_FILTER_OPTIONS,
   CATEGORIES_KEY,
   PRODUCTS_KEY,
   PRODUCT_STATES,
@@ -144,7 +146,10 @@ export default function ProductsPage() {
               </span>
             )}
             <div className="min-w-0">
-              <p className="line-clamp-1 font-semibold">{p.title}</p>
+              <p className="flex items-center gap-2">
+                <span className="line-clamp-1 font-semibold">{p.title}</span>
+                <HomepageBadge position={p.hero_position} />
+              </p>
               <p className="line-clamp-1 text-xs text-muted-foreground">{[p.brand, p.sku].filter(Boolean).join(" · ") || "No brand or SKU"}</p>
             </div>
           </div>
@@ -262,6 +267,7 @@ export default function ProductsPage() {
             <p className="line-clamp-2 leading-snug font-semibold">{p.title}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
               <ProductStatePill state={p.state} />
+              <HomepageBadge position={p.hero_position} />
               {p.category && <span className="truncate text-xs text-muted-foreground">{p.category.name}</span>}
             </div>
           </div>
@@ -321,11 +327,14 @@ export default function ProductsPage() {
           )
         }
         actions={
-          <PermissionGate permission={P.createProduct} fallback={null}>
-            <Button size="xl" variant="gradient" data-guide={G.addProduct} onClick={() => openProduct("new")}>
-              <Plus data-icon="inline-start" /> Add product
-            </Button>
-          </PermissionGate>
+          <>
+            <HomepageButton />
+            <PermissionGate permission={P.createProduct} fallback={null}>
+              <Button size="xl" variant="gradient" data-guide={G.addProduct} onClick={() => openProduct("new")}>
+                <Plus data-icon="inline-start" /> Add product
+              </Button>
+            </PermissionGate>
+          </>
         }
       />
       <DataTable
@@ -415,7 +424,7 @@ export default function ProductsPage() {
   )
 }
 
-const MORE_FILTERS = ["sale_mode", "stock_level", "min", "max", "tag"]
+const MORE_FILTERS = ["sale_mode", "stock_level", "min", "max", "tag", "show_in_hero"]
 
 function ProductFilters({ params, categories, tags }: { params: TableParams; categories: Category[]; tags: TagRef[] }) {
   const f = params.filters
@@ -487,6 +496,16 @@ function ProductFilters({ params, categories, tags }: { params: TableParams; cat
               {tags.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+          <FilterField label="Homepage">
+            <select value={f.show_in_hero ?? ""} onChange={(e) => params.setFilter("show_in_hero", e.target.value || null)} aria-label="Homepage" className={cn(selectClass, "w-full")}>
+              <option value="">On the homepage or not</option>
+              {HOMEPAGE_FILTER_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.name}
                 </option>
               ))}
             </select>
